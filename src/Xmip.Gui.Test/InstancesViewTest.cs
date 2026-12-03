@@ -51,7 +51,7 @@ public sealed class InstancesViewTest : BunitContext
             + $"[[work_process_instances]]\nnode = \"{Names.Scope}/node/{Receiver}\"\n"
             + "work_process = \"Returns\"\nfailed_count = 0\n"
             + Instance("i-3", "state = \"completed\"\n"));
-        Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
 

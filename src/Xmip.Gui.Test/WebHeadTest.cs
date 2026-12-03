@@ -38,7 +38,7 @@ public sealed class WebHeadTest : BunitContext
     public WebHeadTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
-        Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(fixture)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
         Services.AddSingleton(role);
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
         Services.AddScoped<PreferenceCookie>();

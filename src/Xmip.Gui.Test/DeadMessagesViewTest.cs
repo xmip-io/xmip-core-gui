@@ -45,7 +45,7 @@ public sealed class DeadMessagesViewTest : BunitContext
                 + "declines = [[\"structured\", \"MessageType is Invoice, not json\"], "
                 + "[\"edi\", \"paused\"]]\n")
             + Entry(Processor, "m-3", 3, string.Empty));
-        Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
 

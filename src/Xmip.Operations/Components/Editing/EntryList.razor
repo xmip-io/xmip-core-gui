@@ -1,6 +1,7 @@
 @namespace Xmip.Operations.Components.Editing
 @* The entries of one kind, or a node's, each opened to edit its values or
-   removed whole through the runtime. *@
+   removed whole through the runtime. Opening is the page's callback, so the
+   page that holds the entry open draws its editor at once. *@
 
 @if (Entries.Count == 0)
 {
@@ -20,7 +21,7 @@ else
                     <td>@held.Scope</td>
                     <td>
                         <button aria-label="@($"Open {name}, {held.Scope}")"
-                                @onclick="() => Open(held)">open</button>
+                                @onclick="() => Open.InvokeAsync(held)">open</button>
                     </td>
                     <td>
                         <button class="del" aria-label="@($"Remove {name}, {held.Scope}")"
@@ -40,9 +41,11 @@ else
     [Parameter, EditorRequired]
     public IReadOnlyList<ArtifactEntry> Entries { get; set; } = [];
 
-    /// <summary>Opens an entry to edit its values.</summary>
+    /// <summary>Opens an entry to edit its values: the page's callback, which
+    /// renders the page again, as an <see cref="Action{T}"/> called from here
+    /// would render only this list.</summary>
     [Parameter, EditorRequired]
-    public Action<ArtifactEntry> Open { get; set; } = default!;
+    public EventCallback<ArtifactEntry> Open { get; set; }
 
     /// <summary>Sends an edit to the runtime; true when it was made.</summary>
     [Parameter, EditorRequired]

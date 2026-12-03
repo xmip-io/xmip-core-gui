@@ -42,7 +42,7 @@ public sealed class EventSubscriptionsViewTest : BunitContext
             + Entry(Sender, 1, "every Event", "active", 0)
             + $"[[unheard]]\nby = \"{Nodes}/{Receiver}\"\nnode = \"{Nodes}/{Processor}\"\n"
             + "since_unix_nanos = 1790000000000000000\nwhy = \"connection refused\"\n");
-        Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
 

@@ -634,6 +634,16 @@ they must hold, which the runtime names where one is missing — and
 removed, nodes added and removed (ADR-0064, amendment 2026-10-22). Every value, key and entry control carries an accessible name
 for what it edits (`name value`, `Remove start`, `Open drop, cluster`), and a
 removal, like every edit, is undone until saved by **Discard changes**.
+Every key, written or offered, carries what it means as its tooltip, and the
+key being added says it beneath too, in the runtime's words for it
+(`ArtifactField.Meaning`, `OfferedKey.Meaning`): a Location's keys, the
+`allow_large_message` a Receive Port, a Receive Location and a Send Port
+are offered, and the `[tuning]` keys, `large_threads` and
+`large_chunks_per_thread` among them (ADR-0018, amendment 2026-12-03).
+Which endpoints take large Messages the Monitor, the configuration tree
+and the topology say as every view says a record, in the evidence a
+started Location publishes, `started at <address>; takes large Messages`,
+on the web, the desktop and the phone alike.
 
 **Edits not saved are never lost by leaving, and never overwrite another
 editor's.** While the text holds edits, *changed, not saved* shows beside
@@ -716,7 +726,8 @@ one that appeared since an empty open, is refused and writes nothing, and a
 save leaves no temporary file; concurrent deliveries of one node never trip
 over each other's temporary file and leave its slice whole; a delivery whose
 cluster text was replaced since delivers nothing; a plan while a save holds
-the file is refused and delivers nothing; and every save, slice, ship, refused edit and
+the file is refused and delivers nothing; the large Message switch and the
+large lane's tuning are offered and explained, offered or written; and every save, slice, ship, refused edit and
 plan lands in the audit. `src/Xmip.Operations.Test` holds what is the
 desktop's own: the sample cluster, `samples/cluster.xmip`, opens and validates
 (`SampleClusterTest`), and `ConfigurePageTest` renders the page with bUnit,
@@ -724,7 +735,10 @@ compiling its Razor components where they live: leaving with edits is held
 and Stay keeps them, Discard and leave drops them, Save and leave writes them, leaving with nothing
 changed is not held, Discard changes is offered only while there are edits,
 a stale save offers a reload, the node is planned and never said to start,
-and every control has its accessible name.
+every control has its accessible name, and every key its meaning as its
+tooltip, written or offered. `LargeMessageEvidenceTest` holds the shared
+views to a Location's evidence that it takes large Messages, shown as the
+node published it.
 
 Configuration is each host's `gui.toml`, read by the runtime's one reader
 through `xmip_operate.h` section 27 — so it names no runtime library, which

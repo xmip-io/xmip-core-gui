@@ -72,7 +72,7 @@ public sealed class ServedWordsTest : BunitContext
             from = "node/{{Processor}}/receive/In"
             to = "node/{{Processor}}/process/onward"
             """);
-        Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(path)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(path)));
         Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
     }

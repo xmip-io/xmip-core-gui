@@ -165,6 +165,62 @@ public sealed class ConfigurePageTest : BunitContext
             StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Every key carries what it means as its tooltip, written or offered, in
+    /// the runtime's words: a Send Port's large Message switch written, the
+    /// large lane's threads written in the cluster's [tuning], and its chunks
+    /// offered there, said beneath the key too once it is named (ADR-0018,
+    /// amendment 2026-12-03).
+    /// </summary>
+    [Fact]
+    public void EveryKeyCarriesWhatItMeansWrittenOrOffered()
+    {
+        ClusterConfiguration cluster = Estate.Large(_directory.Path);
+        ArtifactEntry tuning = cluster.Views.Of("cluster")!.Entries
+            .Single(entry => entry.Name == "tuning");
+        string chunks = tuning.Offered.Single(key => key.Key == "large_chunks_per_thread").Meaning;
+        Assert.NotEmpty(chunks);
+
+        IRenderedComponent<Configure> page = Render<Configure>();
+        page.FindAll(".configs .config-item")
+            .Single(item => item.QuerySelector(".config-name")?.TextContent == "Send Port")
+            .Click();
+        // Opened from the list, the entry's editor is drawn at once: the page
+        // holds the entry open, so the list's open renders the page again.
+        page.Find($"button[aria-label^='Open {Estate.LargeSendPort}']").Click();
+        Assert.Contains(
+            "large Messages",
+            Key(Writing(page, "allow_large_message"), "allow_large_message").GetAttribute("title"),
+            StringComparison.Ordinal);
+
+        page.Find(".configs .config-item").Click();
+        Assert.Contains(
+            "large lane",
+            Key(Writing(page, "large_threads"), "large_threads").GetAttribute("title"),
+            StringComparison.Ordinal);
+        Writing(page, "large_threads").QuerySelector("input[aria-label='New key']")!
+            .Input("large_chunks_per_thread");
+
+        Assert.Equal(chunks, page.Find(".cfg p.meaning").TextContent);
+        Assert.Equal(
+            chunks,
+            Writing(page, "large_threads").QuerySelector("input[aria-label='New key']")!
+                .GetAttribute("title"));
+    }
+
+    // The editor of the entry that writes `key`.
+    private static IElement Writing(IRenderedComponent<Configure> page, string key)
+    {
+        return page.FindAll(".cfg .group").Single(group => group.QuerySelectorAll("code")
+            .Any(code => code.TextContent == key));
+    }
+
+    // A written key of an entry's editor.
+    private static IElement Key(IElement editor, string key)
+    {
+        return editor.QuerySelectorAll("code").Single(code => code.TextContent == key);
+    }
+
     // The page with the cluster's name edited and not saved.
     private IRenderedComponent<Configure> Edited()
     {

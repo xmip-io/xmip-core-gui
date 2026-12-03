@@ -26,7 +26,7 @@ public sealed class MonitorDrillTest : BunitContext
     public MonitorDrillTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
-        Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(fixture)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
         Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
     }
@@ -162,7 +162,7 @@ public sealed class MonitorDrillTest : BunitContext
             state = "fine"
             """);
         using BunitContext own = new();
-        own.Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(path)));
+        own.Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(path)));
         own.Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         own.Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
         own.Services.GetRequiredService<NavigationManager>()

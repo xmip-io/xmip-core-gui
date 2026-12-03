@@ -53,7 +53,7 @@ public sealed class AuditViewTest : BunitContext
                 "Start-XmipTest", "Begin", "Warning", null));
 
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
-        Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(fixture)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
         Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", _directory.Path));
     }

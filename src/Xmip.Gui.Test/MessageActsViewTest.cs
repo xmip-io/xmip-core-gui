@@ -65,7 +65,7 @@ public sealed partial class MessageActsViewTest : BunitContext
             + "reason = \"invoices: the far end refused it\"\n"
             + $"\n[[failed_messages.messages]]\njourney = \"{Second}\"\nsequence = 8\n"
             + "reason = \"invoices: every Send Location failed its tries\"\n");
-        Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
 

@@ -43,7 +43,7 @@ public sealed class SubscriptionsViewTest : BunitContext
             + Entry(Receiver, "structured", "active", 12, 0)
             + Entry(Receiver, "edi", "paused", 3, 9)
             + Entry(Sender, "flat", "active", 40, 0));
-        Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
 

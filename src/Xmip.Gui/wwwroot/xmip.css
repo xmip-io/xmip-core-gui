@@ -540,6 +540,8 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
 .cfg .leaving { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .cfg .leaving p { margin: 0 auto 0 0; font-weight: 600; }
 .locs td.kind { color: var(--muted); font-size: 0.8rem; }
+/* What the key being added means, in the runtime's words, beneath it. */
+.cfg .meaning { color: var(--muted); font-size: 0.85rem; margin: 0.5rem 0 0; max-width: 60rem; }
 .deliveries tr.refused td { color: var(--red); }
 .deliveries tr.notshipped td:nth-child(2) { color: var(--muted); }
 .add-entry { margin-left: auto; display: flex; gap: 0.5rem; align-items: center; }

@@ -40,7 +40,7 @@ public sealed class ThreeViewsTest : BunitContext
 
     public ThreeViewsTest()
     {
-        Services.AddSingleton(ClusterSurfaces.Over(new SnapshotOperator(Fixture)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(Fixture)));
         Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
     }

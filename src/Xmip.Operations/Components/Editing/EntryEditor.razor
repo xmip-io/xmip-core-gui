@@ -10,7 +10,10 @@
    each key the entry's table may hold and does not write, and the words or
    names its value may take; an array of unnamed tables, a Party's
    identities, takes one element at a time (ADR-0064, amendment
-   2026-10-22). *@
+   2026-10-22). Every key, written or offered, carries what it means as its
+   tooltip, and the key being added says it beneath too: the runtime's
+   words for it, its declaration's — a Location's key, a designed Port's
+   allow_large_message, a [tuning] key (ADR-0018, amendment 2026-12-03). *@
 
 <div class="group">
     <div class="group-head">
@@ -35,7 +38,7 @@
                 ArtifactField held = field;
                 string key = string.Join('.', held.Key);
                 <tr>
-                    <td><code>@key</code></td>
+                    <td><code title="@Tip(held.Meaning)">@key</code></td>
                     <td>
                         @if (held.Kind == "boolean")
                         {
@@ -63,11 +66,14 @@
             <tr>
                 <td>
                     <input placeholder="key, a.b for a sub-table's" aria-label="New key"
+                           title="@Tip(MeaningOf(_key))"
                            list="@KeysId" @bind="_key" @bind:event="oninput" />
                     <datalist id="@KeysId">
                         @foreach (OfferedKey offered in Entry.Offered)
                         {
-                            <option value="@offered.Key">@Said(offered)</option>
+                            <option value="@offered.Key" title="@Tip(offered.Meaning)">
+                                @Said(offered)
+                            </option>
                         }
                     </datalist>
                 </td>
@@ -86,6 +92,10 @@
             </tr>
         </tbody>
     </table>
+    @if (MeaningOf(_key) is { Length: > 0 } meaning)
+    {
+        <p class="meaning" aria-live="polite">@meaning</p>
+    }
     @foreach (OfferedKey list in Entry.Offered.Where(offered => offered.Elements.Count > 0))
     {
         OfferedKey array = list;
@@ -96,7 +106,8 @@
                 string label = $"{array.Key} {inner.Key}, as TOML";
                 string key = inner.Key;
                 <input placeholder="@(inner.Required ? key + " (required)" : key)"
-                       aria-label="@label" value="@_element.GetValueOrDefault(key, "")"
+                       aria-label="@label" title="@Tip(inner.Meaning)"
+                       value="@_element.GetValueOrDefault(key, "")"
                        @onchange="@(change => Hold(key, change.Value))" />
             }
             <button aria-label="@($"Add an element to {array.Key}")"
@@ -122,6 +133,19 @@
     private IReadOnlyList<string> ChoicesOf(string key)
     {
         return Entry.Offered.FirstOrDefault(offered => offered.Key == key)?.Choices ?? [];
+    }
+
+    // What the offered key being added means, as the runtime says; empty
+    // until a key it offers is named.
+    private string MeaningOf(string key)
+    {
+        return Entry.Offered.FirstOrDefault(offered => offered.Key == key)?.Meaning ?? "";
+    }
+
+    // A tooltip where there is something to say, and no attribute where not.
+    private static string? Tip(string meaning)
+    {
+        return meaning.Length > 0 ? meaning : null;
     }
 
     private void Hold(string key, object? value)
