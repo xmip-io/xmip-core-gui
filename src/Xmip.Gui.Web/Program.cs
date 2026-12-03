@@ -21,10 +21,16 @@ try
     // browser the exception page, stack traces included, and drops HSTS. A
     // host run from its build output rather than a publish reads its static
     // assets through the build's manifest, which is what UseStaticWebAssets
-    // turns on; without it every script and stylesheet 500s.
+    // turns on; without it every script and stylesheet 500s. The JSON files
+    // the builder adds by default are removed below, so it watches none of
+    // them for a change: a watcher is an inotify instance on Linux, and
+    // watching a file the host never reads cost a web host its start where
+    // the account's instances ran out (2026-12-03, a test computer under its
+    // test suites; `hostBuilder:reloadConfigOnChange`, read from the
+    // arguments, last wins).
     WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
     {
-        Args = args,
+        Args = [.. args, "--hostBuilder:reloadConfigOnChange=false"],
         EnvironmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
             ?? Environments.Production,
     });

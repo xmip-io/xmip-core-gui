@@ -749,8 +749,10 @@ and never polling (ADR-0014, amendment 2026-10-12); the web host serves no
 surface of its own to other machines, and its SignalR is only Blazor's
 circuit to the browser. TOML,
 because Xmip configures nothing in JSON anywhere — the web host's default
-`appsettings.json` sources are removed in `Program.cs` and the TOML reader in
-`Xmip.Surface` takes their place.
+`appsettings.json` sources are removed in `Program.cs`, never watched for a
+change (`hostBuilder:reloadConfigOnChange` off, since 2026-12-03: each watch
+took an inotify instance on Linux for a file never read), and the TOML reader
+in `Xmip.Surface` takes their place.
 
 ## What the hosts audit
 
