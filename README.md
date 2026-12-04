@@ -550,7 +550,9 @@ word that is no role is Observer; stated by neither, the directory named by
 `Directory` answers, and with none the role is Observer. The one directory
 built is `tester`, the System Tests' fake directory, which allows the user the
 host runs as — as the runtime read it from the operating system — every role;
-`Start-XmipOperationWeb` names it for a host over a System Tests roll. Every
+`Start-XmipOperationWeb` names it for a host over a System Tests roll, and
+`Start-XmipOperationWeb -Desktop` for the desktop over one, in the `gui.toml`
+it writes beside the app (ADR-0028, amendment 2026-12-05). Every
 act — pause, resume, remove, replay, retry, dismiss — from a browser or the
 desktop passes one gate, `GatedOperator` over the runtime's
 `xmip_act_admitted_v1` — the gate a node's operate listener asks of an act
@@ -587,7 +589,11 @@ under the System Tests' authority and `-Tester <person>` names the tester's
 operator certificate (`Xmip:Tester`).
 
 **Desktop** — `dotnet run --project src/Xmip.Operations -f net11.0-windows10.0.19041.0`.
-A native window; needs the maui-windows workload. The same host is the
+A native window; needs the maui-windows workload. Over a snapshot or a
+node's local endpoint, at the estate's root, `Start-XmipOperationWeb -Desktop
+-Snapshot <file>` (or `Get-XmipTestStatus | Start-XmipOperationWeb -Desktop`)
+builds it and starts it over them, naming them as `Clusters` in the
+`gui.toml` it writes beside the executable. The same host is the
 phone app (ADR-0014, amendment 2026-10-14): `-f net11.0-android` builds it
 for Android (the maui-android workload, the Android SDK and NDK and
 Microsoft's OpenJDK 21), and `Build-XmipService -Remote Android -Package apk -Address <host:port>`,
