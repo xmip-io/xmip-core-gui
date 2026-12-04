@@ -107,10 +107,18 @@ public sealed class MonitorDrillTest : BunitContext
     [Fact]
     public void TheClustersWhyIsOneClickFromTheLeaf()
     {
-        AngleSharp.Dom.IElement why = Render<Cluster>().Find("section.cluster .why a.leaf");
+        IRenderedComponent<Cluster> page = Render<Cluster>();
+        AngleSharp.Dom.IElement why = page.Find("section.cluster .why a.leaf");
 
         Assert.Equal(ScopeLink.Monitor(Leaf), why.GetAttribute("href"));
         Assert.Equal($"node/{Sender}/send/tcp/json", why.TextContent);
+
+        // The leaf's mood says what it means as its tooltip, the runtime's
+        // words (observe::Health::meaning).
+        AngleSharp.Dom.IElement mood = page.Find("section.cluster .why .mood");
+        string meaning = English.Meaning(English.MoodOf(mood.TextContent));
+        Assert.NotEmpty(meaning);
+        Assert.Equal(meaning, mood.GetAttribute("title"));
     }
 
     [Fact]

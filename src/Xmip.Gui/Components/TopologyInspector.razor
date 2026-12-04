@@ -9,7 +9,9 @@
    can all follow; each link's ends are a button that selects it, the canvas's
    line by keyboard and as text. A thing's kind is said as its box says it:
    a Storage node where it stands, Storage, standby, which is what a phone,
-   drawing no canvas, shows of the map (amendment 2026-11-25). *@
+   drawing no canvas, shows of the map (amendment 2026-11-25). A mood carries
+   what it means and its evidence as its tooltip, the runtime's words
+   (English.MoodTooltip, observe::Health::meaning). *@
 @using Xmip.Gui.Surface
 
 <aside class="topology-inspector">
@@ -21,7 +23,8 @@
             <dt>To</dt><dd>@NodeLabel(SelectedLink.To)</dd>
             <dt>Protocol</dt><dd>@English.Value(SelectedLink.Protocol)</dd>
             <dt>State</dt>
-            <dd class="@MoodClass.Of(SelectedLink.State)">@English.Mood(SelectedLink.State)</dd>
+            <dd class="@MoodClass.Of(SelectedLink.State)"
+                title="@English.MoodTooltip(SelectedLink.State, SelectedLink.Evidence)">@English.Mood(SelectedLink.State)</dd>
             <dt>Origin</dt><dd>@English.Name(SelectedLink.Origin)</dd>
             <dt>Relation</dt><dd>@English.Name(SelectedLink.Relation)</dd>
             <dt>Traffic</dt><dd>@English.Passed(SelectedLink)</dd>
@@ -40,7 +43,8 @@
         <dl>
             <dt>Kind</dt><dd>@English.Kind(FocusNode)</dd>
             <dt>State</dt>
-            <dd class="@MoodClass.Of(FocusNode.State)">@English.Mood(FocusNode.State)</dd>
+            <dd class="@MoodClass.Of(FocusNode.State)"
+                title="@English.MoodTooltip(FocusNode.State, FocusNode.Evidence)">@English.Mood(FocusNode.State)</dd>
             <dt>Evidence</dt><dd>@English.Value(FocusNode.Evidence)</dd>
             @* From and to, as the runtime says them for this drawn thing
                (observe::topology::from_to; ADR-0052, amendment 2026-11-11). *@
@@ -107,7 +111,7 @@
                 {
                     <li class="@MoodClass.Of(endpoint.State)" title="@endpoint.Evidence">
                         <span class="beneath-open">@endpoint.Label</span>
-                        <span class="kind">@English.Mood(endpoint.State)</span>
+                        <span class="kind" title="@English.MoodTooltip(endpoint.State, endpoint.Evidence)">@English.Mood(endpoint.State)</span>
                         <a href="@ScopeLink.Monitor(endpoint.Scope, Cluster)">monitor</a>
                         <Why Leaf="Index.Worst(endpoint.Scope)" Cluster="@Cluster" Linked="true" />
                     </li>

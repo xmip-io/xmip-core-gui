@@ -390,10 +390,12 @@
         + (node.Id == SelectedId ? " selected" : "");
 
     // What a node is — where a Storage node stands, as its box says it — its
-    // mood and evidence; and a node of the cluster what it is for, by the
-    // roles it declares, a role a line (English.Purpose).
+    // mood, what the mood means (English.Meaning, the runtime's words) and
+    // its evidence, on one line; and a node of the cluster what it is for, by
+    // the roles it declares, a role a line beneath (English.Purpose).
     private static string Title(TopologyNode node) =>
-        $"{node.Label}: {English.Kind(node)}, {English.Mood(node.State)}. {node.Evidence}"
+        $"{node.Label}: {English.Kind(node)}, {English.Mood(node.State)}. "
+        + $"{English.Meaning(node.State)} {node.Evidence}".TrimEnd()
         + (node.Kind == TopologyNodeKind.Node ? $"\n{English.Purpose(node.Roles)}" : string.Empty);
 
     private static string Transform(Spot node) =>

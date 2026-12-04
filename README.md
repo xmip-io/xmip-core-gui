@@ -118,7 +118,17 @@ is `/?scope=<scope>`: it starts at the cluster the publisher publishes at
 (`IOperatorSurface.Root`) and never at the root above it, its crumbs, rows,
 node rows and *Needs attention* rows are links, each row carries its figures,
 and at a scope that has a record of its own — a Location's verdict, or the
-leaf at the bottom — that record stands whole above what is beneath it. A
+leaf at the bottom — that record stands whole above what is beneath it.
+Beneath a row's six figures stands the pressure on what a node bounds
+(`PressureLine`; ADR-0076 clause 5), each published figure carrying its
+meaning as its tooltip, the runtime's words (`PressureFigure.Meaning`,
+`observe::Figure`'s description), and a mood's word carries what it means,
+`observe::Health::meaning` (`English.MoodTooltip`), and its evidence as its
+tooltip, the `Why`'s mood its meaning, and the Topology's inspector and
+canvas the same; a pressure mood at
+`<node>/pressure/<resource>` is a row of
+the drill like any other, so it leads from a Stressed resource to its
+evidence and the figures that made it so. A
 Holding scope's `Why` names its worst leaf as a link to that address, on the
 banner and in the Topology's inspector (its open node's *Problem* and each
 thing beneath it), so the cause is one click from wherever it is named; the

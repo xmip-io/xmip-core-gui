@@ -411,6 +411,14 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
 .branch .figures, .drill-leaf .figures, .drill-leaf .evidence, .drill-leaf .age {
     grid-column: 2 / -1; color: var(--muted); font-size: 0.8rem;
 }
+/* The pressure on what a node bounds, beneath a row's six figures
+   (PressureLine.razor): each figure's meaning is its tooltip, which a
+   dotted underline says is there. */
+.pressure { display: flex; flex-wrap: wrap; gap: 0 0.75rem; }
+.pressure-figure {
+    white-space: nowrap; cursor: help;
+    text-decoration: underline dotted; text-underline-offset: 0.2em;
+}
 .drill-leaf { cursor: default; }
 .drill-leaf .evidence { font-size: 0.9rem; color: var(--text); white-space: normal; }
 .drill-leaf:not(.fine) .worst { color: var(--mood); }

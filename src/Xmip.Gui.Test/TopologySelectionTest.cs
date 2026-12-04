@@ -10,7 +10,8 @@ namespace Xmip.Gui.Test;
 /// <summary>
 /// A selected relationship on the Topology is its id, not the record read
 /// when it was selected: a new publication shows what passes over it now in
-/// the inspector, and the selection ends only when the link is gone.
+/// the inspector, and the selection ends only when the link is gone. Its
+/// mood carries what it means and its evidence as its tooltip.
 /// </summary>
 public sealed class TopologySelectionTest : BunitContext
 {
@@ -58,13 +59,34 @@ public sealed class TopologySelectionTest : BunitContext
             page.FindAll(".topology-inspector dt"), dt => dt.TextContent == "Protocol"));
     }
 
+    [Fact]
+    public void ASelectedLinksMoodSaysWhatItMeansAndWhyAsItsTooltip()
+    {
+        IRenderedComponent<Topology> page = Render<Topology>();
+        page.FindAll("g.topology-link path.link-hit")[0]
+            .KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
+        IElement state = Beside(page, "State");
+        string meaning = English.Meaning(English.MoodOf(state.TextContent));
+
+        // What the mood means, the runtime's words, then the evidence.
+        Assert.NotEmpty(meaning);
+        Assert.Equal($"{meaning}\n{Said(page, "Evidence")}", state.GetAttribute("title"));
+    }
+
     // The value the inspector gives beside the term <paramref name="term"/>.
     private static string Said(IRenderedComponent<Topology> page, string term)
+    {
+        return Beside(page, term).TextContent;
+    }
+
+    // The element the inspector gives beside the term <paramref name="term"/>.
+    private static IElement Beside(IRenderedComponent<Topology> page, string term)
     {
         IElement dt = Assert.Single(
             page.FindAll(".topology-inspector dt"), dt => dt.TextContent == term);
 
-        return dt.NextElementSibling!.TextContent;
+        return dt.NextElementSibling!;
     }
 
     // Replace the publication whole, its links section changed by

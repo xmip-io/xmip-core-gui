@@ -1,0 +1,22 @@
+@* The pressure on what a node bounds, beside a row's six figures (ADR-0076
+   clause 5): each figure published, its word and its figure, carrying what
+   it means as its tooltip, the runtime's words (PressureFigure.Meaning,
+   observe::Figure's description), never a copy of them here. A level, not
+   a count: beneath a scope a time is the longest and room the least, as the
+   runtime rolled it up. Renders nothing where nothing was published. *@
+
+@if (Pressure is { HasValues: true } pressure)
+{
+    <span class="pressure">
+        @foreach (PressureFigure figure in pressure.Published)
+        {
+            <span class="pressure-figure" title="@figure.Meaning">@figure.Word @figure.Figure</span>
+        }
+    </span>
+}
+
+@code {
+    /// <summary>The pressure at the row's scope, rolled up beneath it.</summary>
+    [Parameter]
+    public PressureFigures? Pressure { get; set; }
+}
