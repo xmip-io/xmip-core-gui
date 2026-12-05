@@ -1,8 +1,15 @@
 namespace Xmip.Gui.Surface;
 
 /// <summary>A view on the bar: the word an order names it by, where it is,
-/// and the name it is shown by.</summary>
-public sealed record BarTab(string Word, string Href, string Name);
+/// its name, and where the name is long, the short one the bar shows with
+/// the name as its tooltip (the owner, 2026-12-05: <i>in the GUI use DMQ
+/// for Dead Message Queue and Ev Sub for Event Subscriptions. Use tools we
+/// have, tooltips</i>).</summary>
+public sealed record BarTab(string Word, string Href, string Name, string? Short = null)
+{
+    /// <summary>What the bar shows: the short name where there is one.</summary>
+    public string Shown => Short ?? Name;
+}
 
 /// <summary>
 /// The bar's ten views and the one rule for their order (ADR-0052,
@@ -23,12 +30,12 @@ public static class BarOrder
     public static IReadOnlyList<BarTab> Default { get; } =
     [
         new("monitor", "/monitor", "Monitor"),
-        new("dead-messages", "/dead-messages", "Dead Message Queue"),
+        new("dead-messages", "/dead-messages", "Dead Message Queue", "DMQ"),
         new("instances", "/instances", "Instances"),
         new("subscriptions", "/subscriptions", "Subscriptions"),
         new("topology", "/topology", "Topology"),
         new("configuration", "/configuration", "Configuration"),
-        new("event-subscriptions", "/event-subscriptions", "Event subscriptions"),
+        new("event-subscriptions", "/event-subscriptions", "Event subscriptions", "Ev Sub"),
         new("audit", "/audit", "Audit"),
         new("reports", "/reports", "Reports"),
         new("secrets", "/secrets", "Secrets"),

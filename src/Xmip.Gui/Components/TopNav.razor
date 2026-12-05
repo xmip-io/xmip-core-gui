@@ -35,7 +35,8 @@
                         aria-label="@($"Move {tab.Name} left")"
                         @onclick="() => Keep(BarOrder.Moved(Order, tab.Word, at - 1))">‹</button>
             }
-            <NavLink class="topnav-link" href="@tab.Href">@tab.Name</NavLink>
+            <NavLink class="topnav-link" href="@tab.Href"
+                     title="@(tab.Short is null ? null : tab.Name)">@tab.Shown</NavLink>
             @if (arranging)
             {
                 <button type="button" class="topnav-move" disabled="@(at == Order.Count - 1)"

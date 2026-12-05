@@ -54,12 +54,22 @@ public sealed class TopNavTest : BunitContext
                 "/configuration", "/event-subscriptions", "/audit", "/reports", "/secrets",
             ],
             bar.FindAll("a.topnav-link").Select(link => link.GetAttribute("href")));
+        // The two long names are short on the bar, each whole as its tooltip
+        // (the owner, 2026-12-05: *in the GUI use DMQ for Dead Message Queue
+        // and Ev Sub for Event Subscriptions. Use tools we have, tooltips*);
+        // a name shown whole needs no tooltip saying it again.
         Assert.Equal(
             [
-                "Monitor", "Dead Message Queue", "Instances", "Subscriptions", "Topology",
-                "Configuration", "Event subscriptions", "Audit", "Reports", "Secrets",
+                "Monitor", "DMQ", "Instances", "Subscriptions", "Topology",
+                "Configuration", "Ev Sub", "Audit", "Reports", "Secrets",
             ],
             bar.FindAll("a.topnav-link").Select(link => link.TextContent.Trim()));
+        Assert.Equal(
+            [
+                null, "Dead Message Queue", null, null, null,
+                null, "Event subscriptions", null, null, null,
+            ],
+            bar.FindAll("a.topnav-link").Select(link => link.GetAttribute("title")));
     }
 
     [Fact]
