@@ -352,8 +352,20 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .why:not(.fine, .holding) .mood { color: var(--mood); }
-.cluster .why { flex: 1; }
-.stage .why { margin-top: 0.35rem; font-size: 0.8rem; }
+/* The Monitor's top line and its stage cards keep their height whatever the
+   mood (Cluster.razor): the why-line holds the why's place while Fine, and
+   the why in it is one line, the leaf and evidence cut with an ellipsis and
+   whole in their tooltips. */
+.why-line { display: flex; min-width: 0; }
+.why-line .why { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+.why-line .why > * { flex: none; }
+.why-line .why .leaf, .why-line .why .evidence {
+    flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.cluster .why-line { flex: 1; }
+.stage .why-line { margin-top: 0.35rem; font-size: 0.8rem; height: 1lh; }
+.stage .why { font-size: 0.8rem; }
+.stage .items { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .branch .why { font-size: 0.85rem; }
 
 /* The configuration tree: the whole cluster open, in configuration order,
@@ -1081,7 +1093,7 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
     }
 
     .cluster { flex-wrap: wrap; margin: 0.75rem 1rem 0; }
-    .cluster .why { flex: 1 1 100%; }
+    .cluster .why-line { order: 1; flex: 1 1 100%; height: 1lh; }
     .cluster .detail { margin-left: 0; }
 
     .stages { grid-template-columns: 1fr; gap: 0.5rem; padding: 0.75rem 1rem 0; }

@@ -122,6 +122,30 @@ public sealed class MonitorDrillTest : BunitContext
     }
 
     [Fact]
+    public void AMoodThatChangesNeverMovesTheView()
+    {
+        // The owner, 2026-12-05: *When it bursts to something else than
+        // 'Fine' it is not fine. It juggles the view*. The top line and every
+        // stage card hold the why's place whatever the mood; the stylesheet
+        // keeps it one line of one height (StylesheetTest), so the leaf and
+        // the evidence, cut there, are whole in their tooltips.
+        IRenderedComponent<Cluster> page = Render<Cluster>();
+
+        Assert.Single(
+            page.Find("section.cluster").Children,
+            child => child.ClassList.Contains("why-line"));
+        Assert.All(
+            page.FindAll("section.stages .stage"),
+            card => Assert.Single(card.Children, child => child.ClassList.Contains("why-line")));
+
+        AngleSharp.Dom.IElement leaf = page.Find("section.cluster .why-line .why .leaf");
+        Assert.Equal(leaf.TextContent, leaf.GetAttribute("title"));
+        AngleSharp.Dom.IElement evidence = page.Find("section.cluster .why-line .why .evidence");
+        Assert.NotEmpty(evidence.TextContent);
+        Assert.Equal(evidence.TextContent, evidence.GetAttribute("title"));
+    }
+
+    [Fact]
     public void ANeedsAttentionRowAndANodeRowAreLinksIntoTheDrill()
     {
         IRenderedComponent<Cluster> page = Render<Cluster>();

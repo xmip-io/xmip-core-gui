@@ -103,6 +103,28 @@ public sealed partial class StylesheetTest
         });
     }
 
+    [Fact]
+    public void TheMonitorsWhyIsOneLineOfOneHeightWhateverTheMood()
+    {
+        // The owner, 2026-12-05: *When it bursts to something else than
+        // 'Fine' it is not fine. It juggles the view*. The why never wraps,
+        // and where its line is a line of its own, a stage card's last and a
+        // narrow screen's top line's, the line is there and one line high
+        // while there is no why to show (MonitorDrillTest).
+        IEnumerable<Match> rules = Rule().Matches(Sheet);
+        bool Says(string selector, string declaration) => rules.Any(rule =>
+            Comment().Replace(rule.Groups["selector"].Value, string.Empty).Trim() == selector
+            && rule.Groups["body"].Value.Contains(declaration, StringComparison.Ordinal));
+
+        Assert.True(Says(".why-line .why", "flex-wrap: nowrap"));
+        Assert.True(Says(".why-line .why", "white-space: nowrap"));
+        Assert.True(Says(".stage .why-line", "height: 1lh"));
+        Assert.True(Says(".cluster .why-line", "height: 1lh"));
+    }
+
+    [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
+    private static partial Regex Comment();
+
     [GeneratedRegex(@"(?<selector>[^{}]+)\{(?<body>[^}]*)\}")]
     private static partial Regex Rule();
 

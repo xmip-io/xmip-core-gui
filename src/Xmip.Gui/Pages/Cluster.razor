@@ -14,11 +14,15 @@
    not Fine. So the stages are the landing page and the nodes are at the
    bottom. A scope that is Holding says why on the spot: the worst leaf
    beneath it and that leaf's evidence, and the leaf is a link to its place
-   in the drill (ADR-0052 clause 2). *@
+   in the drill (ADR-0052 clause 2). The line keeps its height whatever the
+   mood: the why's place is held while Fine and the why is one line, cut
+   with an ellipsis and whole in its tooltips, so a mood that changes never
+   moves the view (the owner, 2026-12-05: *When it bursts to something else
+   than 'Fine' it is not fine. It juggles the view*). *@
 <section class="cluster @Class(All)">
     <span class="dot"></span>
     <span class="state">@English.Rollup(All)</span>
-    <Why Leaf="Index.Worst(Top)" Cluster="@Carried" Linked="true" />
+    <span class="why-line"><Why Leaf="Index.Worst(Top)" Cluster="@Carried" Linked="true" /></span>
     <span class="detail">@Nodes.Count node(s) · @All.Count thing(s) observed</span>
 </section>
 
@@ -49,8 +53,8 @@
             <span class="kind">
                 @English.Kind(stage.Counted) · @English.Flow(moving.Of(stage.Counted))
             </span>
-            <span class="items">@items</span>
-            <Why Leaf="ScopeTree.Worst(inStage)" />
+            <span class="items" title="@items">@items</span>
+            <span class="why-line"><Why Leaf="ScopeTree.Worst(inStage)" /></span>
         </button>
     }
 </section>

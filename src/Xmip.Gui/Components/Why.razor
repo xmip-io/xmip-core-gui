@@ -13,17 +13,17 @@
     <span class="why @MoodClass.Of(Leaf.State)">
         @if (Linked)
         {
-            <a class="leaf"
+            <a class="leaf" title="@ScopeTree.Name(Leaf.Scope)"
                href="@ScopeLink.Monitor(Leaf.Scope, Cluster)">@ScopeTree.Name(Leaf.Scope)</a>
         }
         else
         {
-            <span class="leaf">@ScopeTree.Name(Leaf.Scope)</span>
+            <span class="leaf" title="@ScopeTree.Name(Leaf.Scope)">@ScopeTree.Name(Leaf.Scope)</span>
         }
         <span class="mood" title="@English.Meaning(Leaf.State)">@English.Mood(Leaf.State)</span>
         @if (!string.IsNullOrEmpty(Leaf.Evidence))
         {
-            <span class="evidence">@Leaf.Evidence</span>
+            <span class="evidence" title="@Leaf.Evidence">@Leaf.Evidence</span>
         }
         <span class="age">@English.Age(Leaf.Observed)</span>
     </span>
