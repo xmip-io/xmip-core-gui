@@ -11,6 +11,12 @@
     <!-- The System Process is xmip-gui-web (ADR-0053): every process Xmip
          owns matches xmip-*. The project and its namespace keep their names. -->
     <AssemblyName>xmip-gui-web</AssemblyName>
+    <!-- What it says it is where a process is listed, its declaration's
+         description too, and the Xmip mark with the web view's badge, which
+         Sync-XmipEstate -Brand copies here (ADR-0053, amendment 2026-12-06).
+         The owner, 2026-12-06: *Now I see names like .NET, what is that?* -->
+    <AssemblyTitle>Xmip operations web view</AssemblyTitle>
+    <ApplicationIcon>xmip-x-web-view.ico</ApplicationIcon>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
 
     <!-- The web host reaches xmip_operate.h through Xmip.Surface's
