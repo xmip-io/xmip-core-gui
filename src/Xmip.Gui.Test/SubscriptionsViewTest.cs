@@ -61,7 +61,7 @@ public sealed class SubscriptionsViewTest : BunitContext
             + "destination = \"the Send Port 'RoundTripOut'\"\n"
             + "file = \"applications/round-trip.xmip\"\n"
             + $"configuration = '''\n{configuration}'''\n"
-            + (state == "paused" ? "by = \"ilian\"\n" : string.Empty)
+            + (state == "paused" ? "by = \"alice\"\n" : string.Empty)
             + $"state = \"{state}\"\npicked_up = {picked}\nheld = {held}\n";
     }
 
@@ -138,7 +138,7 @@ public sealed class SubscriptionsViewTest : BunitContext
             StringComparison.Ordinal);
         Assert.Equal(Edi, page.Find("pre.subs-configuration").TextContent.TrimEnd('\n'));
         Assert.Equal("applications/round-trip.xmip", page.Find(".subs-file").TextContent);
-        Assert.Equal("ilian", page.Find(".subs-by").TextContent);
+        Assert.Equal("alice", page.Find(".subs-by").TextContent);
         Assert.Contains(
             "RoundTrip", page.Find(".subs-fields").TextContent, StringComparison.Ordinal);
         Assert.Equal(

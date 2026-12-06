@@ -1,6 +1,7 @@
 # xmip-core-gui
 
-The graphical operator surface: a Blazor component library over the Xmip ABI,
+The graphical operator surface: a Blazor component library over the Xmip C
+application binary interface (ABI),
 with two hosts — .NET 11 MAUI on the desktop and .NET 11 Blazor on the web.
 
 One component library, two hosts, zero drift: both render the same components
@@ -16,7 +17,6 @@ the cluster and its message path** — Receive, Process, Send, each with its
 health and what it moved — because that is what an operator runs. Nodes are
 infrastructure and sit at the bottom, for when a stage is red and the question
 becomes where. Stated by the owner, 2026-09-05.
-Started 2026-09-04.
 
 **The screens are all this repository holds** (ADR-0052). The surface they
 read, the scope tree and its rollup, the worst leaf beneath a scope, runtime
@@ -27,8 +27,9 @@ host reads a node over gRPC at its operate listener — on this machine at its
 local endpoint (`LocalOperator`), on another at its operate address
 (`RemoteOperator`; ADR-0014, amendments 2026-10-12 and 2026-10-13) — or a
 snapshot a node published (`SnapshotOperator`), and which one is stated in
-its `gui.toml`, never guessed. What each answers — topology, the failed Messages, and whether an
-act applies at once or is submitted as an order — is xmip-core-operate's README,
+its `gui.toml`, never guessed. What each answers — topology, the failed
+Messages, and that a snapshot is
+never acted on — is xmip-core-operate's README,
 *What each source answers* (`module/core/operation/operate/README.md`). A scope that is Holding says why beside the
 word — the worst leaf beneath it and that leaf's evidence — at the banner, the
 stage tile, the node row and every branch of the drill-down; there is no
@@ -114,7 +115,7 @@ ADR-0056, amendments 2026-11-13).
 
 **Every view drills to the problem, and the drill is in the address** (the
 owner, 2026-09-26: *it is all about solving the problem*). The Monitor's drill
-is `/?scope=<scope>`: it starts at the cluster the publisher publishes at
+is `/monitor?scope=<scope>`: it starts at the cluster the publisher publishes at
 (`IOperatorSurface.Root`) and never at the root above it, its crumbs, rows,
 node rows and *Needs attention* rows are links, each row carries its figures,
 and at a scope that has a record of its own — a Location's verdict, or the
@@ -137,8 +138,7 @@ stage card counts what was taken on its own stage (`IOperatorSurface.Stage`)
 and names the Locations configured there (`Locations`), never the cluster's
 sum or the leaves beneath it. What a card says a stage is moving is the rate
 per second the one `FigureWatch` in `Xmip.Surface` gives between two
-publications, the prompt's own, and written by `English.Flow`; until
-2026-09-27 the board kept its own last value and delta. Above a view's data
+publications, the prompt's own, and written by `English.Flow`. Above a view's data
 stand only what the operator acts on: the cluster chooser, where the host
 holds more than one cluster (`ClusterChooser`), and the filter; the bar that
 named the view a second time is gone. **What a view stands on is the status
@@ -153,9 +153,8 @@ chooser and the drills' cluster crumbs say it too; the source; and what the run 
 started with, where its publisher says. It reads the cluster the address
 names and follows its change feed as the views do (`ClusterView`); a fact
 too long for the window scrolls the bar sideways, and the page keeps the
-bar's height clear at its foot, so nothing stands behind it. Until
-2026-11-25 a run line above every view said the run and the source, and the
-navigation said the role. Each cluster in the chooser is read through a surface of its own
+bar's height clear at its foot, so nothing stands behind it. Each cluster
+in the chooser is read through a surface of its own
 kind, and where it is local or remote at a node that gathers its cluster's
 view — a node declaring the monitoring role — the source says, after where
 that node is reached, what the view says of itself: the cluster, gathered by
@@ -164,7 +163,7 @@ never the GUI's (`GatheredClusterViewTest`), on the Web and the Desktop
 alike. A cluster whose node has not answered yet is named in the chooser
 when it first publishes. Both hosts draw their views in one frame, `Frame`:
 the theme over it, the navigation above, the view and the status bar. The
-navigation is one component for both hosts, `TopNav`: the nine
+navigation is one component for both hosts, `TopNav`: the ten
 views, what the host adds after them — the desktop's Configure, for a role
 that may configure — and the Settings cog. The filter box and what it narrows are the views'
 base, `ClusterView`, once. Every link a view writes carries the cluster
@@ -291,7 +290,8 @@ publishes the newest twenty of each Work Process it runs. It drills cluster →
 node → one Instance, a Work Process's heading narrows to it, all
 `WorkProcessInstanceQuery`'s — the runtime's choice, which `xmip instances`
 makes too — all in the address
-(`/instances?location=xmip:///CL1/node/PR1&instance=<id>`). The one opened shows the same and its history of Messages in the order handled,
+(`/instances?location=xmip:///CL1/node/PX1&instance=<id>`). The one opened
+shows the same and its history of Messages in the order handled,
 each with the Journey of its turn, and, where it failed, why and the Message
 whose turn failed it. An Operator is offered Retry and Dismiss on each failed
 Message, the list's and the one opened's alike: Retry takes the Message's
@@ -321,8 +321,9 @@ other way, and the pattern box narrows over each one's node and reach — all
 `EventSubscriptionQuery`'s, all in the address (`/event-subscriptions?location=
 xmip:///CL1/node/RX1&id=2`). An Operator is offered Pause or Resume, and Remove,
 on every row and on the one opened; each act goes through `IOperatorSurface.Act`
-— applied by the node that holds the Event subscription, and declined over
-a snapshot, which is never acted on — and is recorded in the host's audit as
+— asked at a node's door, where the node refuses it today, since the hub
+that holds an Event subscription is another process's (open problem 303),
+and declined over a snapshot — and is recorded in the host's audit as
 `event.<act>`. An Observer is shown the list and no act (ADR-0065,
 amendment 2026-09-29). The three views share their pieces — the drill's crumbs
 (`DrillTrail`), the nodes one step down (`NodeGroups`), the sortable head
@@ -421,20 +422,17 @@ The web host itself is started as ASP.NET Core tests one, its own `Program`
 over an in-memory server (`WebHeadTest`): the head is rendered interactive on
 the server as the routes are, in the one circuit, the host warns of no
 section crossing render modes, and the tab's title follows the view the
-operator moves to. Until 2026-11-25 `App.razor` gave `HeadOutlet` no render
-mode, the head was static and kept the first page's title, and the host
-warned of it on every page.
+operator moves to.
 
 Every folder these tests and `src/Xmip.Operations.Test`'s write in is a
 `TestFolder`, the one helper every .NET test links from
 xmip-core-operate's `Xmip.Surface.Test`, disposed last in the page test's
 `DisposeAsyncCore`, the path xUnit calls; the folder no Observer's act
 writes in (`Unacted`) is the assembly's, an assembly fixture removed after
-the last test. Until 2026-11-19 the page tests removed their folders in
-their own `IDisposable.Dispose`, which xUnit never calls on a class it
-disposes asynchronously, and about 1,267 folders per label were left under
-the temporary directory; `AsyncDisposalTest`, linked into both projects,
-refuses that shape (ADR-0021, amendment 2026-11-20).
+the last test. xUnit never calls a page test's own `IDisposable.Dispose`
+when it disposes the class asynchronously, so `AsyncDisposalTest`, linked
+into both projects, refuses a cleanup written there (ADR-0021, amendment
+2026-11-20).
 
 The cluster board follows Xmip's
 Receive → Process → Send path. The communication topology aggregates configured
@@ -469,12 +467,16 @@ owner, 2026-11-12: *We got to straighten out the map. It has to focus on
 roles*). Every node stands where the runtime's layout puts it —
 `observe::topology::layout`, read through `TopologySnapshot.PlacesAt` for the
 node the canvas is open at — by the roles it declares and the order of
-`[storage] nodes`, never by traffic and never by a name: the TX-Parties at
-the left edge and the RX-Parties at the right, outside the open node's
-frame, receiving, Storage and sending across the path, processing over
-Storage, the operation band on top, a standby below its primary and
-executing in a lane of its own. The primary on the path is the Storage node
-reporting itself the primary as it runs, and each Storage node's box says
+`[storage] nodes`, never by traffic and never by a name, as the Reference
+Environment map draws the cluster (ADR-0052, amendment 2026-12-05; the
+owner, 2026-12-05: *Xmip in center and its RX, EX and TXs*): the
+TX-Parties at the left edge and the RX-Parties at the right, outside the
+open node's frame; receiving, processing and sending across the path, the
+processing node centered between the others; the operation band on top;
+executing in a lane of its own below the path; and Xmip Storage at the
+bottom, the support beside the path, the primary first and its standby to
+its right. The primary is the Storage node reporting itself the primary as
+it runs, and each Storage node's box says
 where it stands beneath its label, *Storage, primary* or *Storage,
 standby*, the runtime's words (`English.Kind`; the owner, 2026-11-25: *Also
 the DS2 standby node is not shown*; amendment 2026-11-25). The canvas
@@ -482,14 +484,18 @@ scales the unit square into its
 view box (`TopologyGraph.Place.cs`): across from 78 to 922, down from 110 to
 760, so the layout's clearance of 0.05 is more than half a node's height and
 a line clears every node it does not join; a thing given no place stands in
-a row along the frame's bottom, in snapshot order. Until 2026-11-13 the
-canvas set its nodes in a ring, or in columns by how few links reached each,
-sorted by label. A line says how its two ends are related (*Related by its
+a row along the frame's bottom, in snapshot order. A line says how its two
+ends are related (*Related by its
 role in the cluster, not by name*): `writes into`, `hands work to`, `copies
 to`, `operates`, `monitors`, `operates and monitors`, each the runtime's
 name, before its figure — `copies to · 48,213 · 310/s` — and traffic no
 relation explains says its figure alone; operating and monitoring lines are
-thin and muted, so the path reads first. The legend names the patterns and
+thin and muted, so the path reads first. Work runs stage to stage: *hands
+work to* from each receiving node to the processing node and on to each
+sending node, its words saying the Xmip Storage it goes through, and what a
+Storage node measured riding it; no line runs into Storage but the
+primary's *copies to* and the operation lines (`observe::topology::relate`).
+The legend names the patterns and
 every relation but that traffic, and the inspector's Traffic list says each
 link's relation, what passed, its origin and its evidence. Every node of the
 cluster says on hover what it is for, each role it declares with its
@@ -508,9 +514,9 @@ is drawn when a node ran a test over it (ADR-0052, amendments 2026-09-14,
 ruling 3, and 2026-09-19). A snapshot that carries `[run]` says what the run was
 started with — tests, cluster, nodes, their Node capabilities, the level — in one line
 on the status bar beneath every view.
-The native operator boundary does not publish topology yet, so over that
-surface the view says so plainly; a node run from configuration is queue item
-1. Xmip draws what is configured and what is observed and infers nothing from
+A source that publishes no topology is said so plainly on the view; a node
+run from configuration publishes its Locations and Work Processes. Xmip
+draws what is configured and what is observed and infers nothing from
 a socket. Both views subscribe to the shared
 operator change stream rather than running independent refresh timers. Blazor
 carries resulting renders to the web client through its existing SignalR
@@ -537,8 +543,9 @@ that has any.
 
 **Web** — `dotnet run --project src/Xmip.Gui.Web`, then open http://localhost:5087.
 The web GUI offers what the desktop offers, by role (ADR-0014 and ADR-0052,
-amendments 2026-09-14): an Observer watches, an Operator also pauses, resumes
-and removes. It starts no node. The role is the caller's, not the host's
+amendments 2026-09-14): an Observer watches, an Operator also acts: pauses and resumes, replays,
+retries and dismisses, and sets a secret. It starts no node. The role is
+the caller's, not the host's
 (ADR-0009, amendment 2026-10-06): each browser is the caller its connection
 proved — the subject of a client certificate the host checked, over this
 machine's loopback as from anywhere (ADR-0009, amendment 2026-10-21) — and
@@ -564,7 +571,7 @@ never under a name the caller or the host gives, refused in words otherwise,
 and audited as that caller either way (ADR-0009, amendments 2026-10-03,
 2026-10-06 and 2026-11-01).
 
-It speaks TLS beyond this machine (ADR-0063 clause 1). Plain http is bound on
+It speaks Transport Layer Security (TLS) beyond this machine (ADR-0063 clause 1). Plain http is bound on
 loopback only — the one exception, which the host says in its log and as an
 audit record where it binds it — and any other address in
 `[Kestrel.Endpoints]` is `https://`, presenting the PEM certificate and key
@@ -573,7 +580,7 @@ a certificate and verifies one presented against `TrustAnchor`, which https
 needs; a browser may decline and reads the pages. Plain http beyond
 loopback, or https with no certificate or no anchors, is refused before the
 host listens (`SurfaceBinding` in `Xmip.Surface.Relay`, over the one rule in
-`Xmip.Surface`'s `SecureSurface`). The TLS is Xmip's own since 2026-10-21:
+`Xmip.Surface`'s `SecureSurface`). The TLS is Xmip's own:
 `UseSurface(Protection.Tls, …)` binds every https address on the runtime's
 listener (`xmip_operate.h` section 21, `xmip-core-library-tls`), and Kestrel
 serves HTTP/1.1 over what it hands over, never its own HTTPS; there is no
@@ -679,7 +686,7 @@ every node's slice are one step for every Xmip writer: each holds
 comparison until the last slice is written, so two saves can never both pass
 the check and an older save never delivers its slices over a newer one's; a
 save that finds the lock held is refused in words — *REFUSED: another save
-of xmip.toml is under way; nothing was saved* — and offers **Reload from
+of cluster.xmip is under way; nothing was saved* — and offers **Reload from
 disk** like any other refusal.
 
 The page holds no configuration rule and no file handling: the cluster's
@@ -780,7 +787,7 @@ surface of its own to other machines, and its SignalR is only Blazor's
 circuit to the browser. TOML,
 because Xmip configures nothing in JSON anywhere — the web host's default
 `appsettings.json` sources are removed in `Program.cs`, never watched for a
-change (`hostBuilder:reloadConfigOnChange` off, since 2026-12-03: each watch
+change (`hostBuilder:reloadConfigOnChange` off: each watch
 took an inotify instance on Linux for a file never read), and the TOML reader
 in `Xmip.Surface` takes their place.
 

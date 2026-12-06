@@ -80,11 +80,15 @@ public sealed class TopologyRolesTest : BunitContext
             Assert.Equal(Scaled(place.X, place.Y), Node(canvas, label).GetAttribute("transform"));
         }
 
-        // By role: receiving left of Storage, the standby below its primary,
-        // the operation band on top.
-        Assert.True(Across(canvas, Receiver) < Across(canvas, Primary));
-        Assert.True(Down(canvas, Primary) < Down(canvas, Standby));
-        Assert.True(Down(canvas, Operator) < Down(canvas, Primary));
+        // By role, as the Reference Environment map stands them (ADR-0052,
+        // amendment 2026-12-05): the operation band on top, receiving left of
+        // sending on the path, Xmip Storage beneath it, the standby right of
+        // its primary.
+        Assert.True(Down(canvas, Operator) < Down(canvas, Receiver));
+        Assert.True(Across(canvas, Receiver) < Across(canvas, Sender));
+        Assert.True(Down(canvas, Receiver) < Down(canvas, Primary));
+        Assert.Equal(Down(canvas, Primary), Down(canvas, Standby));
+        Assert.True(Across(canvas, Primary) < Across(canvas, Standby));
 
         // Traffic changes nothing: the same map drawn busy, every line used
         // and a line no relation explains observed beside them.
@@ -176,13 +180,13 @@ public sealed class TopologyRolesTest : BunitContext
     /// <summary>The owner, 2026-11-25: <i>Also the DS2 standby node is not
     /// shown</i>. A Storage node's box says where it stands as it reports
     /// itself running, in the runtime's words, and its hover says the same;
-    /// the one reporting itself the primary stands on the path and its standby
-    /// below it, whatever <c>[storage] nodes</c> listed first — after a
-    /// switchover too (ADR-0052, amendment 2026-11-25). A node that reports
-    /// no standing says its kind. The inspector's list, a phone's map, says
-    /// the same.</summary>
+    /// the one reporting itself the primary stands first in the Storage row
+    /// and its standby right of it, whatever <c>[storage] nodes</c> listed
+    /// first — after a switchover too (ADR-0052, amendments 2026-11-25 and
+    /// 2026-12-05). A node that reports no standing says its kind. The
+    /// inspector's list, a phone's map, says the same.</summary>
     [Fact]
-    public void AStorageNodesBoxSaysWhereItStandsAsItReportsAndThePrimaryStandsOnThePath()
+    public void AStorageNodesBoxSaysWhereItStandsAsItReportsAndThePrimaryStandsFirst()
     {
         TopologySnapshot reported = Mapped(busy: false, standing: (Primary, Standby));
         IRenderedComponent<TopologyGraph> canvas = Drawn(reported);
@@ -194,7 +198,7 @@ public sealed class TopologyRolesTest : BunitContext
             $"{Standby}: Storage, standby, ",
             Node(canvas, Standby).QuerySelector("title")!.TextContent,
             StringComparison.Ordinal);
-        Assert.True(Down(canvas, Primary) < Down(canvas, Standby));
+        Assert.True(Across(canvas, Primary) < Across(canvas, Standby));
         TopologyNode cluster = reported.Nodes.Single(node => node.Id == "cluster");
         IRenderedComponent<TopologyInspector> inspector = Render<TopologyInspector>(
             parameters => parameters
@@ -206,19 +210,21 @@ public sealed class TopologyRolesTest : BunitContext
                 .Single(item => item.QuerySelector(".beneath-open")!.TextContent == Standby)
                 .QuerySelector(".kind")!.TextContent);
 
-        // The one listed second reports itself the primary: it stands on the
-        // path, and the one listed first below it.
+        // The one listed second reports itself the primary: it stands first,
+        // and the one listed first right of it.
         IRenderedComponent<TopologyGraph> switched =
             Drawn(Mapped(busy: false, standing: (Standby, Primary)));
         Assert.Equal("Storage, primary", Kind(switched, Standby));
         Assert.Equal("Storage, standby", Kind(switched, Primary));
-        Assert.True(Down(switched, Standby) < Down(switched, Primary));
+        Assert.True(Across(switched, Standby) < Across(switched, Primary));
         Assert.Equal(Across(canvas, Primary), Across(switched, Standby));
     }
 
     // The test cluster's map, read through the runtime as a surface reads a
-    // publication: five nodes by their roles and four relations, quiet — every
-    // line configured, nothing passed — or busy; where `standing` names them,
+    // publication: five nodes by their roles and three relations — the
+    // receiving node handing work to the sending one through Xmip Storage,
+    // the primary copying to its standby, the operation line — quiet, every
+    // line configured, nothing passed, or busy; where `standing` names them,
     // the Storage node reporting itself the primary and the one reporting
     // itself its standby.
     private static TopologySnapshot Mapped(
@@ -235,8 +241,7 @@ public sealed class TopologyRolesTest : BunitContext
             + Thing(Receiver, null) + Thing(Primary, 0, Stands(Primary))
             + Thing(Standby, 1, Stands(Standby))
             + Thing(Sender, null) + Thing(Operator, null)
-            + Link("writes", Receiver, Primary, TopologyRelation.WritesInto, origin, busy)
-            + Link("hands", Primary, Sender, TopologyRelation.HandsWorkTo, origin, busy)
+            + Link("hands", Receiver, Sender, TopologyRelation.HandsWorkTo, origin, busy)
             + Link("copies", Primary, Standby, TopologyRelation.CopiesTo, origin, busy)
             + Link(
                 "operates", Operator, Receiver, TopologyRelation.OperatesAndMonitors, origin, busy)
