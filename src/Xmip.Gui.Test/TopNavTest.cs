@@ -17,14 +17,19 @@ namespace Xmip.Gui.Test;
 /// desktop each wrote the bar and worded the Observer differently; since
 /// 2026-11-12 an operator
 /// arranges the views (ADR-0052, amendment of that date), kept here by the
-/// desktop's store, a local TOML file; and since 2026-11-25 the bar's cog
+/// desktop's store, a local TOML file; since 2026-11-25 the bar's cog
 /// opens the operator's Settings, where the theme is chosen (ADR-0052,
-/// amendment of that date).
+/// amendment of that date); and since 2026-12-08 Arrange and Reset are
+/// there too, off the bar (amendment of that date).
 /// </summary>
 public sealed class TopNavTest : BunitContext
 {
     // The attribute bUnit marks a referenced element with.
     private const string Reference = "blazor:elementreference";
+
+    // The theme's row's choices in the Settings panel; the views' row follows.
+    private const string ThemeChoices =
+        ".settings-panel [aria-labelledby='settings-theme'] .settings-choice";
 
     // Made here; the store's own folder beneath it is the store's to make.
     private readonly TestFolder folder = new("bar");
@@ -89,23 +94,63 @@ public sealed class TopNavTest : BunitContext
     }
 
     [Fact]
-    public void ArrangeMovesAViewByTheKeyboardAndResetGoesBackToTheDefault()
+    public void ArrangeInSettingsMovesAViewByTheKeyboardAndResetGoesBackToTheDefault()
     {
+        // The owner, 2026-12-08: *The Arrange functionality shall be moved
+        // to under settings* (ADR-0052, amendment of that date).
         IRenderedComponent<TopNav> bar = Render<TopNav>();
         Assert.Empty(bar.FindAll(".topnav-move"));
 
-        bar.Find("button.topnav-arrange").Click();
+        bar.Find("button.settings-cog").Click();
+        IElement arrange = bar.Find(".settings-panel button.settings-arrange");
+        Assert.Equal("false", arrange.GetAttribute("aria-pressed"));
+        Assert.Contains("Settings closes", arrange.GetAttribute("title"), StringComparison.Ordinal);
+        arrange.Click();
+
+        // The panel closes so nothing stands over the bar being arranged.
+        Assert.Empty(bar.FindAll(".settings-panel"));
         IElement[] moves = [.. bar.FindAll(".topnav-move")];
         Assert.Equal(2 * BarOrder.Default.Count, moves.Length);
         Assert.True(moves[0].HasAttribute("disabled"), "the first view moves no further left");
         Assert.True(moves[^1].HasAttribute("disabled"), "the last view moves no further right");
+        Assert.All(moves, move =>
+            Assert.Equal(move.GetAttribute("aria-label"), move.GetAttribute("title")));
 
         bar.Find("[aria-label='Move Monitor right']").Click();
         Assert.Equal(["/dead-messages", "/monitor"], Hrefs(bar).Take(2));
 
-        bar.FindAll("button.topnav-arrange")[1].Click();
+        bar.Find("button.settings-cog").Click();
+        arrange = bar.Find(".settings-panel button.settings-arrange");
+        Assert.Equal("true", arrange.GetAttribute("aria-pressed"));
+        IElement reset = bar.Find(".settings-panel button.settings-reset");
+        Assert.Equal("The default order", reset.GetAttribute("title"));
+        reset.Click();
         Assert.Equal(BarOrder.Default.Select(tab => tab.Href), Hrefs(bar));
         Assert.DoesNotContain("order", File.ReadAllText(Kept), StringComparison.Ordinal);
+
+        // Arrange chosen again ends it.
+        bar.Find(".settings-panel button.settings-arrange").Click();
+        Assert.Empty(bar.FindAll(".topnav-move"));
+        Assert.Empty(bar.FindAll(".settings-panel"));
+    }
+
+    [Fact]
+    public void TheBarHoldsNoArrangeButtonAndItsViewsAreOneStripBesideTheCog()
+    {
+        // Arrange and Reset are Settings' since 2026-12-08, and the views and
+        // the host's links are one strip that scrolls where the bar runs out
+        // of room, the logo and the cog outside it (xmip.css, StylesheetTest).
+        IRenderedComponent<TopNav> bar = Render<TopNav>(parameters => parameters
+            .AddChildContent("<a class=\"topnav-link\" href=\"/configure\">Configure</a>"));
+
+        Assert.DoesNotContain(
+            bar.FindAll("nav.topnav button"),
+            button => button.TextContent.Trim() is "Arrange" or "Reset");
+        Assert.Equal(
+            bar.FindAll("nav.topnav a.topnav-link").Count,
+            bar.FindAll("nav.topnav > .topnav-views a.topnav-link").Count);
+        Assert.Single(bar.FindAll("nav.topnav > .settings"));
+        Assert.Single(bar.FindAll("nav.topnav > img.logo"));
     }
 
     [Fact]
@@ -213,9 +258,10 @@ public sealed class TopNavTest : BunitContext
         return [.. bar.FindAll("a.topnav-link").Select(link => link.GetAttribute("href"))];
     }
 
+    // The theme's choices, its row's.
     private static IElement[] Choices(IRenderedComponent<Themed> page)
     {
-        return [.. page.FindAll(".settings-panel .settings-choice")];
+        return [.. page.FindAll(ThemeChoices)];
     }
 
     private static string?[] Pressed(IRenderedComponent<Themed> page)

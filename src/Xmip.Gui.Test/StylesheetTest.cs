@@ -122,6 +122,36 @@ public sealed partial class StylesheetTest
         Assert.True(Says(".cluster .why-line", "height: 1lh"));
     }
 
+    [Fact]
+    public void NoLabelOfTheBarWrapsAndItsViewsScrollWhereTheBarRunsOutOfRoom()
+    {
+        // The owner, 2026-12-08: *Ev Sub* split into two rows in a narrow
+        // window, the bar's tabs shrunk to their longest word. No label
+        // wraps; the views keep their width in one strip that scrolls
+        // sideways, the cog and its panel outside it and never clipped
+        // (TopNavTest); the status bar's one line scrolls as it did.
+        IEnumerable<Match> rules = Rule().Matches(Sheet);
+        string Selector(Match rule) =>
+            Comment().Replace(rule.Groups["selector"].Value, string.Empty).Trim();
+        bool Says(string selector, string declaration) => rules.Any(rule =>
+            Selector(rule) == selector
+            && rule.Groups["body"].Value.Contains(declaration, StringComparison.Ordinal));
+
+        Assert.True(Says(".topnav-link", "white-space: nowrap"));
+        Assert.True(Says(".topnav-tab, .topnav-views > .topnav-link", "flex: none"));
+        Assert.True(Says(".topnav .logo, .settings", "flex: none"));
+        Assert.True(Says(".topnav-views", "overflow-x: auto"));
+        Assert.True(Says(".topnav-views", "min-width: 0"));
+        Assert.True(Says(".status-bar", "white-space: nowrap"));
+        Assert.True(Says(".status-bar", "overflow-x: auto"));
+
+        // Nothing makes the whole bar a scroller, which would clip the panel
+        // standing beneath the cog.
+        Assert.DoesNotContain(rules, rule =>
+            Selector(rule) == ".topnav"
+            && rule.Groups["body"].Value.Contains("overflow", StringComparison.Ordinal));
+    }
+
     [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
     private static partial Regex Comment();
 

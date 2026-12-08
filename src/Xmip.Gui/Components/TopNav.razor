@@ -10,57 +10,61 @@
    role they hold are the status bar's since 2026-11-25 (StatusBar; ADR-0052,
    amendment of that date).
 
-   An operator drags a view onto another to put it there, or presses
-   Arrange for a ‹ and a › beside each view, the keyboard's way, and Reset
-   for the default; the order is kept by the host's store (IPreferenceStore),
-   a cookie for a browser, a local TOML file for the desktop, and the first
-   view is where the bare address opens. The cog at the bar's end opens the
-   operator's own settings, the theme among them, kept by the same store
-   (Settings; ADR-0052, amendment 2026-11-25). Arranging and the settings are
-   a view of one's own, no act on Xmip, so every role may. *@
+   An operator drags a view onto another to put it there, or chooses
+   Arrange in Settings for a ‹ and a › beside each view, the keyboard's way,
+   and Reset there for the default (ADR-0052, amendment 2026-12-08: the
+   owner moved both off the bar); the order is kept by the host's store
+   (IPreferenceStore), a cookie for a browser, a local TOML file for the
+   desktop, and the first view is where the bare address opens. The cog at
+   the bar's end opens the operator's own settings, the theme among them,
+   kept by the same store (Settings; ADR-0052, amendment 2026-11-25).
+   Arranging and the settings are a view of one's own, no act on Xmip, so
+   every role may.
+
+   The views and the host's links are one strip between the logo and the
+   cog: no label wraps, and where the bar runs out of room the strip scrolls
+   sideways beneath them, at every width, so nothing overlaps and the cog's
+   panel is never clipped (xmip.css, .topnav-views). *@
 <nav class="topnav">
     <img class="logo" src="_content/Xmip.Gui/xmip-logo.png" alt="Xmip" />
-    @foreach ((BarTab tab, int at) in Order.Select((tab, at) => (tab, at)))
-    {
-        <span class="topnav-tab @(dragged == tab.Word ? "dragged" : string.Empty)"
-              draggable="true"
-              @ondragstart="() => dragged = tab.Word"
-              @ondragend="() => dragged = null"
-              @ondragover:preventDefault="true"
-              @ondrop:preventDefault="true"
-              @ondrop="() => Dropped(at)">
-            @if (arranging)
-            {
-                <button type="button" class="topnav-move" disabled="@(at == 0)"
-                        aria-label="@($"Move {tab.Name} left")"
-                        @onclick="() => Keep(BarOrder.Moved(Order, tab.Word, at - 1))">‹</button>
-            }
-            <NavLink class="topnav-link" href="@tab.Href"
-                     title="@(tab.Short is null ? null : tab.Name)">@tab.Shown</NavLink>
-            @if (arranging)
-            {
-                <button type="button" class="topnav-move" disabled="@(at == Order.Count - 1)"
-                        aria-label="@($"Move {tab.Name} right")"
-                        @onclick="() => Keep(BarOrder.Moved(Order, tab.Word, at + 1))">›</button>
-            }
-        </span>
-    }
-    @ChildContent
-    <button type="button" class="topnav-arrange" aria-pressed="@(arranging ? "true" : "false")"
-            title="Arrange the views; drag one onto another, or move it with ‹ and ›"
-            @onclick="() => arranging = !arranging">Arrange</button>
-    @if (arranging)
-    {
-        <button type="button" class="topnav-arrange" title="The default order"
-                @onclick="() => Keep(null)">Reset</button>
-    }
-    <Settings />
+    <div class="topnav-views">
+        @foreach ((BarTab tab, int at) in Order.Select((tab, at) => (tab, at)))
+        {
+            <span class="topnav-tab @(dragged == tab.Word ? "dragged" : string.Empty)"
+                  draggable="true"
+                  @ondragstart="() => dragged = tab.Word"
+                  @ondragend="() => dragged = null"
+                  @ondragover:preventDefault="true"
+                  @ondrop:preventDefault="true"
+                  @ondrop="() => Dropped(at)">
+                @if (arranging)
+                {
+                    <button type="button" class="topnav-move" disabled="@(at == 0)"
+                            aria-label="@($"Move {tab.Name} left")"
+                            title="@($"Move {tab.Name} left")"
+                            @onclick="() => Move(tab, at - 1)">‹</button>
+                }
+                <NavLink class="topnav-link" href="@tab.Href"
+                         title="@(tab.Short is null ? null : tab.Name)">@tab.Shown</NavLink>
+                @if (arranging)
+                {
+                    <button type="button" class="topnav-move" disabled="@(at == Order.Count - 1)"
+                            aria-label="@($"Move {tab.Name} right")"
+                            title="@($"Move {tab.Name} right")"
+                            @onclick="() => Move(tab, at + 1)">›</button>
+                }
+            </span>
+        }
+        @ChildContent
+    </div>
+    <Settings @bind-Arranging="arranging" Reset="() => Keep(null)" />
 </nav>
 
 @code {
     // The view being dragged, by its word; null where none is.
     private string? dragged;
 
+    // Whether the ‹ and › stand beside each view: Settings' Arrange turns it.
     private bool arranging;
 
     /// <summary>What the host adds after the ten views.</summary>
@@ -77,6 +81,12 @@
             dragged = null;
             Keep(BarOrder.Moved(Order, word, at));
         }
+    }
+
+    // A view moved by the keyboard's ‹ or › to the place given.
+    private void Move(BarTab tab, int to)
+    {
+        Keep(BarOrder.Moved(Order, tab.Word, to));
     }
 
     // An order that changes nothing is not kept: the Web host's keeping

@@ -1,5 +1,7 @@
 # A cluster's cluster.xmip the Operation Desktop opens, so there is something to
-# configure and a node to start. Only this file is edited; each node's
+# configure and a node to start: the app's own over nothing, never over a
+# System Tests roll, which names its own file (gui.toml). Only this file is
+# edited; each node's
 # document is sliced from it by the one slicing when it is saved (ADR-0031,
 # amendment 2026-10-05; module/platform/configure/doc/cluster-configuration.md).
 #
@@ -9,7 +11,7 @@
 
 [service]
 name = "xmip"
-cluster_name = "lab"
+cluster_name = "example"
 
 [[modules]]
 name = "file"

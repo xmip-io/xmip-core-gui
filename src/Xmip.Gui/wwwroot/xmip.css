@@ -449,32 +449,43 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
     display: flex; gap: 0.25rem; padding: 0.5rem 1rem; background: var(--ink);
     border-bottom: 3px solid var(--brand);
 }
+/* No label on the bar wraps (the owner, 2026-12-08: *Ev Sub* split into two
+   rows in a narrow window, the tabs shrunk to their longest word). The views
+   and the host's links keep their width in one strip between the logo and
+   the cog, and where the bar runs out of room the strip scrolls sideways
+   beneath them, at every width, as the status bar's line does: nothing
+   overlaps, and the cog and its panel, outside the strip, are never
+   clipped. */
+.topnav .logo, .settings { flex: none; }
+.topnav-views {
+    display: flex; align-items: center; gap: 0.25rem; flex: 1 1 auto; min-width: 0;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+}
+.topnav-tab, .topnav-views > .topnav-link { flex: none; }
 .topnav-link {
     color: #cbd5e0; text-decoration: none; font-weight: 600; font-size: 0.9rem;
-    padding: 0.35rem 0.9rem; border-radius: 6px;
+    padding: 0.35rem 0.9rem; border-radius: 6px; white-space: nowrap;
 }
 .topnav-link:hover { background: rgba(117,201,59,0.14); color: var(--brand); }
 .topnav-link.active { background: var(--brand); color: var(--ink); }
 
 /* The operator's own order (ADR-0052, amendment 2026-11-12): a view dragged
-   onto another takes its place; Arrange shows a ‹ and a › beside each view
-   for the keyboard, and Reset. The buttons are the links' own color, warm
-   to lime on hover as they do, and Arrange pressed stays lime, as the
-   Settings cog does while it is open. */
+   onto another takes its place; Arrange in Settings shows a ‹ and a › beside
+   each view for the keyboard (amendment 2026-12-08). The buttons are the
+   links' own color and warm to lime on hover as they do, as the Settings cog
+   does, which stays lime while it is open. */
 .topnav-tab { display: inline-flex; align-items: center; gap: 0.1rem; }
 .topnav-tab.dragged { opacity: 0.5; }
-.topnav-move, .topnav-arrange, .settings-cog {
+.topnav-move, .settings-cog {
     color: #cbd5e0; background: none; border: 1px solid transparent;
     font: inherit; font-size: 0.85rem; cursor: pointer;
     padding: 0.2rem 0.45rem; border-radius: 6px;
 }
-.topnav-move:hover:not(:disabled), .topnav-arrange:hover, .settings-cog:hover {
+.topnav-move:hover:not(:disabled), .settings-cog:hover {
     color: var(--brand); border-color: rgba(117,201,59,0.4);
 }
 .topnav-move:disabled { opacity: 0.3; cursor: default; }
-.topnav-arrange[aria-pressed="true"], .settings-cog[aria-expanded="true"] {
-    color: var(--brand); border-color: var(--brand);
-}
+.settings-cog[aria-expanded="true"] { color: var(--brand); border-color: var(--brand); }
 
 /* The operator's own settings (ADR-0052, amendment 2026-11-25): the cog at
    the bar's end opens a panel beneath it, a row each, the theme first. The
@@ -1067,14 +1078,13 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
             env(safe-area-inset-bottom) env(safe-area-inset-left);
     }
 
-    .topnav { flex-wrap: nowrap; overflow-x: auto; padding: 0 0.5rem; }
-    .topnav-link, .topnav-tab, .topnav-arrange, .settings { flex: none; }
+    .topnav { padding: 0 0.5rem; }
     .topnav-link { display: inline-flex; align-items: center; min-height: 44px; }
 
-    /* The Settings cog stays at the bar's right edge while the bar scrolls
-       beneath it, and its panel is a sheet at the screen's foot, over a
-       dimmed page. */
-    .settings { position: sticky; right: 0; padding-left: 0.25rem; background: var(--ink); }
+    /* The Settings cog stays at the bar's right edge while the views scroll
+       beside it, as at every width, and its panel is a sheet at the screen's
+       foot, over a dimmed page. */
+    .settings { padding-left: 0.25rem; }
     .settings-cog { min-width: 44px; min-height: 44px; }
     .settings-backdrop { background: color-mix(in srgb, var(--ink) 50%, transparent); }
     .settings-panel {

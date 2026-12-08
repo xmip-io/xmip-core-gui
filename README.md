@@ -38,8 +38,9 @@ stage tile, the node row and every branch of the drill-down; there is no
 Ten views, and ten points to drill from, most wanted first on the bar
 by default (ADR-0052, amendments 2026-11-12; the owner, the same day:
 *Monitor is the most desired view*). An operator arranges them: drags a
-view onto another, or presses *Arrange* for a ‹ and a › beside each and
-*Reset* for the default; the Web host keeps the order in the browser's
+view onto another, or chooses *Arrange* in Settings for a ‹ and a › beside
+each and *Reset* there for the default (ADR-0052, amendment 2026-12-08); the
+Web host keeps the order in the browser's
 cookie, the Desktop in `preferences.toml` in its data folder
 (`BarOrder`, `IPreferenceStore`), and the bare address opens the first view.
 The cog at the bar's end, named *Settings*, opens the operator's own
@@ -47,9 +48,11 @@ settings beneath it, a row each (`Settings`; ADR-0052, amendment
 2026-11-25); Escape, the cog again or a press outside closes them. The
 first is the *Theme*: the system's, light or dark, the one in force
 pressed, kept by the same store (`ThemeChoice`; ADR-0052, amendment
-2026-11-12: the theme). On a phone the cog stays at the bar's right edge
-while the bar scrolls, and the settings open as a sheet at the screen's
-foot.
+2026-11-12: the theme); the second is *Views*, Arrange and Reset. Choosing
+Arrange closes the panel, and choosing it again ends arranging. No label of
+the bar wraps: where the bar runs out of room its views scroll sideways
+between the logo and the cog, at every width, and on a phone the settings
+open as a sheet at the screen's foot.
 By default: **Monitor**, at `/monitor`, the board that follows Receive → Process →
 Send; **Dead Message Queue**, the accepted Messages no Subscription matched,
 the one view where something waits on a person (ADR-0052, amendment

@@ -9,9 +9,14 @@
    does a press anywhere outside it, which lands on its backdrop. Each setting
    is a row of the panel: its name, then its choices, the one in force
    pressed. The theme is the first: the system's, light or dark, kept by the
-   host's store (IPreferenceStore, ThemeChoice). A view of one's own, no act
-   on Xmip, so every role may. The cog is drawn inline, a line in the text's
-   own color like every icon here, and painted by class. *@
+   host's store (IPreferenceStore, ThemeChoice). The views on the bar are the
+   second, moved here from the bar on 2026-12-08 (the owner: *The Arrange
+   functionality shall be moved to under settings*; ADR-0052, amendment of
+   that date): Arrange, pressed while the bar is arranged, closes the panel
+   so nothing stands over the bar, and the bar is arranged until Arrange is
+   chosen again; Reset puts the default order back. A view of one's own, no
+   act on Xmip, so every role may. The cog is drawn inline, a line in the
+   text's own color like every icon here, and painted by class. *@
 <div class="settings" @onkeydown="Pressed">
     <button type="button" class="settings-cog" @ref="cog" title="Settings"
             aria-label="Settings" aria-expanded="@(open ? "true" : "false")"
@@ -37,6 +42,16 @@
                     }
                 </span>
             </div>
+            <div class="settings-row" role="group" aria-labelledby="settings-views">
+                <span class="settings-name" id="settings-views">Views</span>
+                <span class="settings-choices">
+                    <button type="button" class="settings-choice settings-arrange"
+                            aria-pressed="@(Arranging ? "true" : "false")"
+                            title="@ArrangeSaid" @onclick="Arrange">Arrange</button>
+                    <button type="button" class="settings-choice settings-reset"
+                            title="The default order" @onclick="Reset">Reset</button>
+                </span>
+            </div>
         </div>
     }
 </div>
@@ -54,9 +69,36 @@
         + "L1.38 5.72L2.72 3.41L4.72 4.23A5 5 0 0 1 6.37 3.27Z"
         + "M10 8a2 2 0 1 1-4 0a2 2 0 1 1 4 0";
 
+    // Arrange's tooltip: what it does, and that it closes the panel.
+    private const string ArrangeSaid =
+        "Arrange the views; drag one onto another, or move it with ‹ and ›. "
+        + "Settings closes so the bar is free; choose Arrange again to end it";
+
     private ElementReference cog;
 
     private bool open;
+
+    /// <summary>Whether the bar is being arranged, a ‹ and a › beside each
+    /// view: the bar's to hold, this panel's to turn.</summary>
+    [Parameter]
+    public bool Arranging { get; set; }
+
+    /// <summary>Told the bar's arranging turned.</summary>
+    [Parameter]
+    public EventCallback<bool> ArrangingChanged { get; set; }
+
+    /// <summary>Puts the bar's views back in the default order.</summary>
+    [Parameter]
+    public EventCallback Reset { get; set; }
+
+    // Arranging turned, and the panel closed so nothing stands over the bar
+    // being arranged; focus back on the cog, as Escape leaves it.
+    private async Task Arrange()
+    {
+        open = false;
+        await ArrangingChanged.InvokeAsync(!Arranging);
+        await cog.FocusAsync();
+    }
 
     // The theme in force is not kept again: the Web host's keeping loads
     // the page again.

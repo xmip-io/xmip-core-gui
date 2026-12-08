@@ -23,7 +23,11 @@ Surface = "local"
 # cluster.xmip the Configure page edits: the one configuration
 # anyone edits, a node's own file never (ADR-0031, amendment 2026-10-05).
 # Saving it slices it for every node it declares. Unset, xmip/cluster.xmip under
-# the app's data, written on the first save.
+# the app's data, written on the first save. The sample here is the app's own
+# when it is started over nothing; over a System Tests roll,
+# Start-XmipOperationWeb -Desktop names the roll's own cluster file instead,
+# the one its record names, written under .local-work/system-test, and with
+# it the Node and SliceDirectory below (ADR-0028, amendment 2026-12-08).
 ClusterConfiguration = "module/core/operation/gui/samples/cluster.xmip"
 
 # The node of that cluster configured here: its key under [nodes]. Its slice
@@ -32,14 +36,17 @@ ClusterConfiguration = "module/core/operation/gui/samples/cluster.xmip"
 # validated and its plan published through xmip_start_v1, the one thing a
 # browser cannot do (ADR-0014, amendment of 2026-09-05). Nothing runs it
 # here: a node runs in the program that links its technologies. Remove the
-# line to plan nothing.
+# line to plan nothing. Over a roll it is the node the Reference Environment
+# declares [provision.operator] for, where the roll runs it, and none
+# otherwise.
 Node = "edge-01"
 
 # Where each node's slice is written on save, as <node>/node.xmip, the
 # name desired state writes it by. The slice of the Node above is shipped by
 # being written here; another node's is written and said not shipped, since
 # Xmip has no path yet that puts a file on another node. Unset, xmip/slices
-# under the app's data.
+# under the app's data. Over a roll, .local-work/system-test/slice/<cluster>:
+# device-local, never in the repository.
 # SliceDirectory = ".local-work/slices"
 
 # The file to read when Surface = "snapshot". The System Tests write
