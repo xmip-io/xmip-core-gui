@@ -9,35 +9,35 @@
 <ScopeFilterBox Id="filter-topology" Pattern="@Pattern" PatternChanged="Filtered"
                 Said="@Filter.Said" />
 
-@* When the topology was observed. Whether its pulses move is the
+@* No time and no cluster's name above the canvas: the status bar at the
+   window's foot says the cluster in view and where the view's records come
+   from, so neither said more (ADR-0052, amendment 2026-12-08; the owner, the
+   same day: "I want '0s ago' and CRE gone from Topology. The 0s ago says
+   nothing more than the status bar"). Whether its pulses move is the
    operator's choice in Settings, Visualize Integration, handed down by the
    frame (Choices.VisualizeIntegration; the owner, 2026-12-08: *More actions
-   shall go to settings. For example 'Pause Movement'*, then *Under
-   settings, the option Movement has to change, Visualize Integration, On or
-   Off*), so no button here stops them. *@
-<section class="topology-tools" aria-label="When the topology was observed">
-    <span class="topology-time">@English.Age(Snapshot.Observed)</span>
-</section>
+   shall go to settings. For example 'Pause Movement'*), so no button here
+   stops them.
 
-@* The way back up, each step an address (ADR-0052, amendment 2026-09-25):
+   The way back up, each step an address (ADR-0052, amendment 2026-09-25):
    the drill is in the address, so the trail is links, not buttons a
-   prerendered page cannot press. Infrastructure — every top-level thing —
-   is a level of its own only where there is more than one of them. *@
-<nav class="topology-trail" aria-label="Topology drill-down">
-    @if (Roots.Count > 1)
-    {
-        <a href="@ScopeLink.Topology(Carried)">Infrastructure</a>
-    }
-    @foreach (TopologyNode node in Trail)
-    {
-        @if (Roots.Count > 1 || node != Trail[0])
+   prerendered page cannot press. At the top there is no way back up, so no
+   trail; drilled, the first step is the view's own name, Topology, then
+   each step beneath the top. The one top-level thing there is, the cluster,
+   is the top itself and never named here; where there are more, each is a
+   step of its own. *@
+@if (Beneath.Count > 0)
+{
+    <nav class="topology-trail" aria-label="Topology drill-down">
+        <a href="@ScopeLink.Topology(Carried)" title="@TopSaid">Topology</a>
+        @foreach (TopologyNode node in Beneath)
         {
             <span>/</span>
+            <a href="@ScopeLink.TopologyAt(node.Id, Carried)"
+               aria-current="@(node.Id == FocusId ? "page" : null)">@node.Label</a>
         }
-        <a href="@ScopeLink.TopologyAt(node.Id, Carried)"
-           aria-current="@(node.Id == FocusId ? "page" : null)">@node.Label</a>
-    }
-</nav>
+    </nav>
+}
 
 @if (Whole.Nodes.Count > 0 && Snapshot.Nodes.Count == 0)
 {
@@ -159,6 +159,15 @@ else
             return trail;
         }
     }
+
+    /// <summary>What the trail's first step, Topology, says as its
+    /// tooltip.</summary>
+    public const string TopSaid = "Back to the top of the topology, where the view opens.";
+
+    // The trail's steps beneath the top: the one top-level thing there is is
+    // the top itself, so it is no step.
+    private IReadOnlyList<TopologyNode> Beneath =>
+        Roots.Count == 1 ? [.. Trail.Skip(1)] : Trail;
 
     // Where a node on the canvas leads: open, where something is beneath it;
     // a leaf ends at the view of its actual configuration (ADR-0052, ruling

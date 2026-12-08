@@ -680,15 +680,13 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
 
 /* Communication topology: structure stays visible; movement adds operational
    meaning. Pattern, origin and health each have a separate visual channel. */
-.topology-tools, .topology-trail {
+.topology-trail {
     display: flex; align-items: center; gap: 0.5rem; margin: 1rem 1.5rem 0;
 }
-.topology-tools { justify-content: space-between; flex-wrap: wrap; }
 .inspect-links { display: flex; gap: 1rem; margin-top: 0.75rem; }
 .inspect-links a, .crumb-link { color: var(--accent-deep); font-size: 0.9rem; text-decoration: none; }
 .inspect-links a:hover, .crumb-link:hover { text-decoration: underline; }
 .crumb-link { margin-left: auto; }
-.topology-time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .topology-trail { color: var(--muted); }
 .topology-layout {
     display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem;
@@ -1219,7 +1217,7 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
     .act { min-height: 44px; justify-self: start; }
 
     .topology-canvas, .topology-legend { display: none; }
-    .topology-tools, .topology-trail { margin: 0.75rem 1rem 0; flex-wrap: wrap; }
+    .topology-trail { margin: 0.75rem 1rem 0; flex-wrap: wrap; }
     .topology-layout { grid-template-columns: 1fr; padding: 0.75rem 1rem 1rem; }
     .topology-beneath a, .topology-trail a { display: inline-flex; align-items: center; min-height: 44px; }
 
