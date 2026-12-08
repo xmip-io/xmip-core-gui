@@ -1,13 +1,16 @@
 @using System.Globalization
 
 @* What a Quest probed, at the level the address names (ADR-0072 and its
-   amendment 2026-11-10): what was probed, on which node, how long it took,
-   and its tally; then a row per requirement, each with its state and
-   citation and each a link to itself in full; or one requirement in full —
-   what was found, what is behind it and the actions that close it. Every
-   state, kind and word is the runtime's — each state of the tally and what
-   a row is called included — and a state is a word and no mood, so nothing
-   is painted by it; nothing here says compliant (ADR-0072 clause 8). What a
+   amendments 2026-11-10 and 2026-12-08): what was probed, on which node,
+   how long it took, and its tally; then its rows under the columns the
+   Quest names, each heading's tooltip what its column means and each row's
+   what the runtime says of it — a row per requirement, each a link to
+   itself in full where the Quest reads at three levels, or a row per
+   crossing, already in full; or one requirement in full — what was found,
+   what is behind it and the actions that close it. Every state, kind,
+   column and word is the runtime's — each state of the tally and what a row
+   is called included — and a state is a word and no mood, so nothing is
+   painted by it; nothing here says compliant (ADR-0072 clause 8). What a
    Quest does not answer is left out, never shown as nothing found. A probe
    reads and changes nothing, and says so. *@
 <article class="subs-detail report-probed">
@@ -16,14 +19,14 @@
         <small>probed in @Milliseconds ms · nothing changed</small>
     </h2>
     <dl class="subs-fields report-tally">
-        <dt>node</dt><dd>@Probed.Node</dd>
+        <dt title="The node whose configuration was probed">node</dt><dd>@Probed.Node</dd>
         @if (Entry.Parameter is { } parameter && Probed.Parameter is { } choice)
         {
-            <dt>@parameter.Name</dt><dd>@choice</dd>
+            <dt title="What the Report was probed for">@parameter.Name</dt><dd>@choice</dd>
         }
         @foreach (ReportCount count in Probed.Tally)
         {
-            <dt class="report-count">@count.State</dt><dd>@count.Count</dd>
+            <dt class="report-count" title="@Counted(count)">@count.State</dt><dd>@count.Count</dd>
         }
     </dl>
 </article>
@@ -63,16 +66,26 @@ else if (Probed.Rows.Count > 0)
 {
     <section class="subs-records report-rows" aria-label="@Probed.Row">
         <div class="subs-row subs-head" role="row">
-            <span role="columnheader">state</span>
-            <span role="columnheader">@Probed.Row</span>
-            <span role="columnheader">citation</span>
+            @foreach (ReportColumn column in Probed.Columns)
+            {
+                <span role="columnheader" title="@column.Means">@column.Heading</span>
+            }
         </div>
         @foreach (ReportRow row in Probed.Rows)
         {
-            <div class="subs-row report-row" role="row">
-                <span class="report-state">@row.State</span>
-                <a class="report-row-name" href="@Link(row.Name)">@row.Name</a>
-                <span class="report-citation" title="@row.Citation">@row.Citation</span>
+            <div class="subs-row report-row" role="row" title="@Said(row)">
+                @foreach (ReportCell cell in row.Cells)
+                {
+                    @if (Opens(row) && cell.Value == row.Name)
+                    {
+                        <a class="@($"report-row-name report-{cell.Key}")" href="@Link(row.Name)"
+                           title="Open this @Probed.Row in full">@cell.Value</a>
+                    }
+                    else
+                    {
+                        <span class="@($"report-cell report-{cell.Key}")" title="@cell">@cell.Value</span>
+                    }
+                }
             </div>
         }
     </section>
@@ -93,4 +106,14 @@ else if (Probed.Rows.Count > 0)
 
     private string Milliseconds =>
         Probed.TookMilliseconds.ToString(CultureInfo.InvariantCulture);
+
+    // A row opens in full only where the Quest reads at a third level and
+    // the row is named.
+    private bool Opens(ReportRow row) => Entry.Levels.Count > 2 && row.Name.Length > 0;
+
+    // A row's tooltip: what the runtime says of it, else its state.
+    private static string Said(ReportRow row) => row.Says.Length > 0 ? row.Says : row.State;
+
+    private string Counted(ReportCount count) =>
+        $"How many rows, a {Probed.Row} each, are {count.State}";
 }

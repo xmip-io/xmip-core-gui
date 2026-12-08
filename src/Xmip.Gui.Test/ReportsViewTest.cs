@@ -23,7 +23,7 @@ namespace Xmip.Gui.Test;
 /// and every word compared is the runtime's, read through
 /// <see cref="ReportCatalog"/>.
 /// </summary>
-public sealed class ReportsViewTest : BunitContext
+public sealed partial class ReportsViewTest : BunitContext
 {
     private static readonly TestCluster Configured = TestCluster.Read();
 
@@ -327,28 +327,6 @@ public sealed class ReportsViewTest : BunitContext
             Assert.Empty(page.FindAll("a.report-choice"));
             Assert.Empty(page.FindAll(".report-tally"));
         }
-    }
-
-    [Fact]
-    public void TheTallyAndTheRowsAreHeadedInTheRuntimesWords()
-    {
-        string node = Configured.WithRole("storage");
-        Hosting(desktop: true, node: node);
-        ReportEntry quest = Probing(ReportCatalog.List(Audit));
-        string choice = quest.Parameter!.Choices[0];
-        ReportProbe probe = new(quest.Name, Configured.Path) { Parameter = choice, Node = node };
-        ReportProbed probed = ReportCatalog.Open(probe, Audit);
-
-        IRenderedComponent<Reports> page = At(
-            ScopeLink.Reports(report: quest.Name, parameter: choice));
-
-        Assert.Equal(
-            probed.Tally.Select(count => (count.State, $"{count.Count}")),
-            page.FindAll(".report-tally dt.report-count").Select(state => (
-                state.TextContent.Trim(), state.NextElementSibling!.TextContent.Trim())));
-        Assert.Equal(
-            probed.Row,
-            page.FindAll(".report-rows .subs-head span")[1].TextContent.Trim());
     }
 
     [Fact]

@@ -411,9 +411,13 @@ choices, each a link; `&parameter=<choice>` probes the desktop's
 `cluster.xmip` on the node `gui.toml` configures here, or on the one the
 address names (`&node=<node>`; each node of the file is offered as a link),
 and shows the tally, each state in the runtime's words with its count, and a
-row per requirement with its state and citation, the column headed by the
-runtime's word for a row; `&row=<requirement>` shows one in full, what was
-found, what is behind it and the actions that close it. What a Quest does
+row per requirement or per crossing under the columns the Quest names, each
+heading's tooltip what its column means and each row's what the runtime says
+of it; where the Quest reads at three levels each row links to itself in
+full, `&row=<requirement>`, what was found, what is behind it and the
+actions that close it. The Firewall Report takes no parameter: `?report=
+Firewall` probes at once, a row per crossing the node makes, each already in
+full (ADR-0072, amendment 2026-12-08). What a Quest does
 not answer is left out, never shown as nothing found. A probe reads and
 changes nothing, so every role may list and probe, an Observer included; the
 runtime records each in this host's audit as `quest.probe`, and the view
