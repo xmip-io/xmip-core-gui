@@ -8,8 +8,9 @@ namespace Xmip.Gui.Surface;
 /// to drill from — Configuration, Monitor, Topology, Subscriptions (since
 /// 2026-09-30), Dead Message Queue (since 2026-10-03), Instances (since
 /// 2026-11-25), Event subscriptions,
-/// Secrets (since 2026-10-30), Audit (since 2026-09-29) and Reports (since
-/// 2026-11-10) — and from
+/// Secrets (since 2026-10-30), Audit (since 2026-09-29; under the Reports
+/// since 2026-12-08) and Reports (since 2026-11-10) — seven of them on the
+/// bar, the Configuration and the Secrets reached from Settings — and from
 /// any of them a scope leads to the same scope in the others (the owner,
 /// 2026-09-18; ADR-0052, amendment 2026-09-14, ruling 4: a link from any view
 /// ends at the view of the actual configuration). One place writes the
@@ -66,15 +67,24 @@ public static class ScopeLink
     /// The Audit view asking <paramref name="query"/>, on this cluster: every
     /// word the query carries is in the address by the name the audit
     /// capability gives it, so a link reproduces the view — who, the filters,
-    /// the sort and the page (ADR-0062, amendment 2026-09-29).
+    /// the sort and the page (ADR-0062, amendment 2026-09-29). The Audit is a
+    /// quick Report, so its address is under the Reports' and the bar's
+    /// Reports is the view in force there (ADR-0052, amendment 2026-12-08;
+    /// the owner, the same day: <i>Audit should only be under Reports, it is
+    /// a Report of type</i>).
     /// </summary>
     public static string Audit(AuditQuery query, Carry? carry = null)
     {
         ArgumentNullException.ThrowIfNull(query);
 
         return Address(
-            "/audit", carry, [.. query.Pairs().Select(pair => (pair.Key, (string?)pair.Value))]);
+            AuditPath,
+            carry,
+            [.. query.Pairs().Select(pair => (pair.Key, (string?)pair.Value))]);
     }
+
+    /// <summary>Where the Audit view is: under the Reports.</summary>
+    public const string AuditPath = "/reports/audit";
 
     /// <summary>
     /// The Event subscriptions view asking <paramref name="query"/>, on this

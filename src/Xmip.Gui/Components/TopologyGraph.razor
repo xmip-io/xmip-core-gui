@@ -6,8 +6,9 @@
    TX-Parties, which send into the cluster, along the left edge and the
    RX-Parties, which it delivers to, along the right, each labeled as the
    runtime names it, outside the open node's frame, the operation band on
-   top, receiving, processing and sending across the path, executing in a
-   lane of its own below, and Xmip Storage at the bottom, the primary first
+   top, receiving, work processing and sending across the path, a node
+   serving every stage in the combined lane below, and Xmip Storage at the
+   bottom, the primary first
    and its standby to its right, as the Reference Environment map draws them
    (ADR-0052, amendment 2026-12-05; TopologyGraph.Place.cs). Beneath its
    label each box
@@ -17,8 +18,8 @@
    2026-11-25). The map stands still while the
    pulses move: each line a curve, what moved over it pulses riding it from
    sender to receiver as often as its rate says, a node pulsing as fast as
-   what moved through it (Motion; amendment 2026-11-10); paused, or for
-   reduced motion, the pulses stand along the line. A line is the configured
+   what moved through it (Motion; amendment 2026-11-10); with Visualize
+   Integration Off, or for reduced motion, the pulses stand along the line. A line is the configured
    or observed relationship, and says how its two ends are related.
 
    What is drawn is what is configured and what is observed, together (the
@@ -218,9 +219,9 @@
     [Parameter]
     public string? SelectedId { get; set; }
 
-    /// <summary>Whether the operator has paused all movement on the canvas:
-    /// the pulses stand along their lines, and a busy node's ring stands
-    /// still.</summary>
+    /// <summary>Whether the operator turned Visualize Integration Off in
+    /// Settings (<see cref="Choices.VisualizeIntegration"/>): the pulses
+    /// stand along their lines, and a busy node's ring stands still.</summary>
     [Parameter]
     public bool MotionPaused { get; set; }
 

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.Extensions.Primitives;
 using Xmip.Abi.Operate;
 using Xmip.Gui.Hosting;
 using Xmip.Gui.Surface;
@@ -94,8 +95,9 @@ try
     builder.Services.AddSingleton(RoleAssignment.From(builder.Configuration));
     builder.Services.AddXmipProvenCaller();
 
-    // The operator's own view — the bar's order and the theme — is each
-    // browser's own, kept in its cookies (ADR-0052, amendments 2026-11-12):
+    // The operator's own view — the bar's order and each choice — is each
+    // browser's own, kept in its cookies (ADR-0052, amendments 2026-11-12
+    // and 2026-12-08):
     // read as a page is asked for, handed to the circuit by Routes, and
     // written at the address mapped below.
     builder.Services.AddScoped<PreferenceCookie>();
@@ -170,23 +172,26 @@ try
     app.MapStaticAssets();
 
     // A browser keeping what it chose — the order it arranged the bar in, or
-    // its theme: each cookie asked for written, or deleted where the choice
-    // is the default, and the browser sent back to the page it came from, on
-    // this host only (PreferenceCookie.Back). A cookie holds a view of one's
-    // own, nothing to protect, so it is the page's only and never sent across
-    // sites.
+    // one of its choices, asked by the choice's key (Choices.All): each
+    // cookie asked for written, or deleted where the choice is the default,
+    // and the browser sent back to the page it came from, on this host only
+    // (PreferenceCookie.Back). A cookie holds a view of one's own, nothing
+    // to protect, so it is the page's only and never sent across sites.
     app.MapGet(
         "/" + PreferenceCookie.Address,
-        (HttpContext context, string? bar, string? theme, string? back) =>
+        (HttpContext context, string? bar, string? back) =>
         {
             if (bar is not null)
             {
                 Kept(context, BarOrder.Cookie, BarOrder.Kept(bar));
             }
 
-            if (theme is not null)
+            foreach (IChoice choice in Choices.All)
             {
-                Kept(context, ThemeChoice.Cookie, ThemeChoice.Kept(theme));
+                if (context.Request.Query.TryGetValue(choice.Key, out StringValues asked))
+                {
+                    Kept(context, choice.Cookie, choice.Kept(asked.ToString()));
+                }
             }
 
             return Results.LocalRedirect(PreferenceCookie.Back(back));

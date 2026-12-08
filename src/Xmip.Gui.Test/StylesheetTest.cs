@@ -99,6 +99,7 @@ public sealed partial class StylesheetTest
                 || selector.Trim() == ".icon")
             {
                 Assert.DoesNotContain("--brand", body, StringComparison.Ordinal);
+                Assert.DoesNotContain("--accent", body, StringComparison.Ordinal);
             }
         });
     }
@@ -123,12 +124,14 @@ public sealed partial class StylesheetTest
     }
 
     [Fact]
-    public void NoLabelOfTheBarWrapsAndItsViewsScrollWhereTheBarRunsOutOfRoom()
+    public void NoLabelOfTheBarWrapsAndItsViewsWrapOntoRowsWhereTheBarRunsOutOfRoom()
     {
-        // The owner, 2026-12-08: *Ev Sub* split into two rows in a narrow
-        // window, the bar's tabs shrunk to their longest word. No label
-        // wraps; the views keep their width in one strip that scrolls
-        // sideways, the cog and its panel outside it and never clipped
+        // The owner saw a label split into two rows in a narrow window on
+        // 2026-12-08, the bar's tabs shrunk to their longest word, and the
+        // same day: *Better if the whole row splits into multiple rows than
+        // just a header, link.* No label wraps; the views keep their width
+        // in one strip that wraps onto further rows, whole links moving
+        // down, the cog and its panel outside it and never clipped
         // (TopNavTest); the status bar's one line scrolls as it did.
         IEnumerable<Match> rules = Rule().Matches(Sheet);
         string Selector(Match rule) =>
@@ -138,17 +141,19 @@ public sealed partial class StylesheetTest
             && rule.Groups["body"].Value.Contains(declaration, StringComparison.Ordinal));
 
         Assert.True(Says(".topnav-link", "white-space: nowrap"));
-        Assert.True(Says(".topnav-tab, .topnav-views > .topnav-link", "flex: none"));
+        Assert.True(Says(".topnav-tab", "flex: none"));
         Assert.True(Says(".topnav .logo, .settings", "flex: none"));
-        Assert.True(Says(".topnav-views", "overflow-x: auto"));
+        Assert.True(Says(".topnav-views", "flex-wrap: wrap"));
         Assert.True(Says(".topnav-views", "min-width: 0"));
+        Assert.True(Says(".settings", "align-self: stretch"));
         Assert.True(Says(".status-bar", "white-space: nowrap"));
         Assert.True(Says(".status-bar", "overflow-x: auto"));
 
-        // Nothing makes the whole bar a scroller, which would clip the panel
+        // Neither the bar nor its strip scrolls sideways: the strip wraps
+        // instead, and a scroller round the bar would clip the panel
         // standing beneath the cog.
         Assert.DoesNotContain(rules, rule =>
-            Selector(rule) == ".topnav"
+            Selector(rule) is ".topnav" or ".topnav-views"
             && rule.Groups["body"].Value.Contains("overflow", StringComparison.Ordinal));
     }
 

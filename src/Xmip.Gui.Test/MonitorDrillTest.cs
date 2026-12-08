@@ -156,7 +156,7 @@ public sealed class MonitorDrillTest : BunitContext
         Assert.Equal(
             // The fixture's three nodes, by name.
             [
-                .. new[] { Names.WithRole("receiving"), Names.WithRole("processing"), Sender }
+                .. new[] { Names.WithRole("receiving"), Names.WithRole("work-processing"), Sender }
                     .Order(StringComparer.Ordinal)
                     .Select(name => ScopeLink.Monitor($"{Names.Scope}/node/{name}")),
             ],

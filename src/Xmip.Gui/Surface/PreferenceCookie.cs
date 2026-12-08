@@ -4,10 +4,10 @@ namespace Xmip.Gui.Surface;
 
 /// <summary>
 /// The Web host's store of the operator's view: the browser's cookies, the
-/// bar's order (<see cref="BarOrder.Cookie"/>) and the theme
-/// (<see cref="ThemeChoice.Cookie"/>). The host reads them as a page is
-/// asked for and hands them to the circuit (<see cref="SaidBar"/>,
-/// <see cref="SaidTheme"/>), so the page is drawn in them from the first
+/// bar's order (<see cref="BarOrder.Cookie"/>) and one for each choice
+/// (<see cref="IChoice.Cookie"/>). The host reads them as a page is asked
+/// for and hands them to the circuit (<see cref="SaidBar"/>,
+/// <see cref="SaidChoices"/>), so the page is drawn in them from the first
 /// paint. A circuit cannot write a cookie, so keeping asks the host's own
 /// address for it (<see cref="Address"/>), which writes the cookie and comes
 /// back here: a page load, as rare as arranging the bar or choosing a theme.
@@ -26,15 +26,26 @@ public sealed class PreferenceCookie(NavigationManager navigation) : IPreference
     /// null where it held nothing.</summary>
     public string? SaidBar { get; set; }
 
-    /// <summary>What the theme's cookie held when the page was asked for;
-    /// null where it held nothing.</summary>
-    public string? SaidTheme { get; set; }
+    /// <summary>What each choice's cookie held when the page was asked for,
+    /// by the cookie's name; a choice whose cookie held nothing is not
+    /// named.</summary>
+    public IReadOnlyDictionary<string, string> SaidChoices { get; set; } =
+        new Dictionary<string, string>();
 
     /// <inheritdoc />
     public IReadOnlyList<BarTab> Order => BarOrder.Read(SaidBar);
 
-    /// <inheritdoc />
-    public Theme Theme => ThemeChoice.Read(SaidTheme);
+    /// <summary>What a browser's cookies hold for every choice, by the
+    /// cookie's name: what a page asked for hands to its circuit.</summary>
+    public static Dictionary<string, string> Held(Func<string, string?> cookie)
+    {
+        ArgumentNullException.ThrowIfNull(cookie);
+
+        return Choices.All
+            .Select(choice => (choice.Cookie, Held: cookie(choice.Cookie)))
+            .Where(each => each.Held is not null)
+            .ToDictionary(each => each.Cookie, each => each.Held!, StringComparer.Ordinal);
+    }
 
     /// <summary>Where the host sends a browser back to once it kept a
     /// choice: <paramref name="back"/> where it is a path on this host, the
@@ -51,15 +62,25 @@ public sealed class PreferenceCookie(NavigationManager navigation) : IPreference
     }
 
     /// <inheritdoc />
+    public string? Said(IChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+
+        return SaidChoices.TryGetValue(choice.Cookie, out string? said) ? said : null;
+    }
+
+    /// <inheritdoc />
     public void Keep(IReadOnlyList<BarTab>? order)
     {
         Ask("bar", order is null ? string.Empty : BarOrder.Say(order));
     }
 
     /// <inheritdoc />
-    public void Keep(Theme theme)
+    public void Keep(IChoice choice, string word)
     {
-        Ask("theme", ThemeChoice.Word(theme));
+        ArgumentNullException.ThrowIfNull(choice);
+
+        Ask(choice.Key, choice.Word(word));
     }
 
     // The host's address asked to keep one choice, and to come back here.

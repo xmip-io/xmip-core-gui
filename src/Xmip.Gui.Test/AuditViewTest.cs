@@ -105,12 +105,12 @@ public sealed class AuditViewTest : BunitContext
         Services.GetRequiredService<ProgramAudit>()
             .Record("start", AuditPhase.Begin, AuditSeverity.Information);
 
-        IRenderedComponent<Audit> plain = At("/audit");
+        IRenderedComponent<Audit> plain = At("/reports/audit");
         Assert.Empty(plain.FindAll(".audit-chain"));
         Assert.Contains("verify=yes", plain.Find("a.audit-verify").GetAttribute("href"),
             StringComparison.Ordinal);
 
-        IRenderedComponent<Audit> verified = At("/audit?verify=yes");
+        IRenderedComponent<Audit> verified = At("/reports/audit?verify=yes");
         string said = verified.Find(".audit-chain.whole").TextContent;
         Assert.StartsWith("OK: the audit chain of Xmip.Gui.Test is whole: 1 records", said,
             StringComparison.Ordinal);
@@ -124,13 +124,13 @@ public sealed class AuditViewTest : BunitContext
         // interrupted record, which is in no chain.
         File.AppendAllText(_directory.Inside("audit.toml"), "[[record]]\naudit_id = \"0");
 
-        IRenderedComponent<Audit> open = At("/audit?verify=yes");
+        IRenderedComponent<Audit> open = At("/reports/audit?verify=yes");
         Assert.StartsWith("UNFINISHED: ",
             open.Find(".audit-fragment.unfinished").TextContent.Trim(), StringComparison.Ordinal);
 
         Services.GetRequiredService<ProgramAudit>()
             .Record("start", AuditPhase.Begin, AuditSeverity.Information);
-        IRenderedComponent<Audit> sealedPage = At("/audit?verify=yes");
+        IRenderedComponent<Audit> sealedPage = At("/reports/audit?verify=yes");
         Assert.StartsWith("FAILED: ",
             sealedPage.Find(".audit-fragment.sealed").TextContent.Trim(),
             StringComparison.Ordinal);
@@ -141,7 +141,7 @@ public sealed class AuditViewTest : BunitContext
     [Fact]
     public void TheTopIsEveryClusterAndEveryHostNewestFirst()
     {
-        IRenderedComponent<Audit> page = At("/audit");
+        IRenderedComponent<Audit> page = At("/reports/audit");
 
         Assert.Equal([First, Second, Host], Groups(page));
         Assert.Equal(["05", "04", "03", "02", "01"], Ids(page));
@@ -153,24 +153,48 @@ public sealed class AuditViewTest : BunitContext
     public void AClusterDrillsToItsNodesAndANodeToItsPrograms()
     {
         IRenderedComponent<Audit> cluster = At(
-            "/audit?location=" + Uri.EscapeDataString(Names.Scope));
+            "/reports/audit?location=" + Uri.EscapeDataString(Names.Scope));
         Assert.Equal([Receiver, RollProgram], Groups(cluster));
         Assert.Equal([Receiver, Receiver, "—"], Column(cluster, "node"));
         Assert.Equal(
             ScopeLink.Audit(new AuditQuery { Location = Node }),
             cluster.Find("a.audit-group").GetAttribute("href"));
 
-        IRenderedComponent<Audit> node = At("/audit?location=" + Uri.EscapeDataString(Node));
+        IRenderedComponent<Audit> node =
+            At("/reports/audit?location=" + Uri.EscapeDataString(Node));
         Assert.Equal([NodeProgram], Groups(node));
         Assert.Equal(
-            ["audit", $"cluster {First}", $"node {Receiver}"],
+            ["reports", "audit", $"cluster {First}", $"node {Receiver}"],
             node.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void TheAuditIsAReportAndStandsUnderTheReports()
+    {
+        // The owner, 2026-12-08: *Audit should only be under Reports, it is
+        // a Report of type* (ADR-0052, amendment of that date). Its address
+        // is under the Reports', written in one place, with no other; its
+        // first crumb is the Reports, the second the Audit's top.
+        Assert.Equal(
+            ["/reports/audit"],
+            typeof(Audit).GetCustomAttributes(typeof(RouteAttribute), false)
+                .Cast<RouteAttribute>().Select(route => route.Template));
+        Assert.Equal("/reports/audit", ScopeLink.Audit(new AuditQuery()));
+
+        IRenderedComponent<Audit> page = At("/reports/audit?severity=error");
+        IElement[] crumbs = [.. page.FindAll(".crumbs .crumb-btn")];
+        Assert.Equal(["reports", "audit"], crumbs.Select(crumb => crumb.TextContent.Trim()));
+        Assert.Equal(ScopeLink.Reports(), crumbs[0].GetAttribute("href"));
+        Assert.Equal(
+            ScopeLink.Audit(new AuditQuery { Severity = "error" }), crumbs[1].GetAttribute("href"));
+        Assert.Equal(
+            "/reports/audit", page.Find("a.audit-clear").GetAttribute("href"));
     }
 
     [Fact]
     public void ARecordOpensWholeWithEveryProperty()
     {
-        IRenderedComponent<Audit> page = At("/audit?record=03");
+        IRenderedComponent<Audit> page = At("/reports/audit?record=03");
 
         IElement detail = page.Find(".audit-detail");
         Assert.Contains("could not write", detail.TextContent, StringComparison.Ordinal);
@@ -182,7 +206,7 @@ public sealed class AuditViewTest : BunitContext
     [Fact]
     public void AHeadSortsByItsColumnAndAgainTheOtherWay()
     {
-        IRenderedComponent<Audit> page = At("/audit?sort=severity&order=descending");
+        IRenderedComponent<Audit> page = At("/reports/audit?sort=severity&order=descending");
 
         Assert.Equal("Error", Column(page, "severity")[0]);
         IElement head = page.Find("a.audit-sort.sorted");
@@ -196,21 +220,21 @@ public sealed class AuditViewTest : BunitContext
     public void ThePatternSeverityAndTimeNarrowAndTheAddressReproducesThem()
     {
         IRenderedComponent<Audit> patterned =
-            At($"/audit?pattern={Uri.EscapeDataString($"{First}/node/")}*");
+            At($"/reports/audit?pattern={Uri.EscapeDataString($"{First}/node/")}*");
         Assert.Equal(["03", "02"], Ids(patterned));
 
-        IRenderedComponent<Audit> severe = At("/audit?severity=error");
+        IRenderedComponent<Audit> severe = At("/reports/audit?severity=error");
         Assert.Equal(["03"], Ids(severe));
 
         IRenderedComponent<Audit> timed = At(
-            "/audit?from=2026-09-29T10:00:02&to=2026-09-29T10:00:04");
+            "/reports/audit?from=2026-09-29T10:00:02&to=2026-09-29T10:00:04");
         Assert.Equal(["04", "03", "02"], Ids(timed));
     }
 
     [Fact]
     public void AQueryTheCapabilityRefusesIsSaidInItsWords()
     {
-        IRenderedComponent<Audit> page = At("/audit?sort=color");
+        IRenderedComponent<Audit> page = At("/reports/audit?sort=color");
 
         IElement said = page.Find(".audit-said.refused");
         Assert.StartsWith("REFUSED", said.TextContent.Trim(), StringComparison.Ordinal);

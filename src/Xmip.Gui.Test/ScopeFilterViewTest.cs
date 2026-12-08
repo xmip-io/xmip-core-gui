@@ -9,7 +9,7 @@ namespace Xmip.Gui.Test;
 
 /// <summary>
 /// The filter the three views gained on 2026-09-19, over the surface library's
-/// cluster fixture: the test cluster with its receiving, processing and sending
+/// cluster fixture: the test cluster with its receiving, work processing and sending
 /// nodes. The pattern is the estate's, matched
 /// by <see cref="ScopePattern"/> — the same one the prompt and the executable
 /// match with (ADR-0052 clause 1; ADR-0059 clauses 7 and 8) — and what it
@@ -105,7 +105,7 @@ public sealed class ScopeFilterViewTest : BunitContext
     /// <summary>
     /// The topology filters its nodes, and a link is drawn only where both of
     /// its ends are still shown: the handoffs from the receiving node through
-    /// the processing one to the sending one go when the processing one does.
+    /// the work processing one to the sending one go when the work processing one does.
     /// </summary>
     [Fact]
     public void TheTopologyNarrowsItsNodesAndDropsALinkWithAHiddenEnd()

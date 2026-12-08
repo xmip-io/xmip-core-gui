@@ -1,4 +1,5 @@
 @using Xmip.Abi.Operate
+@using Xmip.Gui.Surface
 
 @* The filters beside the scope pattern on the Audit view (ADR-0062, amendment
    2026-09-29): severity, action and a time range. Each is the audit
@@ -57,7 +58,7 @@
 
     /// <summary>The address of the view with every filter taken off.</summary>
     [Parameter]
-    public string Cleared { get; set; } = "/audit";
+    public string Cleared { get; set; } = ScopeLink.AuditPath;
 
     /// <summary>Raised with the query a change asks for, from its first
     /// page.</summary>

@@ -21,7 +21,7 @@ public sealed class TopologyMotionTest : BunitContext
 {
     private static readonly TestCluster Names = TestCluster.Read();
     private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("processing");
+    private static readonly string Processor = Names.WithRole("work-processing");
     private static readonly string Sender = Names.WithRole("sending");
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class TopologyMotionTest : BunitContext
     }
 
     // A cluster of the test cluster's three nodes, the receiving one busy
-    // at `busy` and the processing one idle, and five lines: one used at
+    // at `busy` and the work processing one idle, and five lines: one used at
     // `rate`, one configured and never used, a request and its response, a
     // stream, and a retry on its `retried` attempt.
     private static TopologySnapshot Drawing(

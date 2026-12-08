@@ -9,7 +9,7 @@ namespace Xmip.Gui.Test;
 
 /// <summary>
 /// The Instances view (runtime-model.md section 22; ADR-0066, amendment
-/// 2026-11-25): over a publication of the test cluster whose processing node
+/// 2026-11-25): over a publication of the test cluster whose work processing node
 /// runs Order in parts — one Instance waiting for the rest of its order, one
 /// failed by a Message that waits in its queue — and whose receiving node
 /// runs Returns. Each Work Process with its Instances and the Messages that
@@ -23,9 +23,9 @@ public sealed class InstancesViewTest : BunitContext
 {
     private static readonly TestCluster Names = TestCluster.Read();
     private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("processing");
+    private static readonly string Processor = Names.WithRole("work-processing");
 
-    /// <summary>The processing node's address, escaped for a query.</summary>
+    /// <summary>The work processing node's address, escaped for a query.</summary>
     private static readonly string AtProcessor =
         Uri.EscapeDataString($"{Names.Scope}/node/{Processor}");
 

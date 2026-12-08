@@ -35,42 +35,68 @@ word — the worst leaf beneath it and that leaf's evidence — at the banner, t
 stage tile, the node row and every branch of the drill-down; there is no
 *follow the error* button, the operator drills or reads the audit.
 
-Ten views, and ten points to drill from, most wanted first on the bar
-by default (ADR-0052, amendments 2026-11-12; the owner, the same day:
-*Monitor is the most desired view*). An operator arranges them: drags a
+Ten views, and ten points to drill from: seven on the bar, in the owner's
+order of usage and need by default (ADR-0052, amendments 2026-11-12 and
+2026-12-08; the owner, 2026-12-08: *It should be in the order of usage and
+need*), the Audit under the Reports, and the Configuration and the Secrets
+in Settings. An operator arranges the bar: drags a
 view onto another, or chooses *Arrange* in Settings for a ‹ and a › beside
 each and *Reset* there for the default (ADR-0052, amendment 2026-12-08); the
 Web host keeps the order in the browser's
 cookie, the Desktop in `preferences.toml` in its data folder
 (`BarOrder`, `IPreferenceStore`), and the bare address opens the first view.
+An order kept before 2026-12-08 that names the Audit, the Configuration or
+the Secrets is read by the same rule: a word the bar does not hold is
+dropped.
 The cog at the bar's end, named *Settings*, opens the operator's own
 settings beneath it, a row each (`Settings`; ADR-0052, amendment
 2026-11-25); Escape, the cog again or a press outside closes them. The
-first is the *Theme*: the system's, light or dark, the one in force
-pressed, kept by the same store (`ThemeChoice`; ADR-0052, amendment
-2026-11-12: the theme); the second is *Views*, Arrange and Reset. Choosing
-Arrange closes the panel, and choosing it again ends arranging. No label of
-the bar wraps: where the bar runs out of room its views scroll sideways
-between the logo and the cog, at every width, and on a phone the settings
-open as a sheet at the screen's foot.
-By default: **Monitor**, at `/monitor`, the board that follows Receive → Process →
-Send; **Dead Message Queue**, the accepted Messages no Subscription matched,
-the one view where something waits on a person (ADR-0052, amendment
-2026-10-01); **Instances**, what each Work Process holds, as BizTalk's
-console shows its Orchestrations' instances (ADR-0066, amendment
-2026-11-25); **Subscriptions**, what picks a published Message up and opens
-a Journey, beside the queue it usually fixes (ADR-0013, amendment
-2026-09-30); **Topology** (ADR-0052, amendments 2026-09-14 and 2026-09-18);
-**Configuration**, the classic tree, holding still; **Event
+operator's choices come first, each a row of choices with its tooltip, the
+one in force pressed, kept by the same store, a cookie each on the Web and
+a table each in `preferences.toml` on the Desktop (`Choices`; ADR-0052,
+amendments 2026-11-12 and 2026-12-08), each row's name saying in its
+tooltip what it is: the *Theme*, the system's, light or dark; the *Accent
+Color* of whatever is chosen, active or primary, Green, Monochrome — black
+on white in the light theme, white on black in the dark — Blue, Teal,
+Violet, Pink, Brown or Yellow, each shown in its own color, the logo the
+brand's green whatever is chosen; and *Visualize Integration*, On, where
+what moved rides the Topology's lines as pulses, or Off, where the pulses
+stand along their lines, which until 2026-12-08 was a button on the
+Topology (the owner, the same day: *Under settings, the option Movement has
+to change, Visualize Integration, On or Off*); a reader who asked the
+system for reduced motion sees the pulses stand whatever is chosen.
+*Views*, Arrange and Reset, follow. Choosing
+Arrange closes the panel, and choosing it again ends arranging. *Manage*
+is last (the owner, 2026-12-08: *Configuration and Secrets can move to
+Settings as the lost Authorities and Certificates*): a link to the
+Configuration and to the Secrets on every host, then what the host adds —
+the Desktop's Configure, Certificate and Authority, each on its role and
+platform — each saying in its tooltip what it opens; to follow one closes
+the panel. No label of the bar wraps: where the bar runs out of room its
+views wrap onto further rows, whole links moving down, the logo first and
+the cog at the bar's end (the owner, 2026-12-08: *Better if the whole row
+splits into multiple rows than just a header, link*), and on a phone the
+settings open as a sheet at the screen's foot.
+On the bar by default: **Monitor**, at `/monitor`, the board that follows
+Receive → Process → Send; **Dead Message Queue**, shown as *DMQ*, the
+accepted Messages no Subscription matched, the one view where something
+waits on a person (ADR-0052, amendment 2026-10-01); **Topology** (ADR-0052,
+amendments 2026-09-14 and 2026-09-18); **Instances**, what each Work Process
+holds, as BizTalk's console shows its Orchestrations' instances (ADR-0066,
+amendment 2026-11-25); **Subscriptions**, what picks a published Message up
+and opens a Journey (ADR-0013, amendment 2026-09-30); **Event
 subscriptions**, who hears what Xmip did (ADR-0065, amendment 2026-09-29);
-**Audit**, what every Xmip program recorded (ADR-0062, amendment
-2026-09-29); **Reports**, every Report in one list, each with a Report or a
-Probing report icon (ADR-0072, amendments 2026-11-10 and 2026-11-12), the
-Audit Report opening at the Audit view; and **Secrets** last, what a
-Location presents to the party it connects to (ADR-0014, amendment
-2026-10-30), the least visited and the most sensitive — the Subscriptions,
-the Dead Message Queue, the Instances, the Event subscriptions, the Audit,
-the Reports and the Secrets described below. A
+and **Reports**, every Report in one list, each with a Report or a Probing
+report icon (ADR-0072, amendments 2026-11-10 and 2026-11-12), the Audit
+Report opening at the **Audit**, what every Xmip program recorded (ADR-0062,
+amendment 2026-09-29), at `/reports/audit`, the bar's Reports the view in
+force there (the owner, 2026-12-08: *Audit should only be under Reports, it
+is a Report of type*). In Settings: **Configuration**, the classic tree,
+holding still; and **Secrets**, what a Location presents to the party it
+connects to (ADR-0014, amendment 2026-10-30), the least visited and the
+most sensitive — the Subscriptions, the Dead Message Queue, the Instances,
+the Event subscriptions, the Audit, the Reports and the Secrets described
+below. A
 scope reached in one leads to the same scope in the others, written in one
 place, `ScopeLink`: a Configuration row to the Monitor's drill and to the
 same thing on the Topology, the Monitor's drill to the Configuration row, a
@@ -166,13 +192,15 @@ never the GUI's (`GatheredClusterViewTest`), on the Web and the Desktop
 alike. A cluster whose node has not answered yet is named in the chooser
 when it first publishes. Both hosts draw their views in one frame, `Frame`:
 the theme over it, the navigation above, the view and the status bar. The
-navigation is one component for both hosts, `TopNav`: the ten
-views, what the host adds after them — the desktop's Configure, for a role
-that may configure — and the Settings cog. The filter box and what it narrows are the views'
+navigation is one component for both hosts, `TopNav`: the seven
+views and the Settings cog, whose Manage row holds the Configuration, the
+Secrets and what the host adds — the desktop's Configure, for a role that
+may configure, and the rest. The filter box and what it narrows are the views'
 base, `ClusterView`, once. Every link a view writes carries the cluster
 (`Carry`, `ScopeLink`), so a link reproduces the view.
 
-**The Audit view** (`/audit`; the owner, 2026-09-29: *audited entries in the
+**The Audit view** (`/reports/audit`, under the Reports since 2026-12-08,
+a quick Report; the owner, 2026-09-29: *audited entries in the
 clusters. Drill-down, sorting and filtering*) reads the records every Xmip
 program audited, through `ProgramAudit.Read` in `Xmip.Surface` and the audit
 capability's one reader and query behind `xmip_audit_read_v1` — the page
@@ -185,7 +213,7 @@ time (UTC), node, program, action, phase, severity and summary, newest first,
 a column's head sorting by it and again the other way. The filters are the
 scope pattern box every view has — the one wildcard, `node::wildcard`,
 over each record's location — and severity, action and a time range beside
-it. Everything is in the address (`/audit?location=xmip:///CL1/node/RX1&
+it. Everything is in the address (`/reports/audit?location=xmip:///CL1/node/RX1&
 severity=error&sort=action&order=ascending`), so a link reproduces the view;
 a page draws 200 rows and links the next and the previous (no `Virtualize`,
 which prerendered a blank spacer). A record opens whole, every property with
@@ -293,7 +321,7 @@ publishes the newest twenty of each Work Process it runs. It drills cluster →
 node → one Instance, a Work Process's heading narrows to it, all
 `WorkProcessInstanceQuery`'s — the runtime's choice, which `xmip instances`
 makes too — all in the address
-(`/instances?location=xmip:///CL1/node/PX1&instance=<id>`). The one opened
+(`/instances?location=xmip:///CL1/node/WP1&instance=<id>`). The one opened
 shows the same and its history of Messages in the order handled,
 each with the Journey of its turn, and, where it failed, why and the Message
 whose turn failed it. An Operator is offered Retry and Dismiss on each failed
@@ -448,8 +476,9 @@ decorative packets or an assumed bidirectional flow, and it follows traffic
 receiver only where something moved over it, as often as the rate its
 publisher stated over its window says, and a node pulses as fast as what
 moved through it and is still where nothing did — `Motion` is the one rule,
-and the inspector says what moved in words, never a percent. Paused, or where
-the reader's system asks for reduced motion, the pulses stand along the line
+and the inspector says what moved in words, never a percent. Where
+*Visualize Integration* is Off in Settings, or the reader's system asks for
+reduced motion, the pulses stand along the line
 and a busy node keeps its ring, so where traffic is still shows; the Desktop
 and the Web load the one stylesheet. A System Tests or Systems Tests roll
 on virtual machines, `-VirtualMachine`, every node a real node, draws no
@@ -474,9 +503,10 @@ node the canvas is open at — by the roles it declares and the order of
 Environment map draws the cluster (ADR-0052, amendment 2026-12-05; the
 owner, 2026-12-05: *Xmip in center and its RX, EX and TXs*): the
 TX-Parties at the left edge and the RX-Parties at the right, outside the
-open node's frame; receiving, processing and sending across the path, the
-processing node centered between the others; the operation band on top;
-executing in a lane of its own below the path; and Xmip Storage at the
+open node's frame; receiving, work processing and sending across the path,
+the work processing node centered between the others; the operation band
+on top; a node serving every stage in the combined lane below the path; and
+Xmip Storage at the
 bottom, the support beside the path, the primary first and its standby to
 its right. The primary is the Storage node reporting itself the primary as
 it runs, and each Storage node's box says
@@ -494,7 +524,7 @@ to`, `operates`, `monitors`, `operates and monitors`, each the runtime's
 name, before its figure — `copies to · 48,213 · 310/s` — and traffic no
 relation explains says its figure alone; operating and monitoring lines are
 thin and muted, so the path reads first. Work runs stage to stage: *hands
-work to* from each receiving node to the processing node and on to each
+work to* from each receiving node to the work processing node and on to each
 sending node, its words saying the Xmip Storage it goes through, and what a
 Storage node measured riding it; no line runs into Storage but the
 primary's *copies to* and the operation lines (`observe::topology::relate`).
@@ -527,13 +557,26 @@ circuit; the desktop uses the same Razor components and notifications.
 
 Monitoring is not yet a designer; it shows what Xmip moves and which systems participate. What the market makes of that is `doc/planning/market-position.md` in the estate.
 
-The look is the logo's own green, the lime, `#75c93b` (the owner, 2026-09-12).
-It is the accent for whatever is chosen, active or primary: the
-view in the top bar, a selected stage, a hovered row, a primary button, the
-lines and the movement in the topology. It is never a mood; the moods keep the
-colors ADR-0041 maps them to, and Fine is the same family one cut deeper so the
-word stays legible on white. `xmip.css` holds the tokens, `--brand` and its
-deep and tinted cuts, and nothing else names a color.
+The look is the logo's own green, the lime, `#75c93b` (the owner, 2026-09-12),
+`--brand`: the logo and the mark are images in it, and no setting reaches
+them. The accent, for whatever is chosen, active or primary — the view in
+the top bar, a selected stage, a hovered row, a primary button, a link, the
+lines and the movement in the topology — is the operator's *Accent Color*
+in Settings, the brand's green unless Monochrome, Blue, Teal, Violet, Pink,
+Brown or Yellow is chosen (the owner, 2026-12-08: *the logo shall always be
+green but the rest should be configurable*, and *The accent colors offered
+are too few, Black on White (inverts depending on Dark Mode or not, call it
+monochrome), blue, brown, yellow*; ADR-0052, amendment 2026-12-08). It is
+never a mood; the moods keep the colors ADR-0041 maps them to, and Fine is
+the same family as the brand's green. `xmip.css` holds the tokens,
+`--brand` and the accent's five: `--accent` on the page; `--accent-bar`,
+the accent on the ink bar, ink the text on it; `--on-accent`, the text on
+the accent's ground; `--accent-deep` for text on paper; and `--accent-tint`
+beneath text. The bar's and the text's follow the accent by one rule, and
+Monochrome alone sets them apart: black on white in the light theme, white
+on black in the dark, white on the ink bar. One rule per color on
+`data-accent`, each at WCAG AA in both themes (`AccentStylesheetTest`), and
+nothing else names a color.
 
 Two hosts, one library. ADR-0014.
 

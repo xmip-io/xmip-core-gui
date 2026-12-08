@@ -25,12 +25,12 @@ public sealed partial class StatusBarTest : BunitContext
 {
     private static readonly TestCluster Names = TestCluster.Read();
     private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("processing");
+    private static readonly string Processor = Names.WithRole("work-processing");
     private static readonly string Sender = Names.WithRole("sending");
 
     private static readonly string Run =
         $"RoundTrip · {Names.Name} · nodes {Receiver}=receiving "
-        + $"{Processor}=processing+sending {Sender}=sending · Node capabilities "
+        + $"{Processor}=work-processing+sending {Sender}=sending · Node capabilities "
         + $"{Receiver}=online · realistic";
 
     // Every view a host routes to.
@@ -59,8 +59,20 @@ public sealed partial class StatusBarTest : BunitContext
     [Fact]
     public void EveryViewStandsOverOneStatusBarThatSaysWhatItStandsOn()
     {
-        // The ten views of the bar, each in the frame both hosts draw.
-        Assert.Equal(BarOrder.Default.Count, Views.Length);
+        // The ten views, each in the frame both hosts draw: the seven of the
+        // bar, the Audit under the Reports, and the Configuration and the
+        // Secrets reached from Settings (ADR-0052, amendment 2026-12-08).
+        string[] routes =
+        [
+            .. BarOrder.Default.Select(tab => tab.Href),
+            ScopeLink.AuditPath,
+            "/configuration",
+            "/secrets",
+        ];
+        Assert.Equal(
+            routes.Order(StringComparer.Ordinal),
+            Views.Select(view => view.GetCustomAttribute<RouteAttribute>()!.Template)
+                .Order(StringComparer.Ordinal));
 
         foreach (Type view in Views)
         {
@@ -136,6 +148,7 @@ public sealed partial class StatusBarTest : BunitContext
         Assert.Contains($"height: {Height}", body, StringComparison.Ordinal);
         Assert.DoesNotMatch("#[0-9a-fA-F]{3,8}\\b", body);
         Assert.DoesNotContain("--brand", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("--accent", body, StringComparison.Ordinal);
         Assert.Contains(rules, rule =>
             rule.Groups["selector"].Value.Trim() == ".themed"
             && rule.Groups["body"].Value.Contains(

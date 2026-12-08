@@ -22,7 +22,7 @@ public sealed class EventSubscriptionsViewTest : BunitContext
 {
     private static readonly TestCluster Names = TestCluster.Read();
     private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("processing");
+    private static readonly string Processor = Names.WithRole("work-processing");
     private static readonly string Sender = Names.WithRole("sending");
     private static readonly string Nodes = $"{Names.Scope}/node";
 

@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.Components.Routing
 @using Xmip.Gui.Surface
 @inject IPreferenceStore Preferences
 
@@ -7,16 +8,33 @@
    reside"). The cog is a button named Settings that opens the panel beneath
    it and closes it again; Escape closes it too, focus back on the cog, and so
    does a press anywhere outside it, which lands on its backdrop. Each setting
-   is a row of the panel: its name, then its choices, the one in force
-   pressed. The theme is the first: the system's, light or dark, kept by the
-   host's store (IPreferenceStore, ThemeChoice). The views on the bar are the
-   second, moved here from the bar on 2026-12-08 (the owner: *The Arrange
+   is a row of the panel: its name, saying in its tooltip what the row is,
+   then its choices, the one in force pressed, each saying in its tooltip
+   what it does. The operator's choices come first, in the order Choices.All
+   offers them, each kept by the host's store (IPreferenceStore): the theme,
+   the system's, light or dark; the accent color of whatever is chosen,
+   active or primary, each shown in its own color, the logo green whatever
+   is chosen; and Visualize Integration, On or Off, whether the Topology's
+   pulses ride its lines, moved here from the Topology on 2026-12-08 (the
+   owner: *More actions shall go to settings. For example 'Pause
+   Movement'*, then *Under settings, the option Movement has to change,
+   Visualize Integration, On or Off*); a reader who asked the system for
+   reduced motion sees the pulses stand whatever is chosen. The views on the
+   bar follow, moved here from the bar the same day (the owner: *The Arrange
    functionality shall be moved to under settings*; ADR-0052, amendment of
    that date): Arrange, pressed while the bar is arranged, closes the panel
    so nothing stands over the bar, and the bar is arranged until Arrange is
    chosen again; Reset puts the default order back. A view of one's own, no
-   act on Xmip, so every role may. The cog is drawn inline, a line in the
-   text's own color like every icon here, and painted by class. *@
+   act on Xmip, so every role may. Manage is last, the administration moved
+   off the bar on 2026-12-08 (the owner: *Configuration and Secrets can move
+   to Settings as the lost Authorities and Certificates*; ADR-0052, amendment
+   of that date): a link to the Configuration and to the Secrets on every
+   host, then what the host adds (Frame's Links) — the Desktop's Configure,
+   Certificate and Authority, each on its own role and platform conditions
+   — each saying in its tooltip what it opens, the one open outlined; to
+   follow one closes the panel. Each view says itself what a role may do
+   there. The cog is drawn inline, a line in the text's own color like every
+   icon here, and painted by class. *@
 <div class="settings" @onkeydown="Pressed">
     <button type="button" class="settings-cog" @ref="cog" title="Settings"
             aria-label="Settings" aria-expanded="@(open ? "true" : "false")"
@@ -31,25 +49,49 @@
         <div class="settings-backdrop" aria-hidden="true" @onclick="() => open = false"></div>
         <div class="settings-panel" id="@Panel" role="group" aria-labelledby="settings-title">
             <p class="settings-title" id="settings-title">Settings</p>
-            <div class="settings-row" role="group" aria-labelledby="settings-theme">
-                <span class="settings-name" id="settings-theme">Theme</span>
-                <span class="settings-choices">
-                    @foreach (Theme theme in Enum.GetValues<Theme>())
-                    {
-                        <button type="button" class="settings-choice"
-                                aria-pressed="@(theme == Preferences.Theme ? "true" : "false")"
-                                @onclick="() => Choose(theme)">@ThemeChoice.Name(theme)</button>
-                    }
-                </span>
-            </div>
+            @foreach (IChoice choice in Choices.All)
+            {
+                string named = "settings-" + choice.Key;
+                string chosen = Preferences.Word(choice);
+                <div class="settings-row" role="group" aria-labelledby="@named">
+                    <span class="settings-name" id="@named" title="@choice.Said">@choice.Name</span>
+                    <span class="settings-choices">
+                        @foreach (Offered offer in choice.Offers)
+                        {
+                            <button type="button" class="settings-choice" title="@offer.Said"
+                                    aria-pressed="@(offer.Word == chosen ? "true" : "false")"
+                                    @onclick="() => Choose(choice, offer.Word)">
+                                @if (choice.Painted)
+                                {
+                                    <span class="settings-swatch" aria-hidden="true"
+                                          data-accent="@offer.Word"></span>
+                                }
+                                @offer.Name
+                            </button>
+                        }
+                    </span>
+                </div>
+            }
             <div class="settings-row" role="group" aria-labelledby="settings-views">
-                <span class="settings-name" id="settings-views">Views</span>
+                <span class="settings-name" id="settings-views"
+                      title="The views on the bar: their order">Views</span>
                 <span class="settings-choices">
                     <button type="button" class="settings-choice settings-arrange"
                             aria-pressed="@(Arranging ? "true" : "false")"
                             title="@ArrangeSaid" @onclick="Arrange">Arrange</button>
                     <button type="button" class="settings-choice settings-reset"
                             title="The default order" @onclick="Reset">Reset</button>
+                </span>
+            </div>
+            <div class="settings-row" role="group" aria-labelledby="settings-manage">
+                <span class="settings-name" id="settings-manage"
+                      title="@ManageSaid">Manage</span>
+                <span class="settings-choices settings-manage" @onclick="() => open = false">
+                    <NavLink class="settings-link" href="/configuration"
+                             title="@ConfigurationSaid">Configuration</NavLink>
+                    <NavLink class="settings-link" href="/secrets"
+                             title="@SecretsSaid">Secrets</NavLink>
+                    @Links
                 </span>
             </div>
         </div>
@@ -74,6 +116,18 @@
         "Arrange the views; drag one onto another, or move it with ‹ and ›. "
         + "Settings closes so the bar is free; choose Arrange again to end it";
 
+    // What Manage is, and what each of the administration's views opens.
+    private const string ManageSaid =
+        "The administration: the Configuration, the Secrets and what this host adds";
+
+    private const string ConfigurationSaid =
+        "The Configuration: the cluster as configured, the classic tree, each scope "
+        + "linked to the same scope in the other views";
+
+    private const string SecretsSaid =
+        "The Secrets: what each Location presents to the party it connects to, kept "
+        + "by its node, set there and never read back";
+
     private ElementReference cog;
 
     private bool open;
@@ -91,6 +145,11 @@
     [Parameter]
     public EventCallback Reset { get; set; }
 
+    /// <summary>What the host adds to Manage after the Configuration and the
+    /// Secrets: its own links, each with its tooltip.</summary>
+    [Parameter]
+    public RenderFragment? Links { get; set; }
+
     // Arranging turned, and the panel closed so nothing stands over the bar
     // being arranged; focus back on the cog, as Escape leaves it.
     private async Task Arrange()
@@ -100,13 +159,13 @@
         await cog.FocusAsync();
     }
 
-    // The theme in force is not kept again: the Web host's keeping loads
+    // The choice in force is not kept again: the Web host's keeping loads
     // the page again.
-    private void Choose(Theme theme)
+    private void Choose(IChoice choice, string word)
     {
-        if (theme != Preferences.Theme)
+        if (word != Preferences.Word(choice))
         {
-            Preferences.Keep(theme);
+            Preferences.Keep(choice, word);
         }
     }
 

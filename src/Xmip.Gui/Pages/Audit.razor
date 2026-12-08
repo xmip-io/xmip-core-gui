@@ -1,5 +1,5 @@
-@page "/audit"
 @using Xmip.Gui.Surface
+@attribute [Route(ScopeLink.AuditPath)]
 @inherits ClusterView
 @inject ProgramAudit Audited
 @inject NavigationManager Nav
@@ -25,7 +25,11 @@
    breaks or that it is whole (ADR-0070 clause 5), then each part of the
    file no write finished: a sealed record, its write interrupted and in no
    chain, FAILED; the file's unfinished end, UNFINISHED. It reads no
-   payload, so an Observer may (ADR-0009, amendment 2026-09-06). *@
+   payload, so an Observer may (ADR-0009, amendment 2026-09-06). The Audit
+   is a quick Report and stands under the Reports, its first crumb theirs
+   and the bar's Reports the view in force (ADR-0052, amendment 2026-12-08;
+   the owner, the same day: "Audit should only be under Reports, it is a
+   Report of type"). *@
 <section class="drill audit">
     <nav class="crumbs" aria-label="Audit drill-down">
         @foreach ((string label, string href, string? title) in Trail)
@@ -185,7 +189,8 @@
             : string.Empty;
 
     // Each crumb, and its tooltip where it has one: the cluster's, as every
-    // surface names it (ADR-0028, amendment 2026-11-28).
+    // surface names it (ADR-0028, amendment 2026-11-28). The Reports come
+    // first, on the cluster in view, as the Audit is one of them.
     private IEnumerable<(string Label, string Href, string? Title)> Trail
     {
         get
@@ -194,6 +199,7 @@
             {
                 Location = null, Host = null, Program = null, Record = null, Offset = 0,
             };
+            yield return ("reports", ScopeLink.Reports(Carried), null);
             yield return ("audit", ScopeLink.Audit(top), null);
 
             if (Asking.Host is { Length: > 0 } host)

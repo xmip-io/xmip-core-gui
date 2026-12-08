@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Xmip.Gui.Test;
 
 /// <summary>
-/// Where movement is paused or the reader asked for reduced motion, the
+/// Where Visualize Integration is Off or the reader asked for reduced motion, the
 /// Topology still shows where traffic is (ADR-0052, amendment 2026-11-10):
 /// the pulses stand along the line and a node that carried traffic keeps its
 /// ring. bUnit applies no stylesheet, so the rules are held here — each one
@@ -23,7 +23,7 @@ public sealed partial class StillMotionStylesheetTest
         string.Empty);
 
     [Fact]
-    public void StillPulsesAreHiddenWhileMovingAndShownWherePaused()
+    public void StillPulsesAreHiddenWhileVisualizedAndShownWhereOff()
     {
         int hidden = Declared(Sheet, ".topology-link .pulses-still", "display: none");
         int paused = Declared(

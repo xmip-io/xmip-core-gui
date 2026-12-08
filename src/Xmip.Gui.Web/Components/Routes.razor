@@ -3,8 +3,8 @@
 
 @* The pages live in Xmip.Gui, the shared library, so the router is told to
    look there too. This host contributes only the layout and error pages,
-   and the operator's own view the browser keeps — the bar's order and the
-   theme — handed from the request that asked for the page to the circuit
+   and the operator's own view the browser keeps — the bar's order and each
+   choice — handed from the request that asked for the page to the circuit
    that draws it. *@
 <Router AppAssembly="typeof(Program).Assembly"
         AdditionalAssemblies="new[] { typeof(Xmip.Gui.Pages.Cluster).Assembly }"
@@ -21,15 +21,15 @@
     [Parameter]
     public string? BarSaid { get; set; }
 
-    /// <summary>What the theme's cookie held when the page was asked for
-    /// (<see cref="ThemeChoice.Cookie"/>); null where it held nothing.</summary>
+    /// <summary>What each choice's cookie held when the page was asked for,
+    /// by the cookie's name (<see cref="PreferenceCookie.Held"/>).</summary>
     [Parameter]
-    public string? ThemeSaid { get; set; }
+    public Dictionary<string, string>? ChoicesSaid { get; set; }
 
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
         Preferences.SaidBar = BarSaid;
-        Preferences.SaidTheme = ThemeSaid;
+        Preferences.SaidChoices = ChoicesSaid ?? new Dictionary<string, string>();
     }
 }

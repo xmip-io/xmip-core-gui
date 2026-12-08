@@ -11,7 +11,7 @@ namespace Xmip.Gui.Test;
 /// The Dead Message Queue view (ADR-0052, amendment 2026-10-01: *lists per
 /// cluster and node, opens one to show its promoted properties and every
 /// Subscription's decline, and offers Replay as an Operator act*). Rendered
-/// over a publication of the test cluster whose receiving and processing
+/// over a publication of the test cluster whose receiving and work processing
 /// nodes keep three Messages no Subscription matched: the list grouped by
 /// node, the drill to a node and to one Message with its gate verdicts,
 /// promoted properties and declines in the order written, Replay for an
@@ -23,7 +23,7 @@ public sealed class DeadMessagesViewTest : BunitContext
 {
     private static readonly TestCluster Names = TestCluster.Read();
     private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("processing");
+    private static readonly string Processor = Names.WithRole("work-processing");
 
     /// <summary>The receiving node's address, escaped for a query.</summary>
     private static readonly string AtReceiver =

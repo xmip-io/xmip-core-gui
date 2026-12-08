@@ -24,7 +24,7 @@ public sealed class ClusterTopologyTest : BunitContext
 {
     private static readonly TestCluster Names = TestCluster.Read();
     private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("processing");
+    private static readonly string Processor = Names.WithRole("work-processing");
     private static readonly string Sender = Names.WithRole("sending");
     private static readonly string Nodes = $"{Names.Scope}/node";
 
@@ -51,10 +51,10 @@ public sealed class ClusterTopologyTest : BunitContext
             ["node", "node", "node", "party", "party"],
             page.FindAll("g.topology-node .node-kind").Select(kind => kind.TextContent));
 
-        // Receiving to processing and processing to sending: the links run
+        // Receiving to work processing and work processing to sending: the links run
         // between stages, and are drawn between the nodes that hold them while
         // the stages are closed; the Party sends into the receiving node, and
-        // the processing and the sending node deliver to it.
+        // the work processing and the sending node deliver to it.
         IReadOnlyList<IElement> links = page.FindAll("g.topology-link");
         Assert.Equal(5, links.Count);
         Assert.All(links, link => Assert.Contains("send-receive", link.ClassName ?? string.Empty,
@@ -120,13 +120,13 @@ public sealed class ClusterTopologyTest : BunitContext
         const string Both = "configured and observed";
 
         // What passes over a used link is on the line: its volume and rate;
-        // the processing node's send stage has reported on no transport, and
+        // the work processing node's send stage has reported on no transport, and
         // says so.
         Assert.Equal(
             [Used, Used, Used, Idle, Used],
             cluster.FindAll("g.topology-link .link-figure").Select(figure => figure.TextContent));
 
-        // Within the cluster, every path and what it carried — the processing
+        // Within the cluster, every path and what it carried — the work processing
         // node's own process to its send stage is configured and has carried
         // nothing.
         List<(string Ends, string Figure, string Origin)> traffic =
@@ -147,7 +147,7 @@ public sealed class ClusterTopologyTest : BunitContext
             ],
             traffic);
 
-        // Opened, the processing node draws the configured links — between its two stages,
+        // Opened, the work processing node draws the configured links — between its two stages,
         // and from its send stage to the Party — dashed by their class and
         // saying so on themselves, beside the two used ones that reach its
         // process stage from the rest of the cluster.
@@ -166,7 +166,7 @@ public sealed class ClusterTopologyTest : BunitContext
     /// Open at a node, the canvas is that node and what is beneath it — its
     /// frame, its stages — and nothing beside it. Traffic that leaves it runs
     /// to one marker that says it is outside, and the inspector says the same
-    /// ends. Until 2026-09-25 the cluster's box stood beside the processing
+    /// ends. Until 2026-09-25 the cluster's box stood beside the work processing
     /// node's stages and the other nodes' traffic was drawn into it.
     /// </summary>
     [Fact]
@@ -277,6 +277,28 @@ public sealed class ClusterTopologyTest : BunitContext
         Assert.Equal(
             page.FindAll(".topology-traffic li button.ends")[1].TextContent,
             pressed.TextContent);
+    }
+
+    [Fact]
+    public void TheTopologyStandsStillWhereVisualizeIntegrationIsOffAndHoldsNoButton()
+    {
+        // The owner, 2026-12-08: *More actions shall go to settings. For
+        // example 'Pause Movement'*, then *Under settings, the option
+        // Movement has to change, Visualize Integration, On or Off*. The
+        // frame hands the choice down (Themed, Choices.VisualizeIntegration;
+        // SettingsTest), and the view has no button of its own; On where
+        // nothing is handed down.
+        IRenderedComponent<Topology> moving = Render<Topology>();
+        Assert.Empty(moving.FindAll(".topology-tools button"));
+        Assert.DoesNotContain("paused", moving.Find("div.topology-canvas").ClassList);
+
+        IRenderedComponent<CascadingValue<VisualizeIntegration>> paused =
+            Render<CascadingValue<VisualizeIntegration>>(parameters => parameters
+                .Add(cascade => cascade.Value, VisualizeIntegration.Off)
+                .AddChildContent<Topology>());
+        Assert.Contains("paused", paused.Find("div.topology-canvas").ClassList);
+        Assert.Empty(paused.FindAll("animateMotion"));
+        Assert.Empty(paused.FindAll(".topology-tools button"));
     }
 
     private void Address(string uri)

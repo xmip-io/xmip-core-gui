@@ -13,7 +13,7 @@ namespace Xmip.Gui.Test;
 /// One host, two clusters (ADR-0052, amendment 2026-09-20). The amendment of
 /// 2026-09-14 left *one page navigating between them* queued; this is that
 /// page, on all three views. Rendered over the surface library's two cluster
-/// fixtures: the test cluster with its receiving, processing and sending
+/// fixtures: the test cluster with its receiving, work processing and sending
 /// nodes, and a second cluster with a receiving node and a done sending one.
 /// </summary>
 public sealed class TwoClustersTest : BunitContext

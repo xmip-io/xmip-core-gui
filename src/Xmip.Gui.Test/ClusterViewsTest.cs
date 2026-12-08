@@ -22,7 +22,7 @@ public sealed class ClusterViewsTest : BunitContext
 {
     private static readonly TestCluster Names = TestCluster.Read();
     private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("processing");
+    private static readonly string Processor = Names.WithRole("work-processing");
     private static readonly string Sender = Names.WithRole("sending");
     private static readonly string Nodes = $"{Names.Scope}/node";
 
@@ -106,7 +106,7 @@ public sealed class ClusterViewsTest : BunitContext
     {
         Address(ScopeLink.TopologyAt($"node/{Processor}"));
         IElement declared = Render<Topology>().Find(".topology-inspector dd.capability");
-        Assert.Equal("processing+sending", declared.TextContent.Split('·')[0].Trim());
+        Assert.Equal("work-processing+sending", declared.TextContent.Split('·')[0].Trim());
         Assert.Contains("published by the node", declared.TextContent, StringComparison.Ordinal);
         Assert.Contains(
             "authentication and runtime capability are not modeled",

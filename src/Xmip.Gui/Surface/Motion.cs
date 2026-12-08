@@ -146,7 +146,7 @@ public static class Motion
     /// <summary>Where still pulse <paramref name="pulse"/> of
     /// <paramref name="count"/> stands along its line, from zero at the
     /// sender to one at the receiver: each in the middle of its share, where
-    /// movement is paused or reduced.</summary>
+    /// Visualize Integration is Off or motion is reduced.</summary>
     public static double Along(int pulse, int count)
     {
         return (pulse + 0.5D) / Math.Max(count, 1);

@@ -6,12 +6,13 @@ namespace Xmip.Gui.Surface;
 /// The Desktop's store of the operator's view: a local TOML file of the
 /// operator's own, <c>preferences.toml</c> in the app's data folder (the
 /// owner, 2026-11-12: "The Desktop version can have a local TOML file, like
-/// for cookies") — the <c>[bar]</c> table's <c>order</c> and the
-/// <c>[theme]</c> table's <c>choice</c>, each holding the words the rules
-/// write. The file is read and edited in place by the runtime's one reader
-/// (<see cref="TomlDocument"/>), so anything else in it stays as written; a
-/// file that is not TOML is read as the defaults and replaced when something
-/// is kept.
+/// for cookies") — the <c>[bar]</c> table's <c>order</c>, and the
+/// <c>choice</c> of each choice's own table, named by its key:
+/// <c>[theme]</c>, <c>[accent]</c> and <c>[visualize-integration]</c>, each
+/// holding the words the rules write. The file is read and edited in place
+/// by the runtime's one reader (<see cref="TomlDocument"/>), so anything else
+/// in it stays as written, a table no choice has among it; a file that is
+/// not TOML is read as the defaults and replaced when something is kept.
 /// </summary>
 public sealed class PreferenceFile(string path) : IPreferenceStore
 {
@@ -36,27 +37,28 @@ public sealed class PreferenceFile(string path) : IPreferenceStore
     }
 
     /// <inheritdoc />
-    public Theme Theme
-    {
-        get
-        {
-            lock (guard)
-            {
-                return ThemeChoice.Read(Kept("theme", "choice"));
-            }
-        }
-    }
-
-    /// <inheritdoc />
     public void Keep(IReadOnlyList<BarTab>? order)
     {
         Write("bar", "order", order is null ? null : BarOrder.Say(order));
     }
 
     /// <inheritdoc />
-    public void Keep(Theme theme)
+    public string? Said(IChoice choice)
     {
-        Write("theme", "choice", theme == Theme.System ? null : ThemeChoice.Word(theme));
+        ArgumentNullException.ThrowIfNull(choice);
+
+        lock (guard)
+        {
+            return Kept(choice.Key, "choice");
+        }
+    }
+
+    /// <inheritdoc />
+    public void Keep(IChoice choice, string word)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+
+        Write(choice.Key, "choice", choice.Kept(word));
     }
 
     // One key of one table set, or removed where it is null, and the file

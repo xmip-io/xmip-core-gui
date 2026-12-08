@@ -1,16 +1,18 @@
 @* What every host draws its views in, written once for both (ADR-0052,
    amendment 2026-11-25): the operator's theme over all of it (Themed), the
-   bar above with what the host adds to it (TopNav), the view, and the
-   status bar fixed at the window's foot (StatusBar), so every view of
-   either host has the one bar. *@
+   bar above (TopNav) with what the host adds handed on to Settings' Manage
+   row (ADR-0052, amendment 2026-12-08), the view, and the status bar fixed
+   at the window's foot (StatusBar), so every view of either host has the
+   one bar. *@
 <Themed>
-    <TopNav>@Links</TopNav>
+    <TopNav Links="@Links" />
     @ChildContent
     <StatusBar />
 </Themed>
 
 @code {
-    /// <summary>What the host adds to the bar after the ten views.</summary>
+    /// <summary>What the host adds to Settings' Manage row, after the
+    /// Configuration and the Secrets: its own links.</summary>
     [Parameter]
     public RenderFragment? Links { get; set; }
 

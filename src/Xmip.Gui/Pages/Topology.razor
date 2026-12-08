@@ -9,10 +9,13 @@
 <ScopeFilterBox Id="filter-topology" Pattern="@Pattern" PatternChanged="Filtered"
                 Said="@Filter.Said" />
 
-<section class="topology-tools" aria-label="Topology controls">
-    <button class="motion-toggle" @onclick="() => MotionPaused = !MotionPaused">
-        @(MotionPaused ? "Resume movement" : "Pause movement")
-    </button>
+@* When the topology was observed. Whether its pulses move is the
+   operator's choice in Settings, Visualize Integration, handed down by the
+   frame (Choices.VisualizeIntegration; the owner, 2026-12-08: *More actions
+   shall go to settings. For example 'Pause Movement'*, then *Under
+   settings, the option Movement has to change, Visualize Integration, On or
+   Off*), so no button here stops them. *@
+<section class="topology-tools" aria-label="When the topology was observed">
     <span class="topology-time">@English.Age(Snapshot.Observed)</span>
 </section>
 
@@ -66,7 +69,7 @@ else
         <TopologyGraph Snapshot="Snapshot"
                        FocusId="@CanvasId"
                        SelectedId="@FocusId"
-                       MotionPaused="MotionPaused"
+                       MotionPaused="@(Visualized == VisualizeIntegration.Off)"
                        Drill="Drill"
                        OnSelectLink="@(link => SelectedLink = link)" />
 
@@ -104,7 +107,10 @@ else
 
     private RunHeader Run { get; set; } = RunHeader.None;
 
-    private bool MotionPaused { get; set; }
+    /// <summary>Whether the pulses move, as Settings' Visualize Integration
+    /// chose; On where no frame hands a choice down.</summary>
+    [CascadingParameter]
+    public VisualizeIntegration Visualized { get; set; }
 
     // The node whose components are drawn: the one the address opened, else
     // the one top-level thing there is. On 2026-09-25 the canvas opened on a

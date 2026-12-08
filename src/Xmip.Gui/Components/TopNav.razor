@@ -2,13 +2,15 @@
 @using Xmip.Gui.Surface
 @inject IPreferenceStore Bar
 
-@* The bar every host shows, once: the ten views this library draws, in
-   the order the operator arranged them, else most wanted first (ADR-0052,
-   amendments 2026-11-12; BarOrder holds the views and the rule) — and what
-   the host adds after them. The web host adds nothing; the desktop adds
-   Configure for a role that may configure. Who is at the keyboard and the
-   role they hold are the status bar's since 2026-11-25 (StatusBar; ADR-0052,
-   amendment of that date).
+@* The bar every host shows, once: the seven views this library draws, in
+   the order the operator arranged them, else in the owner's order of usage
+   and need (ADR-0052, amendments 2026-11-12 and 2026-12-08; BarOrder holds
+   the views and the rule), and nothing else. The Audit opens under the
+   Reports; the Configuration, the Secrets and what the host adds — the
+   Desktop's Configure, Certificate and Authority — are in Settings' Manage
+   row since 2026-12-08, handed on from the frame (Links). Who is at the
+   keyboard and the role they hold are the status bar's since 2026-11-25
+   (StatusBar; ADR-0052, amendment of that date).
 
    An operator drags a view onto another to put it there, or chooses
    Arrange in Settings for a ‹ and a › beside each view, the keyboard's way,
@@ -16,15 +18,19 @@
    owner moved both off the bar); the order is kept by the host's store
    (IPreferenceStore), a cookie for a browser, a local TOML file for the
    desktop, and the first view is where the bare address opens. The cog at
-   the bar's end opens the operator's own settings, the theme among them,
-   kept by the same store (Settings; ADR-0052, amendment 2026-11-25).
+   the bar's end opens the operator's own settings, the theme, the accent
+   color and Visualize Integration among them, kept by the same store (Settings;
+   ADR-0052, amendments 2026-11-25 and 2026-12-08). The logo is the brand's
+   green whatever color is chosen.
    Arranging and the settings are a view of one's own, no act on Xmip, so
    every role may.
 
-   The views and the host's links are one strip between the logo and the
-   cog: no label wraps, and where the bar runs out of room the strip scrolls
-   sideways beneath them, at every width, so nothing overlaps and the cog's
-   panel is never clipped (xmip.css, .topnav-views). *@
+   The views are one strip between the logo and the cog: no label wraps,
+   and where the bar runs out of room the strip wraps onto further rows,
+   whole links moving down, and the bar grows in height (the owner,
+   2026-12-08: *Better if the whole row splits into multiple rows than just
+   a header, link*), so nothing overlaps and the cog's panel is never
+   clipped (xmip.css, .topnav-views). *@
 <nav class="topnav">
     <img class="logo" src="_content/Xmip.Gui/xmip-logo.png" alt="Xmip" />
     <div class="topnav-views">
@@ -55,9 +61,8 @@
                 }
             </span>
         }
-        @ChildContent
     </div>
-    <Settings @bind-Arranging="arranging" Reset="() => Keep(null)" />
+    <Settings @bind-Arranging="arranging" Reset="() => Keep(null)" Links="@Links" />
 </nav>
 
 @code {
@@ -67,9 +72,10 @@
     // Whether the ‹ and › stand beside each view: Settings' Arrange turns it.
     private bool arranging;
 
-    /// <summary>What the host adds after the ten views.</summary>
+    /// <summary>What the host adds to Settings' Manage row: its own
+    /// links.</summary>
     [Parameter]
-    public RenderFragment? ChildContent { get; set; }
+    public RenderFragment? Links { get; set; }
 
     private IReadOnlyList<BarTab> Order => Bar.Order;
 

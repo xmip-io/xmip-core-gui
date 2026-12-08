@@ -18,7 +18,7 @@ namespace Xmip.Gui.Test;
 public sealed class ServedWordsTest : BunitContext
 {
     private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Processor = Names.WithRole("processing");
+    private static readonly string Processor = Names.WithRole("work-processing");
     private static readonly string Node = $"{Names.Scope}/node/{Processor}";
     private readonly TestFolder folder = new("served");
 

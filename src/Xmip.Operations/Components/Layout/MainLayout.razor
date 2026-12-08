@@ -1,26 +1,34 @@
 @inherits LayoutComponentBase
 @inject RoleContext Role
 
-@* The desktop does both, so beside the shared bar's views it offers
-   configuring (ADR-0014). What it offers follows the role (ADR-0009), which is
-   assigned, not chosen here: an Observer watches and is not shown Configure
-   at all. A real identity will gate this (ADR-0022/ADR-0027); until then the
-   role is assigned at launch. *@
+@* The desktop does both, so beside the views every host has it offers
+   configuring (ADR-0014): its links are in Settings' Manage row, after the
+   Configuration and the Secrets, and no longer on the bar, where they were
+   scrolled off the strip (ADR-0052, amendment 2026-12-08; the owner, the
+   same day: *Configuration and Secrets can move to Settings as the lost
+   Authorities and Certificates*). Each says in its tooltip what it opens.
+   What it offers follows the role (ADR-0009), which is assigned, not chosen
+   here: an Observer watches and is not shown Configure at all. A real
+   identity will gate this (ADR-0022/ADR-0027); until then the role is
+   assigned at launch. *@
 <Frame>
     <Links>
         @if (Role.MayConfigure())
         {
-            <NavLink class="topnav-link" href="/configure">Configure</NavLink>
+            <NavLink class="settings-link" href="/configure"
+                     title="@ConfigureSaid">Configure</NavLink>
         }
         @* The person's own certificate, its key in this device's keeper
            (ADR-0034, amendment 2026-10-15): every role, for it is the
            person's own key and grants nothing. *@
-        <NavLink class="topnav-link" href="/certificate">Certificate</NavLink>
+        <NavLink class="settings-link" href="/certificate"
+                 title="@CertificateSaid">Certificate</NavLink>
         @* The cluster's own authority kept on this machine (ADR-0034,
            amendment 2026-10-22): configuring, and the desktop's alone. *@
         @if (Role.MayConfigure() && !(OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()))
         {
-            <NavLink class="topnav-link" href="/authority">Authority</NavLink>
+            <NavLink class="settings-link" href="/authority"
+                     title="@AuthoritySaid">Authority</NavLink>
         }
     </Links>
     <ChildContent>
@@ -33,3 +41,15 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    // What each of the desktop's own links opens.
+    private const string ConfigureSaid =
+        "Configure: edit cluster.xmip, its nodes and its artifacts";
+
+    private const string CertificateSaid =
+        "Certificate: your own certificate, its key in this device's keeper";
+
+    private const string AuthoritySaid =
+        "Authority: the cluster's own authority, kept on this machine";
+}

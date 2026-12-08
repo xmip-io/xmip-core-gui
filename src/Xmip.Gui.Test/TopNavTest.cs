@@ -10,17 +10,17 @@ using Xmip.Surface;
 namespace Xmip.Gui.Test;
 
 /// <summary>
-/// One navigation for both hosts: the ten views in the operator's own
-/// order and what a host adds after them; every role is described in one
-/// set of words, which the status bar shows since 2026-11-25
-/// (<see cref="StatusBarTest"/>). Until 2026-09-27 the web host and the
-/// desktop each wrote the bar and worded the Observer differently; since
-/// 2026-11-12 an operator
-/// arranges the views (ADR-0052, amendment of that date), kept here by the
-/// desktop's store, a local TOML file; since 2026-11-25 the bar's cog
-/// opens the operator's Settings, where the theme is chosen (ADR-0052,
-/// amendment of that date); and since 2026-12-08 Arrange and Reset are
-/// there too, off the bar (amendment of that date).
+/// One navigation for both hosts: the seven views in the operator's own
+/// order, and Settings' Manage row with the Configuration, the Secrets and
+/// what a host adds; every role is described in one set of words, which the
+/// status bar shows since 2026-11-25 (<see cref="StatusBarTest"/>). Until
+/// 2026-09-27 the web host and the desktop each wrote the bar and worded the
+/// Observer differently; since 2026-11-12 an operator arranges the views
+/// (ADR-0052, amendment of that date), kept here by the desktop's store, a
+/// local TOML file; since 2026-11-25 the bar's cog opens the operator's
+/// Settings, where the theme is chosen (ADR-0052, amendment of that date);
+/// and since 2026-12-08 Arrange and Reset are there too, off the bar, and
+/// the administration with them (amendment of that date).
 /// </summary>
 public sealed class TopNavTest : BunitContext
 {
@@ -30,6 +30,11 @@ public sealed class TopNavTest : BunitContext
     // The theme's row's choices in the Settings panel; the views' row follows.
     private const string ThemeChoices =
         ".settings-panel [aria-labelledby='settings-theme'] .settings-choice";
+
+    // A link a host adds, as the Desktop adds its own.
+    private const string Configure =
+        "<a class=\"settings-link\" href=\"/configure\" title=\"Configure: edit cluster.xmip\">"
+        + "Configure</a>";
 
     // Made here; the store's own folder beneath it is the store's to make.
     private readonly TestFolder folder = new("bar");
@@ -43,37 +48,39 @@ public sealed class TopNavTest : BunitContext
     }
 
     [Fact]
-    public void TheBarLinksTheTenViewsInOrder()
+    public void TheBarLinksTheSevenViewsInOrder()
     {
         IRenderedComponent<TopNav> bar = Render<TopNav>();
 
-        // Most wanted first (ADR-0052, amendment 2026-11-12): the Monitor,
-        // the Dead Message Queue, the Instances of each Work Process (ADR-0066,
-        // amendment 2026-11-25) and the Subscriptions that fix them, the
-        // Topology, the Configuration, the Event subscriptions, the Audit,
-        // the Reports offered an Observer too (ADR-0072, amendment
-        // 2026-11-10), and the Secrets last, each tab by what it is.
+        // The owner's order of usage and need, as he listed the views
+        // (ADR-0052, amendment 2026-12-08; the owner, the same day: *It
+        // should be in the order of usage and need*), the Instances of each
+        // Work Process (ADR-0066, amendment 2026-11-25) and the Reports
+        // offered an Observer too (ADR-0072, amendment 2026-11-10). The
+        // Audit is a Report and the Configuration and the Secrets are
+        // Settings': none is on the bar.
         Assert.Equal(
             [
-                "/monitor", "/dead-messages", "/instances", "/subscriptions", "/topology",
-                "/configuration", "/event-subscriptions", "/audit", "/reports", "/secrets",
+                "/monitor", "/dead-messages", "/topology", "/instances", "/subscriptions",
+                "/event-subscriptions", "/reports",
             ],
             bar.FindAll("a.topnav-link").Select(link => link.GetAttribute("href")));
-        // The two long names are short on the bar, each whole as its tooltip
+
+        // The Dead Message Queue is short on the bar, whole as its tooltip
         // (the owner, 2026-12-05: *in the GUI use DMQ for Dead Message Queue
-        // and Ev Sub for Event Subscriptions. Use tools we have, tooltips*);
-        // a name shown whole needs no tooltip saying it again.
+        // … Use tools we have, tooltips*); the Event subscriptions are whole
+        // again since the bar holds fewer views (the owner, 2026-12-08: *I
+        // think we now can take back the full name*), in the word the
+        // terminology gives them; a name shown whole needs no tooltip saying
+        // it again.
         Assert.Equal(
             [
-                "Monitor", "DMQ", "Instances", "Subscriptions", "Topology",
-                "Configuration", "Ev Sub", "Audit", "Reports", "Secrets",
+                "Monitor", "DMQ", "Topology", "Instances", "Subscriptions",
+                "Event subscriptions", "Reports",
             ],
             bar.FindAll("a.topnav-link").Select(link => link.TextContent.Trim()));
         Assert.Equal(
-            [
-                null, "Dead Message Queue", null, null, null,
-                null, "Event subscriptions", null, null, null,
-            ],
+            [null, "Dead Message Queue", null, null, null, null, null],
             bar.FindAll("a.topnav-link").Select(link => link.GetAttribute("title")));
     }
 
@@ -82,15 +89,30 @@ public sealed class TopNavTest : BunitContext
     {
         IRenderedComponent<TopNav> bar = Render<TopNav>();
 
-        // The Topology dropped on the Monitor: first, and the bare address's.
-        bar.FindAll(".topnav-tab")[4].DragStart();
+        // The Reports dropped on the Monitor: first, and the bare address's.
+        bar.FindAll(".topnav-tab")[Array.IndexOf(Hrefs(bar), "/reports")].DragStart();
         bar.FindAll(".topnav-tab")[0].Drop();
 
-        Assert.Equal("/topology", Hrefs(bar)[0]);
+        Assert.Equal("/reports", Hrefs(bar)[0]);
         Assert.Equal("/monitor", Hrefs(bar)[1]);
-        Assert.Equal("/topology", BarOrder.Start(new PreferenceFile(Kept).Order));
+        Assert.Equal("/reports", BarOrder.Start(new PreferenceFile(Kept).Order));
         Assert.Contains(
-            "order = \"topology,monitor,", File.ReadAllText(Kept), StringComparison.Ordinal);
+            "order = \"reports,monitor,", File.ReadAllText(Kept), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheReportsAreTheViewInForceAtTheAudit()
+    {
+        // The Audit is a Report (the owner, 2026-12-08: *Audit should only
+        // be under Reports, it is a Report of type*): at its address the
+        // bar's Reports is the view in force, and no other.
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo(ScopeLink.Audit(new AuditQuery { Severity = "error" }));
+        IRenderedComponent<TopNav> bar = Render<TopNav>();
+
+        Assert.Equal(
+            ["/reports"],
+            bar.FindAll("a.topnav-link.active").Select(link => link.GetAttribute("href")));
     }
 
     [Fact]
@@ -137,18 +159,21 @@ public sealed class TopNavTest : BunitContext
     [Fact]
     public void TheBarHoldsNoArrangeButtonAndItsViewsAreOneStripBesideTheCog()
     {
-        // Arrange and Reset are Settings' since 2026-12-08, and the views and
-        // the host's links are one strip that scrolls where the bar runs out
-        // of room, the logo and the cog outside it (xmip.css, StylesheetTest).
+        // Arrange and Reset are Settings' since 2026-12-08, as are the host's
+        // links, and the strip holds the views alone, wrapping onto rows
+        // where the bar runs out of room, the logo and the cog outside it
+        // (xmip.css, StylesheetTest).
         IRenderedComponent<TopNav> bar = Render<TopNav>(parameters => parameters
-            .AddChildContent("<a class=\"topnav-link\" href=\"/configure\">Configure</a>"));
+            .Add(nav => nav.Links, Configure));
 
         Assert.DoesNotContain(
             bar.FindAll("nav.topnav button"),
             button => button.TextContent.Trim() is "Arrange" or "Reset");
         Assert.Equal(
-            bar.FindAll("nav.topnav a.topnav-link").Count,
-            bar.FindAll("nav.topnav > .topnav-views a.topnav-link").Count);
+            BarOrder.Default.Select(tab => tab.Href),
+            bar.FindAll("nav.topnav > .topnav-views > .topnav-tab > a")
+                .Select(link => link.GetAttribute("href")));
+        Assert.Empty(bar.FindAll("nav.topnav a[href='/configure']"));
         Assert.Single(bar.FindAll("nav.topnav > .settings"));
         Assert.Single(bar.FindAll("nav.topnav > img.logo"));
     }
@@ -176,22 +201,24 @@ public sealed class TopNavTest : BunitContext
         Assert.Equal(page.Find(".settings-panel").Id, cog.GetAttribute("aria-controls"));
         IElement row = page.Find(".settings-panel .settings-row");
         Assert.Equal("Theme", page.Find($"#{row.GetAttribute("aria-labelledby")}").TextContent);
-        Assert.Equal(Themes, Choices(page).Select(choice => choice.TextContent.Trim()));
+        Assert.Equal(Themes, ThemeButtons(page).Select(choice => choice.TextContent.Trim()));
+        Assert.All(ThemeButtons(page), choice =>
+            Assert.False(string.IsNullOrEmpty(choice.GetAttribute("title")), "a tooltip"));
         Assert.Equal(["true", "false", "false"], Pressed(page));
 
         // The theme in force is not kept again.
-        Choices(page)[0].Click();
+        ThemeButtons(page)[0].Click();
         Assert.False(File.Exists(Kept), "the system's theme, chosen again, writes nothing");
 
-        Choices(page)[1].Click();
+        ThemeButtons(page)[1].Click();
         Assert.Equal("light", page.Find(".themed").GetAttribute("data-theme"));
-        Choices(page)[2].Click();
+        ThemeButtons(page)[2].Click();
 
         page.WaitForAssertion(() =>
             Assert.Equal("dark", page.Find(".themed").GetAttribute("data-theme")));
         Assert.Equal(["false", "false", "true"], Pressed(page));
         Assert.Contains("choice = \"dark\"", File.ReadAllText(Kept), StringComparison.Ordinal);
-        Assert.Equal(Theme.Dark, new PreferenceFile(Kept).Theme);
+        Assert.Equal(Theme.Dark, new PreferenceFile(Kept).Chosen(Choices.Theme));
     }
 
     [Fact]
@@ -223,14 +250,33 @@ public sealed class TopNavTest : BunitContext
     }
 
     [Fact]
-    public void AHostAddsItsOwnLinksAfterTheViews()
+    public void SettingsManageRowLinksTheAdministrationThenWhatTheHostAdds()
     {
+        // The owner, 2026-12-08: *Configuration and Secrets can move to
+        // Settings as the lost Authorities and Certificates* (ADR-0052,
+        // amendment of that date). Manage is Settings' last row: the
+        // Configuration and the Secrets on every host, then the host's own,
+        // each saying in its tooltip what it opens; to follow one closes the
+        // panel.
         IRenderedComponent<TopNav> bar = Render<TopNav>(parameters => parameters
-            .AddChildContent("<a class=\"topnav-link\" href=\"/configure\">Configure</a>"));
+            .Add(nav => nav.Links, Configure));
+        bar.Find("button.settings-cog").Click();
 
+        IElement row = bar.FindAll(".settings-panel .settings-row")[^1];
+        Assert.Equal("Manage", row.QuerySelector(".settings-name")?.TextContent);
+        IElement[] links = [.. row.QuerySelectorAll("a.settings-link")];
         Assert.Equal(
-            "/configure",
-            bar.FindAll("a.topnav-link")[^1].GetAttribute("href"));
+            ["/configuration", "/secrets", "/configure"],
+            links.Select(link => link.GetAttribute("href")));
+        Assert.Equal(
+            ["Configuration", "Secrets", "Configure"],
+            links.Select(link => link.TextContent.Trim()));
+        Assert.All(links, link =>
+            Assert.False(string.IsNullOrEmpty(link.GetAttribute("title")), "a tooltip"));
+
+        links[1].Click();
+        Assert.Empty(bar.FindAll(".settings-panel"));
+        Assert.Equal("false", bar.Find("button.settings-cog").GetAttribute("aria-expanded"));
     }
 
     [Fact]
@@ -251,7 +297,7 @@ public sealed class TopNavTest : BunitContext
     private string Kept => Path.Combine(folder.Path, "desktop", PreferenceFile.Name);
 
     // The themes Settings offers, by the names the rule gives them.
-    private static string[] Themes => [.. Enum.GetValues<Theme>().Select(ThemeChoice.Name)];
+    private static string[] Themes => [.. Choices.Theme.Offers.Select(offer => offer.Name)];
 
     private static string?[] Hrefs(IRenderedComponent<TopNav> bar)
     {
@@ -259,13 +305,13 @@ public sealed class TopNavTest : BunitContext
     }
 
     // The theme's choices, its row's.
-    private static IElement[] Choices(IRenderedComponent<Themed> page)
+    private static IElement[] ThemeButtons(IRenderedComponent<Themed> page)
     {
         return [.. page.FindAll(ThemeChoices)];
     }
 
     private static string?[] Pressed(IRenderedComponent<Themed> page)
     {
-        return [.. Choices(page).Select(choice => choice.GetAttribute("aria-pressed"))];
+        return [.. ThemeButtons(page).Select(choice => choice.GetAttribute("aria-pressed"))];
     }
 }

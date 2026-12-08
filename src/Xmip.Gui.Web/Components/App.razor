@@ -27,11 +27,13 @@
     @* Interactive on the server: this host's decision, not the shared pages'.
        A MAUI host renders the same pages with no render mode at all. *@
     @* The operator's own view the browser keeps, from its cookies — the
-       bar's order and the theme — handed to the circuit so the page is drawn
-       in them from the first paint. *@
+       bar's order and each choice, the theme, the accent color and Visualize
+       Integration —
+       handed to the circuit so the page is drawn in them from the first
+       paint. *@
     <Routes @rendermode="InteractiveServer"
             BarSaid="@HttpContext.Request.Cookies[Xmip.Gui.Surface.BarOrder.Cookie]"
-            ThemeSaid="@HttpContext.Request.Cookies[Xmip.Gui.Surface.ThemeChoice.Cookie]" />
+            ChoicesSaid="@Xmip.Gui.Surface.PreferenceCookie.Held(Cookie)" />
     @* The estate's own reconnect element, styled by xmip.css; without it
        blazor.web.js draws a box of its own (the owner, 2026-09-14). *@
     <ReconnectModal />
@@ -44,4 +46,10 @@
     // The request this page renders for: its nonce is the policy's.
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
+
+    // What the request's cookie of that name holds; null where none.
+    private string? Cookie(string name)
+    {
+        return HttpContext.Request.Cookies[name];
+    }
 }

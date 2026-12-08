@@ -31,9 +31,11 @@ public static partial class MauiProgram
 
         builder.Services.AddMauiBlazorWebView();
 
-        // The operator's own view — the bar's order and the theme — kept in a
-        // local TOML file in the app's data folder (ADR-0052, amendment
-        // 2026-11-12).
+        // The operator's own view — the bar's order and each choice, the
+        // theme, the accent color and Visualize Integration — kept in a local
+        // TOML file in
+        // the app's data folder (ADR-0052, amendments 2026-11-12 and
+        // 2026-12-08).
         builder.Services.AddSingleton<IPreferenceStore>(
             new PreferenceFile(Path.Combine(FileSystem.AppDataDirectory, PreferenceFile.Name)));
 

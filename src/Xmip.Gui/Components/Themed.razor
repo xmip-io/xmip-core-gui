@@ -2,18 +2,28 @@
 @implements IDisposable
 @inject IPreferenceStore Preferences
 
-@* The operator's theme over everything a host draws, Web and Desktop
-   alike (ADR-0052, amendment 2026-11-12): data-theme says light, dark or
-   the system's, and the stylesheet paints every token by it. It fills the
-   window, so no edge shows the other theme's ground. *@
-<div class="themed" data-theme="@ThemeChoice.Word(Preferences.Theme)">
-    @ChildContent
+@* The operator's choices over everything a host draws, Web and Desktop
+   alike (ADR-0052, amendments 2026-11-12 and 2026-12-08): a data- attribute
+   each, data-theme light, dark or the system's and data-accent the accent
+   color, and the stylesheet paints every token by them; the logo is no token
+   and stays the brand's green. Visualize Integration is handed down to the
+   view that moves, so its pulses stand still at once where Off is chosen.
+   It fills the window, so no edge shows the other theme's ground. *@
+<div class="themed" @attributes="Painted">
+    <CascadingValue Value="Preferences.Chosen(Choices.VisualizeIntegration)">
+        @ChildContent
+    </CascadingValue>
 </div>
 
 @code {
     /// <summary>What the host draws: the bar and the view.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    // Each choice the stylesheet paints by, as data-<key>="<word>".
+    private Dictionary<string, object> Painted =>
+        Choices.All.ToDictionary(
+            choice => "data-" + choice.Key, choice => (object)Preferences.Word(choice));
 
     /// <inheritdoc />
     protected override void OnInitialized()

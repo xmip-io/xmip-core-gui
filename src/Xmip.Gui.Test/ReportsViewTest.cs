@@ -172,14 +172,14 @@ public sealed class ReportsViewTest : BunitContext
         IElement row = Rows(page)[listing.Entries.ToList().IndexOf(audit)];
         string? href = row.QuerySelector("a.report-name")?.GetAttribute("href");
         Assert.NotNull(href);
-        Assert.StartsWith("/audit", href, StringComparison.Ordinal);
+        Assert.StartsWith("/reports/audit?", href, StringComparison.Ordinal);
         Assert.Contains(carried, href, StringComparison.Ordinal);
 
         // Opened by name, it is not read a second time here: it links there.
         IRenderedComponent<Reports> one = At(
             ScopeLink.Reports(new Carry(second), report: audit.Name));
         string? presented = one.Find("a.report-presented").GetAttribute("href");
-        Assert.StartsWith("/audit", presented, StringComparison.Ordinal);
+        Assert.StartsWith("/reports/audit?", presented, StringComparison.Ordinal);
         Assert.Contains(carried, presented, StringComparison.Ordinal);
         Assert.Empty(one.FindAll(".report-tally"));
     }
