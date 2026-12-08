@@ -48,7 +48,7 @@
             <span class="report-choices-said">probe for</span>
             @foreach (string choice in choices.Choices)
             {
-                <a class="report-choice"
+                <a class="report-choice" title="@($"Probe for {choice}: {Entry.Covers}")"
                    href="@ScopeLink.Reports(Carried, Entry.Name, choice, Node)">@choice</a>
             }
         </nav>
