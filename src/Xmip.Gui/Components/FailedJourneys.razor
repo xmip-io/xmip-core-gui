@@ -1,0 +1,45 @@
+@using Xmip.Gui.Surface
+
+@* Messages that failed, each with why: the list a Send Port's record shows
+   in the Monitor (FailedAtPort) and the Instances view at a Work Process
+   (runtime-model.md sections 13 and 22). A Message that failed has a Journey
+   that failed, and Resume and Dismiss are the Journey's (ADR-0052,
+   amendment 2026-12-09): each is selected here for the action bar, where a
+   Dismiss, as every action, is previewed and confirmed before anything is
+   asked. *@
+<ul class="message-list">
+    @foreach (FailedMessageRecord failed in Messages)
+    {
+        <li class="message-failed" data-journey="@failed.Journey">
+            <Pick Checked="Picked.Has(failed)" Changed="on => Pick(failed, on)"
+                  Title="@($"Select the Journey {failed.Journey} for an action")" />
+            <span class="subs-act-said">the Message of the Journey @failed.Journey</span>
+            @if (failed.Reason.Length > 0)
+            {
+                <span class="subs-act-said"> — @failed.Reason</span>
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    /// <summary>The Messages that failed, in the order shown.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<FailedMessageRecord> Messages { get; set; } = [];
+
+    /// <summary>The Journeys selected for the action bar, which the view
+    /// holds.</summary>
+    [Parameter, EditorRequired]
+    public Selection Picked { get; set; } = new();
+
+    /// <summary>Raised once the Journeys selected change, for the view to
+    /// show the action bar on them.</summary>
+    [Parameter]
+    public EventCallback PickedChanged { get; set; }
+
+    private Task Pick(FailedMessageRecord failed, bool on)
+    {
+        Picked.Set(failed, on);
+        return PickedChanged.InvokeAsync();
+    }
+}

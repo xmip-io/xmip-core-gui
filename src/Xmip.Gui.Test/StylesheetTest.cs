@@ -171,6 +171,31 @@ public sealed partial class StylesheetTest
         Assert.True(Says(".topology-inspector", "overflow-y: auto"));
     }
 
+    [Fact]
+    public void EveryMonitorRowGivesItsPauseOrResumeRoom()
+    {
+        // The demo of 2026-12-09 found a node row's Pause or Resume in a grid
+        // track of no width, standing over the row's figures
+        // (MonitorScopeActTest). A row needing attention and a node's row
+        // keep one width for it.
+        string act = LastTrack(".row");
+
+        Assert.NotEqual("0", act);
+        Assert.Equal(act, LastTrack(".nodes .row"));
+    }
+
+    // The last track of the grid a rule written for exactly that selector
+    // lays out.
+    private static string LastTrack(string selector)
+    {
+        Match grid = Rules
+            .Where(rule => Selector(rule) == selector)
+            .Select(rule => GridColumns().Match(rule.Groups["body"].Value))
+            .First(found => found.Success);
+
+        return grid.Groups["tracks"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)[^1];
+    }
+
     // A rule's selector, its comments taken out.
     private static string Selector(Match rule)
     {
@@ -196,4 +221,7 @@ public sealed partial class StylesheetTest
 
     [GeneratedRegex("#[0-9a-fA-F]{3,8}\\b")]
     private static partial Regex Hex();
+
+    [GeneratedRegex(@"grid-template-columns:\s*(?<tracks>[^;]+);")]
+    private static partial Regex GridColumns();
 }

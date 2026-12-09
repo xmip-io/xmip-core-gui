@@ -2,7 +2,8 @@
    Subscriptions and the Event subscriptions. A column's head is a link that
    orders by it, and the same column again turns the order round; another
    column starts ascending. The ordering itself is the query's, the one
-   every surface uses; this row only writes the addresses that ask for it. *@
+   every surface uses; this row only writes the addresses that ask for it.
+   Its last cell selects every row shown for the action bar (ActionBar). *@
 <div class="subs-row subs-head" role="row">
     <span></span>
     @foreach ((string column, string heading) in Columns)
@@ -12,7 +13,13 @@
             @heading@Arrow(column)
         </a>
     }
-    <span role="columnheader">@(MayAct ? "act" : string.Empty)</span>
+    <span class="subs-pick" role="columnheader">
+        @if (PickAll.HasDelegate)
+        {
+            <Pick Checked="AllPicked" Changed="PickAll"
+                  Title="Select every row shown for an action; the actions are their type's" />
+        }
+    </span>
 </div>
 
 @code {
@@ -34,9 +41,14 @@
     [Parameter, EditorRequired]
     public Func<string, string?, string> Link { get; set; } = (_, _) => string.Empty;
 
-    /// <summary>Whether the rows beneath carry acts.</summary>
+    /// <summary>Whether every row shown is selected.</summary>
     [Parameter]
-    public bool MayAct { get; set; }
+    public bool AllPicked { get; set; }
+
+    /// <summary>Raised with whether every row shown is to be selected; none
+    /// where the rows beneath select nothing.</summary>
+    [Parameter]
+    public EventCallback<bool> PickAll { get; set; }
 
     private bool Sorted(string column) => string.Equals(By, column, StringComparison.Ordinal);
 

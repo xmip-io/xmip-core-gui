@@ -4,8 +4,6 @@
 @using System.Globalization
 @using Xmip.Gui.Surface
 @inherits ClusterView
-@inject RoleContext Role
-@inject ProgramAudit Audited
 @inject NavigationManager Nav
 
 <PageTitle>Xmip — Event subscriptions</PageTitle>
@@ -23,9 +21,12 @@
    and a member a node here does not hear is one read-only line;
    the action it subscribes to — with its state and what its queue has done. The drill is in the address,
    as every view's is: cluster, node, one Event subscription, the pattern and
-   the order are a link that reproduces the view. An Operator pauses, resumes
-   and removes; an Observer is shown the list and no act. Not a Subscription,
-   which picks up a published Message: that is the Subscriptions view. *@
+   the order are a link that reproduces the view. The view only finds Event
+   subscriptions: Pause, Resume and Remove are an Event subscription's, in
+   the action bar over the rows selected or the one opened (ADR-0052,
+   amendment 2026-12-09) — an Operator takes them, every role sees them,
+   greyed with why where it may not. Not a Subscription, which picks up a
+   published Message: that is the Subscriptions view. *@
 <section class="drill subscriptions event-subscriptions">
     <DrillTrail Top="event subscriptions" Location="@Asking.Location" Carried="@Carried"
                 At="@(at => Link(Asking with { Location = at, Id = null }))"
@@ -33,7 +34,7 @@
                     ? ($"event subscription {id}", Link(Asking))
                     : null)" />
 
-    <ActNotes Refusal="@Refusal" Answer="@Answer" Counted="@Counted"
+    <ActNotes Refusal="@Refusal" Counted="@Counted"
               Where="@ActSaid.Where(Surface, "the node that holds the Event subscription")" />
 
     @* Read-only: a member of the cluster a node here does not hear, so no
@@ -74,29 +75,7 @@
                     @English.Age(one.Since)
                 </dd>
             </dl>
-            @if (Role.MayOperate())
-            {
-                <div class="subs-acts">
-                    @if (one.Paused)
-                    {
-                        <button class="act"
-                                @onclick="() => Act((one, EventSubscriptionAct.Resume))">
-                            Resume
-                        </button>
-                    }
-                    else
-                    {
-                        <button class="act"
-                                @onclick="() => Act((one, EventSubscriptionAct.Pause))">
-                            Pause
-                        </button>
-                    }
-                    <button class="act"
-                            @onclick="() => Act((one, EventSubscriptionAct.Remove))">
-                        Remove
-                    </button>
-                </div>
-            }
+            <ActionBar Surface="Surface" Objects="[one]" Acted="Read" />
         </article>
     }
     else
@@ -106,8 +85,10 @@
                     At="@(node => Link(Asking with { Location = node, Id = null }))"
                     Figures="Figures" />
 
+        <ActionBar Surface="Surface" Objects="Picked.Of(Shown)" Acted="Read" />
+
         <EventSubscriptionTable Records="Shown" Query="Asking" Carried="@Carried"
-                                MayAct="Role.MayOperate()" Acted="Act" />
+                                Picked="Picked" PickedChanged="StateHasChanged" />
     }
 </section>
 
@@ -126,11 +107,12 @@
 
     private IReadOnlyList<UnheardRecord> Unheard { get; set; } = [];
 
-    // What the query was refused, read again with the view; and what the
-    // last act said, which stays while the publications tick under it.
-    private string Refusal { get; set; } = string.Empty;
+    // The Event subscriptions selected for the action bar, held across the
+    // view reading again.
+    private Selection Picked { get; } = new();
 
-    private string Answer { get; set; } = string.Empty;
+    // What the query was refused, read again with the view.
+    private string Refusal { get; set; } = string.Empty;
 
     private EventSubscriptionRecord? Detail =>
         Asking.Id is not null && Shown is [var one] ? one : null;
@@ -187,36 +169,4 @@
     private static string Figures(IEnumerable<EventSubscriptionRecord> node) =>
         $"{English.Figure((ulong)node.Sum(s => (long)s.Queued))} queued · "
         + $"{English.Figure((ulong)node.Sum(s => (long)s.Missed))} missed";
-
-    // An act, by a role that may act: taken through the surface, recorded in
-    // this host's audit with what came of it (ADR-0062) under the action
-    // observe::Noun::EventSubscription gives it — event.<act> — and said. An
-    // Observer is shown no act; the one gate refuses an act whose caller's
-    // role may not act, and takes it as the proven caller (ADR-0009,
-    // amendment 2026-10-06).
-    private void Act((EventSubscriptionRecord Subscription, EventSubscriptionAct Act) asked)
-    {
-        (EventSubscriptionRecord subscription, EventSubscriptionAct act) = asked;
-        string word = EventSubscriptionOperation.Word(act);
-        string who = Role.Who ?? string.Empty;
-
-        EventSubscriptionOperation done = new GatedOperator(Surface, Role, Audited)
-            .Act(subscription, act, who, Role.Caller);
-        Audited.Record(
-            $"event.{word}",
-            ActSaid.Recorded(done.Outcome).Phase,
-            ActSaid.Recorded(done.Outcome).Severity,
-            done.Result,
-            new Dictionary<string, string>
-            {
-                ["node"] = subscription.Node,
-                ["event_subscription"] =
-                    subscription.Id.ToString(CultureInfo.InvariantCulture),
-                ["subscriber"] = EventSubscriptionQuery.Who(subscription),
-                ["party"] = subscription.Party,
-                ["who"] = who,
-            });
-        Answer = ActSaid.Answer(done.Outcome, done.Result);
-        Read();
-    }
 }

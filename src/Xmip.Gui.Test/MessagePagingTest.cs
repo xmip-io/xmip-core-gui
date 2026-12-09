@@ -13,8 +13,9 @@ namespace Xmip.Gui.Test;
 /// next place is followed until failures or the queue's end; a change of Port
 /// starts again from the head; an answer that lists none is taken at its word
 /// whatever the evidence names, and only a surface that cannot list falls back
-/// to the evidence's Journey, and not once the evidence says none wait; and a
-/// Dismiss is taken only once the Operator has confirmed it.
+/// to the evidence's Journey, at the Port's node, and not once the evidence
+/// says none wait; and a Dismiss on the action bar is taken only once the
+/// Operator has confirmed it.
 /// </summary>
 public sealed class MessagePagingTest : BunitContext
 {
@@ -48,7 +49,7 @@ public sealed class MessagePagingTest : BunitContext
             (1_024, [], 2_048),
             (2_048, [("j-late", 2_100)], null));
 
-        IRenderedComponent<MessageActs> acts = At(Port, "failed in its queue 1");
+        IRenderedComponent<PortFailures> acts = At(Port, "failed in its queue 1");
 
         Assert.Equal(["j-late"], Listed(acts));
         Assert.Equal([0ul, 1_024ul, 2_048ul], _surface.Asked);
@@ -63,7 +64,7 @@ public sealed class MessagePagingTest : BunitContext
             (5, [], 9),
             (9, [("j-2", 12)], null));
 
-        IRenderedComponent<MessageActs> acts = At(Port, "failed in its queue 2");
+        IRenderedComponent<PortFailures> acts = At(Port, "failed in its queue 2");
         Assert.Equal(["j-1"], Listed(acts));
 
         acts.Find("button.more").Click();
@@ -81,7 +82,7 @@ public sealed class MessagePagingTest : BunitContext
     {
         _surface.Listing = Pages((0, [], null));
 
-        IRenderedComponent<MessageActs> acts =
+        IRenderedComponent<PortFailures> acts =
             At(Port, "failed in its queue 1; the Message of the Journey j-old failed: refused");
 
         Assert.Empty(acts.FindAll(".message-acts"));
@@ -107,10 +108,10 @@ public sealed class MessagePagingTest : BunitContext
     [Fact]
     public void StorageThatDoesNotAnswerIsSaidAndNothingIsOffered()
     {
-        _surface.Listing = (scope, _) => MessageOperation.Read(
+        _surface.Listing = (scope, _) => FailedMessageReader.Read(
             scope, () => throw new InvalidOperationException("Xmip Storage is not open"));
 
-        IRenderedComponent<MessageActs> acts =
+        IRenderedComponent<PortFailures> acts =
             At(Port, "failed in its queue 1; the Message of the Journey j-old failed: refused");
 
         Assert.Equal(
@@ -122,32 +123,52 @@ public sealed class MessagePagingTest : BunitContext
     }
 
     [Fact]
-    public void ADismissNamesTheMessageAndIsTakenOnlyOnceConfirmed()
+    public void TheEvidencesMessageIsTheJourneyAtThePortsNodeTheBarActsOn()
     {
-        _surface.Listing = Pages((0, [("j-1", 3)], null));
-        IRenderedComponent<MessageActs> acts = At(Port, "failed in its queue 1");
+        _surface.Listing = null;
+        IRenderedComponent<PortFailures> acts =
+            At(Port, "failed in its queue 1; the Message of the Journey j-old failed: refused");
 
-        acts.FindAll(".message-failed button")[1].Click();
-        Assert.Empty(_surface.Acts);
-        Assert.Equal(
-            MessageActs.Asked("j-1"), acts.Find(".message-confirm .subs-act-said").TextContent);
-        Assert.Contains("for good", MessageActs.Asked("j-1"), StringComparison.Ordinal);
+        acts.Find(".message-failed input.pick").Change(true);
+        acts.Find(".action-bar button[data-action=resume]").Click();
+        Assert.Contains(
+            Names.WithRole("sending"), acts.Find(".action-preview .action-node").TextContent,
+            StringComparison.Ordinal);
+        acts.Find(".action-preview .action-confirm").Click();
 
-        acts.Find("button.dismiss-keep").Click();
-        Assert.Empty(acts.FindAll(".message-confirm"));
-        Assert.Empty(_surface.Acts);
-
-        acts.FindAll(".message-failed button")[1].Click();
-        acts.Find("button.dismiss-confirm").Click();
-        Assert.Equal(["dismiss j-1"], _surface.Acts);
-
-        acts.FindAll(".message-failed button")[0].Click();
-        Assert.Equal(["dismiss j-1", "retry j-1"], _surface.Acts);
+        Assert.Equal(["resume j-old"], _surface.Acts);
     }
 
-    private IRenderedComponent<MessageActs> At(string scope, string evidence)
+    [Fact]
+    public void ADismissNamesTheJourneyAndIsTakenOnlyOnceConfirmed()
     {
-        return Render<MessageActs>(parameters => parameters
+        _surface.Listing = Pages((0, [("j-1", 3)], null));
+        IRenderedComponent<PortFailures> acts = At(Port, "failed in its queue 1");
+
+        acts.Find(".message-failed input.pick").Change(true);
+        acts.Find(".action-bar button[data-action=dismiss]").Click();
+        Assert.Empty(_surface.Acts);
+        Assert.Contains(
+            "j-1", acts.Find(".action-preview .action-objects").TextContent,
+            StringComparison.Ordinal);
+        Assert.Equal("Dismiss", acts.Find(".action-preview .action-confirm").TextContent.Trim());
+
+        acts.Find(".action-preview .action-keep").Click();
+        Assert.Empty(acts.FindAll(".action-preview"));
+        Assert.Empty(_surface.Acts);
+
+        Bar.Take(acts, "dismiss");
+        Assert.Equal(["dismiss j-1"], _surface.Acts);
+        Assert.Equal(
+            "taken", acts.Find(".action-result .action-outcome").TextContent.Trim());
+
+        Bar.Take(acts, "resume");
+        Assert.Equal(["dismiss j-1", "resume j-1"], _surface.Acts);
+    }
+
+    private IRenderedComponent<PortFailures> At(string scope, string evidence)
+    {
+        return Render<PortFailures>(parameters => parameters
             .Add(view => view.Surface, _surface)
             .Add(view => view.Record, Record(scope, evidence)));
     }
@@ -157,7 +178,7 @@ public sealed class MessagePagingTest : BunitContext
         return new HealthRecord(scope, HealthState.Fine, 0, evidence, DateTimeOffset.UnixEpoch);
     }
 
-    private static List<string> Listed(IRenderedComponent<MessageActs> acts)
+    private static List<string> Listed(IRenderedComponent<PortFailures> acts)
     {
         return
         [

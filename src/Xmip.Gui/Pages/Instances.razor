@@ -1,8 +1,6 @@
 @page "/instances"
 @using Xmip.Gui.Surface
 @inherits ClusterView
-@inject RoleContext Role
-@inject ProgramAudit Audited
 
 <PageTitle>Xmip — Instances</PageTitle>
 
@@ -25,25 +23,26 @@
    instances, sorted by id does not help"); each Work Process's count and its
    queue beneath. One opened shows its history of Messages. The drill is in
    the address: where, the Work Process, the Instance and the order are a
-   link that reproduces the view. An Operator retries or dismisses a failed
-   Message, which the node that runs the Work Process takes; an Observer is
-   shown the Instances and no act. *@
+   link that reproduces the view. A failed Message is its Journey: selected,
+   of one Work Process or several, it is shown to the one action bar
+   (ADR-0052, amendment 2026-12-09), whose Resume and Dismiss the node that
+   runs the Work Process takes; every role sees them, an Operator acts. *@
 <section class="drill subscriptions instances">
     <DrillTrail Top="instances" Location="@Asking.Location" Carried="@Carried"
                 At="@(at => Link(Asking with { Location = at, Instance = null }))"
                 Opened="@(Opened is { } one ? (one.Instance.Heading, Link(Asking)) : null)"
                 OpenedTitle="@Opened?.Instance.HeadingTitle" />
 
-    <ActNotes Refusal="@Refusal" Answer="@Answer" Counted="@Counted"
+    <ActNotes Refusal="@Refusal" Counted="@Counted"
               Where="@ActSaid.Where(Surface, "the node that runs the Work Process")" />
 
     @if (Opened is { } opened)
     {
-        <InstanceDetail Instance="opened.Instance" MayAct="Role.MayOperate()"
-                        Acted="@(asked => Act(opened.Process.Node, asked))" />
+        <InstanceDetail Instance="opened.Instance" Surface="Surface" Acted="Read" />
     }
     else
     {
+        <ActionBar Surface="Surface" Objects="Picked.Of(Failed)" Acted="Read" />
         @if (Ordered.Count > 0)
         {
             <InstanceTable Instances="Ordered" Sorted="Sorted"
@@ -61,11 +60,8 @@
                 <p class="subs-act-said">@Said(process)</p>
                 @if (process.Failed.Count > 0)
                 {
-                    <FailedActs Messages="process.Failed" MayAct="Role.MayOperate()"
-                                RetryTitle="@InstanceDetail.RetrySaid"
-                                DismissTitle="@InstanceDetail.DismissSaid"
-                                Asked="InstanceDetail.Asked"
-                                Acted="@(asked => Act(process.Node, asked))" />
+                    <FailedJourneys Messages="process.Failed" Picked="Picked"
+                                    PickedChanged="StateHasChanged" />
                 }
             </section>
         }
@@ -93,11 +89,17 @@
     // The Instance opened, with its Work Process; null where none is.
     private (WorkProcessInstances Process, WorkProcessInstanceRecord Instance)? Opened { get; set; }
 
-    // What the query was refused, read again with the view; and what the last
-    // act said, which stays while the publications tick under it.
-    private string Refusal { get; set; } = string.Empty;
+    // The failed Journeys selected for the action bar, of every Work Process
+    // shown, held across the view reading again.
+    private Selection Picked { get; } = new();
 
-    private string Answer { get; set; } = string.Empty;
+    // Every failed Journey of the Work Processes shown: what a selection is
+    // taken from.
+    private IEnumerable<FailedMessageRecord> Failed =>
+        Shown.SelectMany(process => process.Failed);
+
+    // What the query was refused, read again with the view.
+    private string Refusal { get; set; } = string.Empty;
 
     private string Counted =>
         $"{English.Figure((ulong)Shown.Sum(process => process.Instances.Count))} of "
@@ -143,13 +145,4 @@
     private static string Said(WorkProcessInstances process) =>
         $"{English.Figure((ulong)process.Instances.Count)} Instance(s) · "
         + $"{English.Figure(process.FailedCount)} failed in its queue";
-
-    // An act on a Message that failed at the Work Process the node at
-    // `node` runs, through the one gate and recorded as every act on a
-    // failed Message is (MessageActing); said, and the view read again.
-    private void Act(string node, (string Journey, MessageAct Act) asked)
-    {
-        Answer = MessageActing.Act(Surface, (Role, Audited), (node, asked.Journey), asked.Act);
-        Read();
-    }
 }

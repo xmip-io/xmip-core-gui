@@ -1,28 +1,22 @@
-@using Xmip.Abi.Operate
-@using Xmip.Operate
 @using Xmip.Gui.Surface
-@inject RoleContext Role
-@inject ProgramAudit Audited
 
-@* Every Message that failed at a Send Port, at the Port's own record, with
-   Retry and Dismiss on each (runtime-model.md section 13; ADR-0013): the
-   list the surface reads (IOperatorSurface.FailedMessages) — from Xmip
-   Storage a page at a time where the node runs in this process, the oldest
-   hundred its publication carries otherwise — each Message with its place
-   and why, and how many wait at the Port. A page the node read empty with a
-   next place is followed until it finds failed Messages or the queue's end:
-   the place, not the Messages, says whether more remain. A surface that
-   answered is taken at its word, an empty answer included; only a surface
-   that cannot list failed Messages falls back to the one Message the Port's
-   evidence names (MessageOperation.FailedIn), and not where the evidence
-   says none wait in the queue now (MessageOperation.FailingIn). A surface
+@* Every Message that failed at a Send Port, at the Port's own record
+   (runtime-model.md section 13; ADR-0013): the list the surface reads
+   (IOperatorSurface.FailedMessages) — from Xmip Storage a page at a time
+   where the node runs in this process, the oldest hundred its publication
+   carries otherwise — each Message with its place and why, and how many
+   wait at the Port. A page the node read empty with a next place is
+   followed until it finds failed Messages or the queue's end: the place,
+   not the Messages, says whether more remain. A surface that answered is
+   taken at its word, an empty answer included; only a surface that cannot
+   list failed Messages falls back to the one Message the Port's evidence
+   names (FailedMessageReader.FailedIn), and not where the evidence says
+   none wait in the queue now (FailedMessageReader.FailingIn). A surface
    that asked and was not answered — Xmip Storage did not answer — says so
-   in its words and offers nothing. An Operator
-   retries at once, and dismisses only once the view has named the Message
-   and said it leaves the queue for good; an Observer is shown the Messages
-   and no act. What the last act came to stays beside the list while the
-   publications tick under it. *@
-@if (Shown.Count > 0 || Next is not null || Answer.Length > 0 || Unanswered.Length > 0)
+   in its words and offers nothing. Each Message is its Journey, selected
+   for the action bar, which shows the Journey's actions (ADR-0052,
+   amendment 2026-12-09): every role sees them, an Operator acts. *@
+@if (Shown.Count > 0 || Next is not null || Unanswered.Length > 0)
 {
     <div class="message-acts">
         @if (Unanswered.Length > 0)
@@ -37,35 +31,23 @@
         {
             <span class="subs-act-said message-blocked">@BlockedSaid</span>
         }
-        <FailedActs Messages="Shown" MayAct="Role.MayOperate()" RetryTitle="@RetrySaid"
-                    DismissTitle="@DismissSaid" Asked="Asked" Acted="Act" />
+        <ActionBar Surface="Surface" Objects="Picked.Of(Shown)" Acted="Done" />
+        <FailedJourneys Messages="Shown" Picked="Picked" PickedChanged="StateHasChanged" />
         @if (Next is { } next)
         {
-            <button class="act more" @onclick="() => Page(next)">More</button>
-        }
-        @if (Answer.Length > 0)
-        {
-            <span class="subs-said @(Answer.StartsWith("REFUSED", StringComparison.Ordinal)
-                ? "refused" : "")">@Answer</span>
+            <button class="act more" @onclick="() => Page(next)"
+                    title="The next page of the Messages that failed at this Send Port">
+                More
+            </button>
         }
     </div>
 }
 
 @code {
-    /// <summary>What a Retry does, in the words the view says it.</summary>
-    public const string RetrySaid =
-        "Sent again, its tries begun anew, from the end of its Send Port's queue — or from its "
-        + "place, where it blocks its sequence.";
-
     /// <summary>What a blocked key is, in the words the view says it.</summary>
     public const string BlockedSaid =
-        "BLOCKED: every Message of its key waits behind the first that failed until it is "
-        + "retried or dismissed.";
-
-    /// <summary>What a Dismiss does, in the words the view says it.</summary>
-    public const string DismissSaid =
-        "Given up: written Dismissed, its history, Message and Stream kept, and taken out of "
-        + "its Send Port's queue.";
+        "BLOCKED: every Message of its key waits behind the first that failed until its "
+        + "Journey is resumed or dismissed.";
 
     /// <summary>The surface the view reads and acts through.</summary>
     [Parameter, EditorRequired]
@@ -76,17 +58,20 @@
     [Parameter, EditorRequired]
     public HealthRecord Record { get; set; } = default!;
 
-    /// <summary>Raised once an act was taken, for the view to read again.</summary>
+    /// <summary>Raised once an action was taken, for the view to read
+    /// again.</summary>
     [Parameter]
     public EventCallback Acted { get; set; }
-
-    private string Answer { get; set; } = string.Empty;
 
     // What the surface was told where it asked for the failed Messages and
     // Xmip Storage did not answer; empty otherwise.
     private string Unanswered { get; set; } = string.Empty;
 
     private IReadOnlyList<FailedMessageRecord> Shown { get; set; } = [];
+
+    // The Journeys selected for the action bar, held across the Port's
+    // record ticking under the view.
+    private Selection Picked { get; } = new();
 
     private ulong Count { get; set; }
 
@@ -100,20 +85,12 @@
     private ulong From { get; set; }
 
     // The scope the paging is of: a Port changed under the view starts again
-    // from the queue's head.
+    // from the queue's head, its selection cleared.
     private string? Paged { get; set; }
 
     private string Counted => Count == 1
         ? "1 Message failed in its Send Port's queue"
         : $"{Count} Messages failed in its Send Port's queue";
-
-    /// <summary>What the view asks before it dismisses
-    /// <paramref name="journey"/>.</summary>
-    public static string Asked(string journey)
-    {
-        return $"Dismiss the Message of the Journey {journey}? It leaves its Send Port's queue "
-            + "for good: written Dismissed, never sent again.";
-    }
 
     /// <inheritdoc />
     protected override void OnParametersSet()
@@ -122,7 +99,7 @@
         {
             Paged = Record.Scope;
             From = 0;
-            Answer = string.Empty;
+            Picked.Clear();
         }
 
         Read();
@@ -172,16 +149,26 @@
     }
 
     // A surface that cannot list failed Messages: the one the Port's evidence
-    // names as the last that failed, unless the evidence says none wait now.
+    // names as the last that failed, unless the evidence says none wait now,
+    // on the node and at the Port the scope names, which an action is asked
+    // of.
     private void Fallback()
     {
-        string? named = MessageOperation.FailedIn(Record.Evidence);
-        bool waiting = MessageOperation.FailingIn(Record.Evidence) is not 0;
+        string? named = FailedMessageReader.FailedIn(Record.Evidence);
+        bool waiting = FailedMessageReader.FailingIn(Record.Evidence) is not 0;
 
-        Shown = named is not null && waiting
-            ? [new FailedMessageRecord(string.Empty, string.Empty, named, 0, string.Empty)]
-            : [];
+        if (named is not null && waiting)
+        {
+            (string node, string port) = FailedMessageReader.PortAt(Record.Scope);
+            Shown = [new FailedMessageRecord(node, port, named, 0, string.Empty)];
+        }
+        else
+        {
+            Shown = [];
+        }
+
         Count = (ulong)Shown.Count;
+        Blocked = false;
         Next = null;
     }
 
@@ -196,13 +183,10 @@
         Read();
     }
 
-    // An act at the Port's scope, through the one gate and recorded as every
-    // act on a failed Message is (MessageActing); said. An Observer is shown
-    // no act.
-    private async Task Act((string Journey, MessageAct Act) asked)
+    // An action was taken: the page read again here, and the view told.
+    private async Task Done()
     {
-        Answer = MessageActing.Act(
-            Surface, (Role, Audited), (Record.Scope, asked.Journey), asked.Act);
+        Read();
         await Acted.InvokeAsync().ConfigureAwait(true);
     }
 }

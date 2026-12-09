@@ -147,6 +147,29 @@ public sealed class AuditViewTest : BunitContext
         Assert.Equal(["05", "04", "03", "02", "01"], Ids(page));
         Assert.Contains("5 of 5 record(s)", page.Find(".audit-count").TextContent,
             StringComparison.Ordinal);
+        // A snapshot read here: the audit shown is the cluster's machine's.
+        Assert.Empty(page.FindAll(".audit-said"));
+    }
+
+    [Fact]
+    public void AClusterOnAnotherMachineIsSaidToKeepItsAuditThere()
+    {
+        // Read from what the surface says of where its cluster runs, never
+        // from its kind (IOperatorSurface.Elsewhere; ADR-0052, amendment
+        // 2026-12-09): until then the view asked whether it was a remote one.
+        const string Elsewhere =
+            "the cluster in view is read from node.example:5443, another machine";
+        string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
+        Services.AddSingleton(_ => ClusterSurfaces.Over(
+            new AskingSnapshot(fixture) { Elsewhere = Elsewhere }));
+
+        IRenderedComponent<Audit> page = At("/reports/audit");
+
+        Assert.Equal(
+            $"REMOTE — {Elsewhere}, whose audit stays there; what is shown is the audit of "
+            + "the machine this host runs on.",
+            page.Find(".audit-said").TextContent.Trim());
+        Assert.Equal(["05", "04", "03", "02", "01"], Ids(page));
     }
 
     [Fact]

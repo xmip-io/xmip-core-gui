@@ -180,12 +180,14 @@
         }
     }
 
-    // A remote surface's cluster runs on another machine, and its audit stays
-    // there: what this view reads is this machine's, and it says so.
+    // A cluster that runs on another machine keeps its audit there: what this
+    // view reads is this machine's, and it says so — read from what the
+    // surface says of where its cluster runs, never its kind
+    // (IOperatorSurface.Elsewhere; ADR-0052, amendment 2026-12-09).
     private string Remote =>
-        Surface is RemoteOperator
-            ? "REMOTE — the cluster in view is read from another machine, whose audit stays "
-              + "there; what is shown is the audit of the machine this host runs on."
+        Surface.Elsewhere is { Length: > 0 } elsewhere
+            ? $"REMOTE — {elsewhere}, whose audit stays there; what is shown is the audit "
+              + "of the machine this host runs on."
             : string.Empty;
 
     // Each crumb, and its tooltip where it has one: the cluster's, as every
