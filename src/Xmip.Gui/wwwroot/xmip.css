@@ -695,7 +695,7 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
 .topology-canvas, .topology-inspector, .topology-empty {
     background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
 }
-.topology-canvas { min-width: 0; overflow: hidden; }
+.topology-canvas { min-width: 0; overflow: clip; }
 .topology-canvas svg { display: block; width: 100%; min-height: 34rem; }
 .topology-empty { margin: 1rem 1.5rem; padding: 2rem; }
 .topology-empty h1 { margin-top: 0; font-size: 1.15rem; }
@@ -842,10 +842,35 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
         animation: none; r: 46px; opacity: calc(0.12 + var(--activity) * 0.28);
     }
 }
+/* The legend under the canvas stays at the view's foot, just above the
+   status bar, the way the status bar stays (ADR-0052, amendment 2026-12-08;
+   the owner, 2026-12-09: *The labels for working lines, in the bottom. They
+   also have to stay, like the status bar*). In a window wide enough for the
+   canvas beside the inspector the view fills the window above the status
+   bar: the canvas takes the room left under the bar and the filter, its
+   drawing scaled to it, the legend beneath it and the inspector scrolling
+   on its own, so the page never scrolls and the legend never stands over a
+   node. Narrower, where the inspector stands above the canvas and the page
+   scrolls, the legend sticks at the foot while the canvas runs on beneath
+   it (the canvas clips rather than hides its overflow, so it can stick).
+   Each entry says on hover what its line means, in the runtime's words
+   (observe::Pattern::meaning and Relation::meaning). */
 .topology-legend {
+    position: sticky; bottom: calc(var(--status-bar) + env(safe-area-inset-bottom));
     display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem;
     padding: 0.75rem 1rem; border-top: 1px solid var(--line);
-    color: var(--muted); font-size: 0.78rem;
+    color: var(--muted); font-size: 0.78rem; background: var(--paper);
+}
+@media (min-width: 851px) {
+    .themed:has(> .topology-layout) { display: flex; flex-direction: column; height: 100dvh; }
+    .themed:has(> .topology-layout) > * { flex: none; }
+    .themed > .topology-layout {
+        flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr);
+    }
+    .topology-canvas { display: flex; flex-direction: column; min-height: 0; }
+    .topology-canvas svg { flex: 1 1 0; min-height: 0; }
+    .topology-legend { flex: none; }
+    .topology-inspector { max-height: 100%; overflow-y: auto; }
 }
 .topology-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .topology-legend i { display: inline-block; width: 1.5rem; border-top: 3px solid var(--accent); }

@@ -138,9 +138,11 @@ public sealed class InstancesViewTest : BunitContext
 
         Assert.Equal(["i-2", "i-3", "i-1"], Rows(page));
         Assert.Equal(
-            ["name", "state", "started", "duration"], Attribute(page, "th[data-column]", "data-column"));
+            ["name", "state", "started", "duration"],
+            Attribute(page, "th[data-column]", "data-column"));
         Assert.Equal(
-            ["none", "none", "descending", "none"], Attribute(page, "th[data-column]", "aria-sort"));
+            ["none", "none", "descending", "none"],
+            Attribute(page, "th[data-column]", "aria-sort"));
         Assert.All(
             Attribute(page, "th[data-column] a", "title"),
             title => Assert.Equal(InstanceTable.SortSaid, title));

@@ -541,7 +541,13 @@ sending node, its words saying the Xmip Storage it goes through, and what a
 Storage node measured riding it; no line runs into Storage but the
 primary's *copies to* and the operation lines (`observe::topology::relate`).
 The legend names the patterns and
-every relation but that traffic, and the inspector's Traffic list says each
+every relation but that traffic, each saying on hover what its line means
+(`English.Meaning`, the runtime's `observe::Pattern::meaning` and
+`Relation::meaning`), and stays at the view's foot like the status bar: a
+wide window's view fills the window, its drawing scaled to the room above
+the legend and its inspector scrolling on its own, and a narrower one's
+legend sticks above the status bar while the page scrolls (ADR-0052,
+amendment 2026-12-08). The inspector's Traffic list says each
 link's relation, what passed, its origin and its evidence. Every node of the
 cluster says on hover what it is for, each role it declares with its
 meaning, a line each (`English.Purpose`, the runtime's

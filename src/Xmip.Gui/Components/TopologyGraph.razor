@@ -157,16 +157,20 @@
     </svg>
 
     @* The patterns a line's style says, and the relations its words say —
-       each relation by the runtime's name for it. Traffic no relation
-       explains is left out: a line that names no relation is that. *@
+       each by the runtime's name for it, and on hover what its line means,
+       in the runtime's words too. Traffic no relation explains is left out:
+       a line that names no relation is that. It stays at the view's foot
+       like the status bar (xmip.css; ADR-0052, amendment 2026-12-08). *@
     <div class="topology-legend" aria-label="Communication pattern and relation legend">
         @foreach (CommunicationPattern pattern in Enum.GetValues<CommunicationPattern>())
         {
-            <span class="@English.Word(pattern)"><i></i>@English.Name(pattern)</span>
+            <span class="@English.Word(pattern)"
+                  title="@English.Meaning(pattern)"><i></i>@English.Name(pattern)</span>
         }
         @foreach (TopologyRelation relation in Relations)
         {
-            <span class="relation @English.Word(relation)"><i></i>@English.Name(relation)</span>
+            <span class="relation @English.Word(relation)"
+                  title="@English.Meaning(relation)"><i></i>@English.Name(relation)</span>
         }
     </div>
 </div>

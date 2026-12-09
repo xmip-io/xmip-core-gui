@@ -66,7 +66,7 @@ public sealed class ClusterTopologyTest : BunitContext
     [Fact]
     public void TheTopSaysNeitherWhenNorTheClustersNameAndHasNoTrail()
     {
-        // The owner, 2026-12-08: *I want '0s ago' and CRE gone from Topology.
+        // The owner, 2026-12-08: *I want '0s ago' and [the cluster's name] gone from Topology.
         // The 0s ago says nothing more than the status bar* (ADR-0052,
         // amendment 2026-12-08): the status bar says both.
         IRenderedComponent<Topology> page = Render<Topology>();
