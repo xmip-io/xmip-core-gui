@@ -38,6 +38,12 @@
     [Parameter]
     public (string Label, string Href)? Opened { get; set; }
 
+    /// <summary>The opened one's crumb's tooltip, where its view has one: an
+    /// Instance's heading says what each part is (ADR-0066, amendment
+    /// 2026-12-08).</summary>
+    [Parameter]
+    public string? OpenedTitle { get; set; }
+
     /// <summary>The cluster a link carries, as every view's links do.</summary>
     [Parameter]
     public Carry? Carried { get; set; }
@@ -48,7 +54,7 @@
     public IReadOnlyList<(string Label, string Href)> Steps { get; set; } = [];
 
     // Each crumb, and its tooltip where it has one: the cluster's, as every
-    // surface names it (ADR-0028, amendment 2026-11-28).
+    // surface names it (ADR-0028, amendment 2026-11-28), and the opened one's.
     private IEnumerable<(string Label, string Href, string? Title)> Trail
     {
         get
@@ -81,7 +87,7 @@
 
             if (Opened is { } opened)
             {
-                yield return (opened.Label, opened.Href, null);
+                yield return (opened.Label, opened.Href, OpenedTitle);
             }
         }
     }

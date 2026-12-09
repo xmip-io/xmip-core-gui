@@ -1,16 +1,30 @@
 @using System.Globalization
 @using Xmip.Gui.Surface
 
-@* One Work Process's Instances, newest written first (runtime-model.md
-   section 22; ADR-0066, amendment 2026-11-25): each by its identifier — a
-   link that opens it with its history of Messages — its state, what it waits
-   for and until when, each Correlation it holds a key in, its own values and
-   its turns. *@
+@* The Instances listed, one table across Work Processes and nodes
+   (runtime-model.md section 22; ADR-0066, amendment 2026-11-25): each by its
+   heading — its kind, its Work Process's name, then its identifier, the
+   runtime's (ADR-0066, amendment 2026-12-08), a link that opens it with its
+   history of Messages, its tooltip saying what each part is — its node, its
+   state, when it started and how long it ran, what it waits for and until
+   when, each Correlation it holds a key in, its own values and its turns.
+   Newest started first; the name, the state, when it started and how long it
+   ran each sort it by a click on its head, and again the other way, the
+   identifier breaking a tie (the owner, 2026-12-08: "The instances, sorted by
+   id does not help"). The order is the query's, the runtime's; the head only
+   writes the addresses that ask for it. *@
 <table class="subs-table instance-table">
     <thead>
         <tr>
-            <th>instance</th>
-            <th>state</th>
+            @foreach ((string column, string heading, string said) in Sortable.Take(1))
+            {
+                @Head(column, heading, said)
+            }
+            <th title="@NodeSaid">node</th>
+            @foreach ((string column, string heading, string said) in Sortable.Skip(1))
+            {
+                @Head(column, heading, said)
+            }
             <th>waits for</th>
             <th>until</th>
             <th>correlation</th>
@@ -22,8 +36,14 @@
         @foreach (WorkProcessInstanceRecord one in Instances)
         {
             <tr class="instance-row" data-instance="@one.Instance">
-                <td><a href="@Opened(one)">@one.Instance</a></td>
+                <td class="instance-heading">
+                    <a href="@Opened(one)" title="@one.HeadingTitle">@one.Heading</a>
+                </td>
+                <td class="instance-node">@ScopeTree.Node(one.Node)</td>
                 <td class="instance-state">@one.State</td>
+                <td class="instance-started"
+                    title="@(one.Started.ToString("o", CultureInfo.InvariantCulture))">@(one.Started.ToString("u", CultureInfo.InvariantCulture))</td>
+                <td class="instance-duration" title="@DurationSaid">@one.DurationSaid</td>
                 <td>@one.WaitsFor</td>
                 <td>@(one.Until?.ToString("u", CultureInfo.InvariantCulture))</td>
                 <td>@Pairs(one.Correlations)</td>
@@ -35,6 +55,33 @@
 </table>
 
 @code {
+    /// <summary>What the column of headings is, as its tooltip says.</summary>
+    public const string InstanceSaid =
+        "Each Instance by its kind, the name of the Definition it runs and its identifier; "
+        + "open one for its values and its history of Messages.";
+
+    /// <summary>What the node column is, as its tooltip says.</summary>
+    public const string NodeSaid = "The node that runs its Work Process.";
+
+    /// <summary>What a duration is, as its tooltip says.</summary>
+    public const string DurationSaid =
+        "How long it ran: from when it started to when it stopped — completed, failed or "
+        + "dismissed — or to now while it runs or waits.";
+
+    /// <summary>What a sortable head does, as the tooltip of its link
+    /// says.</summary>
+    public const string SortSaid = "Sort by this column; again, the other way.";
+
+    /// <summary>The columns that sort, each by the query's word, its heading
+    /// and what it is; the first is the headings'.</summary>
+    public static readonly (string Column, string Heading, string Said)[] Sortable =
+    [
+        ("name", "instance", InstanceSaid),
+        ("state", "state", "Running, waiting, failed, dismissed or completed."),
+        ("started", "started (UTC)", "When it started: the time of the Message that started it."),
+        ("duration", "duration", DurationSaid),
+    ];
+
     /// <summary>The Instances, in the order shown.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<WorkProcessInstanceRecord> Instances { get; set; } = [];
@@ -43,10 +90,42 @@
     [Parameter, EditorRequired]
     public Func<WorkProcessInstanceRecord, string> Opened { get; set; } = _ => string.Empty;
 
+    /// <summary>The column the Instances are ordered by, and whether greatest
+    /// first: the runtime's answer.</summary>
+    [Parameter]
+    public (string Column, bool Descending) Sorted { get; set; } = ("started", true);
+
+    /// <summary>The view's address ordering by a column, in an order or, null,
+    /// the column's own.</summary>
+    [Parameter, EditorRequired]
+    public Func<string, string?, string> Sort { get; set; } = (_, _) => string.Empty;
+
     /// <summary>Name and value pairs as one cell: <c>name value, name
     /// value</c>.</summary>
     public static string Pairs(IEnumerable<KeyValuePair<string, string>> pairs)
     {
         return string.Join(", ", pairs.Select(pair => $"{pair.Key} {pair.Value}"));
     }
+
+    private bool IsSorted(string column) =>
+        string.Equals(Sorted.Column, column, StringComparison.Ordinal);
+
+    // The column sorted already turns the other way; another starts in its
+    // own direction, the runtime's.
+    private string Link(string column) =>
+        Sort(column, IsSorted(column) ? Sorted.Descending ? "ascending" : "descending" : null);
+
+    private string AriaSort(string column) =>
+        IsSorted(column) ? Sorted.Descending ? "descending" : "ascending" : "none";
+
+    private string Arrow(string column) =>
+        IsSorted(column) ? Sorted.Descending ? " ↓" : " ↑" : string.Empty;
+
+    private RenderFragment Head(string column, string heading, string said) => __builder =>
+    {
+        <th title="@said" aria-sort="@AriaSort(column)" data-column="@column">
+            <a class="subs-sort @(IsSorted(column) ? "sorted" : "")" href="@Link(column)"
+               title="@SortSaid">@heading@Arrow(column)</a>
+        </th>
+    };
 }

@@ -15,6 +15,9 @@ public sealed partial class StylesheetTest
     private static readonly string Sheet =
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixture", "xmip.css"));
 
+    // Every rule of the sheet, each of a media query's on its own.
+    private static readonly IReadOnlyList<Match> Rules = Rule().Matches(Sheet);
+
     [Fact]
     public void EveryColorTheRuntimeNamesIsPaintedByItsOwnToken()
     {
@@ -112,11 +115,6 @@ public sealed partial class StylesheetTest
         // and where its line is a line of its own, a stage card's last and a
         // narrow screen's top line's, the line is there and one line high
         // while there is no why to show (MonitorDrillTest).
-        IEnumerable<Match> rules = Rule().Matches(Sheet);
-        bool Says(string selector, string declaration) => rules.Any(rule =>
-            Comment().Replace(rule.Groups["selector"].Value, string.Empty).Trim() == selector
-            && rule.Groups["body"].Value.Contains(declaration, StringComparison.Ordinal));
-
         Assert.True(Says(".why-line .why", "flex-wrap: nowrap"));
         Assert.True(Says(".why-line .why", "white-space: nowrap"));
         Assert.True(Says(".stage .why-line", "height: 1lh"));
@@ -133,13 +131,6 @@ public sealed partial class StylesheetTest
         // in one strip that wraps onto further rows, whole links moving
         // down, the cog and its panel outside it and never clipped
         // (TopNavTest); the status bar's one line scrolls as it did.
-        IEnumerable<Match> rules = Rule().Matches(Sheet);
-        string Selector(Match rule) =>
-            Comment().Replace(rule.Groups["selector"].Value, string.Empty).Trim();
-        bool Says(string selector, string declaration) => rules.Any(rule =>
-            Selector(rule) == selector
-            && rule.Groups["body"].Value.Contains(declaration, StringComparison.Ordinal));
-
         Assert.True(Says(".topnav-link", "white-space: nowrap"));
         Assert.True(Says(".topnav-tab", "flex: none"));
         Assert.True(Says(".topnav .logo, .settings", "flex: none"));
@@ -152,15 +143,55 @@ public sealed partial class StylesheetTest
         // Neither the bar nor its strip scrolls sideways: the strip wraps
         // instead, and a scroller round the bar would clip the panel
         // standing beneath the cog.
-        Assert.DoesNotContain(rules, rule =>
+        Assert.DoesNotContain(Rules, rule =>
             Selector(rule) is ".topnav" or ".topnav-views"
             && rule.Groups["body"].Value.Contains("overflow", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheTopologyLegendStaysAtTheViewsFootLikeTheStatusBar()
+    {
+        // The owner, 2026-12-09: *The labels for working lines, in the
+        // bottom. They also have to stay, like the status bar.* Narrow, the
+        // legend sticks just above the status bar while the page scrolls,
+        // which a canvas hiding its overflow would stop, so it clips it.
+        // Wide, the view fills the window above the bar: the drawing takes
+        // the room left above the legend, so the legend never stands over a
+        // node, and the inspector scrolls on its own.
+        const string Foot = "bottom: calc(var(--status-bar) + env(safe-area-inset-bottom))";
+        Assert.True(Says(".topology-legend", "position: sticky"));
+        Assert.True(Says(".topology-legend", Foot));
+        Assert.True(Says(".topology-legend", "background: var(--paper)"));
+        Assert.True(Says(".topology-canvas", "overflow: clip"));
+        Assert.False(Says(".topology-canvas", "overflow: hidden"));
+        Assert.True(Says(".themed:has(> .topology-layout)", "height: 100dvh"));
+        Assert.True(Says(".themed > .topology-layout", "min-height: 0"));
+        Assert.True(Says(".topology-canvas svg", "flex: 1 1 0"));
+        Assert.True(Says(".topology-legend", "flex: none"));
+        Assert.True(Says(".topology-inspector", "overflow-y: auto"));
+    }
+
+    // A rule's selector, its comments taken out.
+    private static string Selector(Match rule)
+    {
+        return Comment().Replace(rule.Groups["selector"].Value, string.Empty).Trim();
+    }
+
+    // Whether a rule written for exactly that selector says the declaration.
+    private static bool Says(string selector, string declaration)
+    {
+        return Rules.Any(rule =>
+            Selector(rule) == selector
+            && rule.Groups["body"].Value.Contains(declaration, StringComparison.Ordinal));
     }
 
     [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
     private static partial Regex Comment();
 
-    [GeneratedRegex(@"(?<selector>[^{}]+)\{(?<body>[^}]*)\}")]
+    // A rule's body holds no brace, so a media query's opening is never read
+    // as a selector with its first rule in its body: each rule inside it is
+    // read on its own.
+    [GeneratedRegex(@"(?<selector>[^{}]+)\{(?<body>[^{}]*)\}")]
     private static partial Regex Rule();
 
     [GeneratedRegex("#[0-9a-fA-F]{3,8}\\b")]

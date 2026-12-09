@@ -110,8 +110,11 @@ together; there is no switch between them. It opens on the cluster's nodes and
 the traffic between them, and the drill is in the address
 (`/topology?focus=node/RX1`): every node on the canvas is a link, open where
 something is beneath it and its configuration where nothing is, so cluster to
-node to stage to endpoint is a chain of addresses. Every line says what passes
-over it — its volume and rate, or `configured · no traffic observed` on a path
+node to stage to endpoint is a chain of addresses. Above the canvas it says
+neither how long ago it was observed nor the cluster's name, the status
+bar saying the cluster and where the records come from: at its top it draws no trail, and drilled, its trail begins at *Topology*,
+the way back to the top (ADR-0052, amendment 2026-12-08). Every line says
+what passes over it — its volume and rate, or `configured · no traffic observed` on a path
 configured and never used, drawn dashed — and the inspector lists every link
 within the open node with its origin (ADR-0052, amendment 2026-09-25). A line
 is selected by a click or from the keyboard: each is a button in the tab
@@ -313,15 +316,24 @@ itself once (`MessageActing`), for this place and the Instances view.
 **The Instances view** (`/instances`; runtime-model.md section 22; ADR-0066,
 amendment 2026-11-25) lists the Instances of each Work Process, through
 `IOperatorSurface.WorkProcessInstances`: per Work Process and the node that
-runs it, each Instance by its identifier with its state — running, waiting,
-failed, dismissed or completed — what it waits for and until when, each
-Correlation it holds a key in, its own values and its turns, newest written
-first, and the Messages that failed in the Work Process's queue; a node
+runs it, each Instance by its heading — its kind, its Work Process's name,
+then its identifier, `Work Process Order in parts · 0198…`, the runtime's
+words, its tooltip saying what each part is (ADR-0066, amendment
+2026-12-08), in the list, the one opened and its crumb alike — with its
+node, its state: running, waiting, failed, dismissed or completed; when it
+started and how long it ran, what it waits for and until when, each
+Correlation it holds a key in, its own values and its turns, in one table,
+newest started first; a click on the name, state, started or duration
+heading sorts by it, a second click turning the order, the identifier only
+breaking a tie, each heading's tooltip saying so (ADR-0066, amendment
+2026-12-08; the owner: *The instances, sorted by id does not help*).
+Beneath it, the Messages that failed in each Work Process's queue; a node
 publishes the newest twenty of each Work Process it runs. It drills cluster →
 node → one Instance, a Work Process's heading narrows to it, all
 `WorkProcessInstanceQuery`'s — the runtime's choice, which `xmip instances`
-makes too — all in the address
-(`/instances?location=xmip:///CL1/node/WP1&instance=<id>`). The one opened
+makes too — all in the address, the order too
+(`/instances?location=xmip:///CL1/node/WP1&instance=<id>`,
+`/instances?sort=duration&order=ascending`). The one opened
 shows the same and its history of Messages in the order handled,
 each with the Journey of its turn, and, where it failed, why and the Message
 whose turn failed it. An Operator is offered Retry and Dismiss on each failed
@@ -538,7 +550,13 @@ sending node, its words saying the Xmip Storage it goes through, and what a
 Storage node measured riding it; no line runs into Storage but the
 primary's *copies to* and the operation lines (`observe::topology::relate`).
 The legend names the patterns and
-every relation but that traffic, and the inspector's Traffic list says each
+every relation but that traffic, each saying on hover what its line means
+(`English.Meaning`, the runtime's `observe::Pattern::meaning` and
+`Relation::meaning`), and stays at the view's foot like the status bar: a
+wide window's view fills the window, its drawing scaled to the room above
+the legend and its inspector scrolling on its own, and a narrower one's
+legend sticks above the status bar while the page scrolls (ADR-0052,
+amendment 2026-12-08). The inspector's Traffic list says each
 link's relation, what passed, its origin and its evidence. Every node of the
 cluster says on hover what it is for, each role it declares with its
 meaning, a line each (`English.Purpose`, the runtime's

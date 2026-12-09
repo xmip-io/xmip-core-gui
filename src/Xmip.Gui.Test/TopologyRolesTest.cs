@@ -146,6 +146,17 @@ public sealed class TopologyRolesTest : BunitContext
                 .Where(relation => relation != TopologyRelation.Traffic)
                 .Select(English.Name),
             canvas.FindAll(".topology-legend span.relation").Select(span => span.TextContent));
+        // Each entry says on hover what its line means, in the runtime's
+        // words (the owner, 2026-12-09: the legend stays, like the status bar).
+        Assert.Equal(
+            Enum.GetValues<CommunicationPattern>().Select(English.Meaning).Concat(
+                Enum.GetValues<TopologyRelation>()
+                    .Where(relation => relation != TopologyRelation.Traffic)
+                    .Select(English.Meaning)),
+            canvas.FindAll(".topology-legend span").Select(span => span.GetAttribute("title")));
+        Assert.All(
+            canvas.FindAll(".topology-legend span"),
+            span => Assert.EndsWith(".", span.GetAttribute("title"), StringComparison.Ordinal));
         Assert.Contains("copies-to", Line(canvas, "copies").ClassList);
 
         IRenderedComponent<TopologyInspector> inspector = Render<TopologyInspector>(

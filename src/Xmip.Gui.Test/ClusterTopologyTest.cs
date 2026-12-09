@@ -64,6 +64,20 @@ public sealed class ClusterTopologyTest : BunitContext
     }
 
     [Fact]
+    public void TheTopSaysNeitherWhenNorTheClustersNameAndHasNoTrail()
+    {
+        // The owner, 2026-12-08: *I want '0s ago' and [the cluster's name] gone from Topology.
+        // The 0s ago says nothing more than the status bar* (ADR-0052,
+        // amendment 2026-12-08): the status bar says both.
+        IRenderedComponent<Topology> page = Render<Topology>();
+
+        Assert.Empty(page.FindAll(".topology-time"));
+        Assert.Empty(page.FindAll(".topology-trail"));
+        Assert.DoesNotContain(
+            page.FindAll("nav a"), link => link.TextContent.Trim() == Names.Name);
+    }
+
+    [Fact]
     public void EveryNodeOnTheCanvasLinksToItsDrill()
     {
         IRenderedComponent<Topology> page = Render<Topology>();
@@ -95,13 +109,18 @@ public sealed class ClusterTopologyTest : BunitContext
         IRenderedComponent<Topology> node = Render<Topology>();
         Assert.Contains("receive", Labels(node));
         Assert.DoesNotContain("process", Labels(node));
-        Assert.Equal([Names.Name, Receiver], Trail(node));
+        // Drilled, the way back up starts at the view's own name, never the
+        // cluster's (ADR-0052, amendment 2026-12-08).
+        Assert.Equal(["Topology", Receiver], Trail(node));
 
         Address(ScopeLink.TopologyAt($"node/{Receiver}/receive"));
         IRenderedComponent<Topology> stage = Render<Topology>();
         Assert.Contains("file", Labels(stage));
         Assert.Contains("tcp", Labels(stage));
-        Assert.Equal([Names.Name, Receiver, "receive"], Trail(stage));
+        Assert.Equal(["Topology", Receiver, "receive"], Trail(stage));
+        IElement top = stage.FindAll(".topology-trail a")[0];
+        Assert.Equal(ScopeLink.Topology(), top.GetAttribute("href"));
+        Assert.Equal(Topology.TopSaid, top.GetAttribute("title"));
         Assert.Equal(
             ScopeLink.TopologyAt($"node/{Receiver}"),
             stage.FindAll(".topology-trail a")[1].GetAttribute("href"));
@@ -289,7 +308,7 @@ public sealed class ClusterTopologyTest : BunitContext
         // SettingsTest), and the view has no button of its own; On where
         // nothing is handed down.
         IRenderedComponent<Topology> moving = Render<Topology>();
-        Assert.Empty(moving.FindAll(".topology-tools button"));
+        Assert.DoesNotContain(moving.FindAll("button"), Moves);
         Assert.DoesNotContain("paused", moving.Find("div.topology-canvas").ClassList);
 
         IRenderedComponent<CascadingValue<VisualizeIntegration>> paused =
@@ -298,7 +317,15 @@ public sealed class ClusterTopologyTest : BunitContext
                 .AddChildContent<Topology>());
         Assert.Contains("paused", paused.Find("div.topology-canvas").ClassList);
         Assert.Empty(paused.FindAll("animateMotion"));
-        Assert.Empty(paused.FindAll(".topology-tools button"));
+        Assert.DoesNotContain(paused.FindAll("button"), Moves);
+    }
+
+    // A button that would stop or start the movement: Settings holds that.
+    private static bool Moves(IElement button)
+    {
+        string said = $"{button.TextContent} {button.GetAttribute("aria-label")}";
+        return said.Contains("pause", StringComparison.OrdinalIgnoreCase)
+            || said.Contains("movement", StringComparison.OrdinalIgnoreCase);
     }
 
     private void Address(string uri)
