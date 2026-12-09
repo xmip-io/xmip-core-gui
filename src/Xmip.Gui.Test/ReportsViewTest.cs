@@ -88,6 +88,37 @@ public sealed partial class ReportsViewTest : BunitContext
         });
     }
 
+    // The first quick Report the runtime reads: one it opens, presented by
+    // no other view (amendment 2026-12-09).
+    private static ReportEntry Reading(ReportListing listing)
+    {
+        return listing.Entries.First(entry => entry is
+        {
+            Kind: ReportKind.ExistingData, Opens: true,
+        });
+    }
+
+    [Fact]
+    public void AQuickReportTheRuntimeReadsOpensHereAndSaysItWasRead()
+    {
+        Hosting(desktop: true, node: Configured.WithRole("storage"));
+        ReportEntry read = Reading(ReportCatalog.List(Audit));
+
+        // The list links it here, never at another view.
+        IElement listed = Rows(At("/reports")).Single(
+            row => row.QuerySelector(".report-name")!.TextContent.Trim() == read.Name);
+        Assert.Equal(
+            ScopeLink.Reports(report: read.Name),
+            listed.QuerySelector("a.report-name")!.GetAttribute("href"));
+
+        // With no parameter to choose, it is read at once, and says so.
+        IRenderedComponent<Reports> page = At(ScopeLink.Reports(report: read.Name));
+        Assert.NotNull(page.Find(".report-tally"));
+        Assert.StartsWith(
+            "read in ", page.Find(".report-probed h2 small").TextContent.Trim(),
+            StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheLegendShowsBothKindsWithTheirIconsInTheRuntimesWords()
     {
