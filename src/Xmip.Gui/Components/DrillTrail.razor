@@ -4,9 +4,10 @@
 @* Where a drill view's drill stands, written once for every view that
    drills: the view's top, then the steps that are no scope — the Reports
    view's Report, its probe and one row (ADR-0072, amendment 2026-11-10) —
-   then the cluster and the node the address stands at, then the one opened —
-   each a link that reproduces the view there — and the Monitor at the same
-   scope. *@
+   then the cluster and the node the address stands at — or, where the view
+   gives them, the steps of an Xmip URI beneath the cluster, each with its
+   tooltip (ADR-0066, amendment 2026-12-09) — then the one opened — each a
+   link that reproduces the view there — and the Monitor at the same scope. *@
 <nav class="crumbs" aria-label="@($"{Top} drill-down")">
     @foreach ((string label, string href, string? title) in Trail)
     {
@@ -39,8 +40,8 @@
     public (string Label, string Href)? Opened { get; set; }
 
     /// <summary>The opened one's crumb's tooltip, where its view has one: an
-    /// Instance's heading says what each part is (ADR-0066, amendment
-    /// 2026-12-08).</summary>
+    /// Instance's identifier says what identifies it (ADR-0066, amendment
+    /// 2026-12-09).</summary>
     [Parameter]
     public string? OpenedTitle { get; set; }
 
@@ -52,6 +53,14 @@
     /// says it and links to it.</summary>
     [Parameter]
     public IReadOnlyList<(string Label, string Href)> Steps { get; set; } = [];
+
+    /// <summary>The steps of an Xmip URI beneath its cluster down to where the
+    /// drill stands — the node, a Port, a Definition — each as its crumb says
+    /// it, links to it and its tooltip says what it is; where given, they
+    /// stand in place of the location's node (ADR-0066, amendment
+    /// 2026-12-09).</summary>
+    [Parameter]
+    public IReadOnlyList<(string Label, string Href, string Title)>? Beneath { get; set; }
 
     // Each crumb, and its tooltip where it has one: the cluster's, as every
     // surface names it (ADR-0028, amendment 2026-11-28), and the opened one's.
@@ -79,8 +88,14 @@
                 yield return ($"cluster {named.Shown}", At(cluster), named.Title);
             }
 
-            string node = ScopeTree.Node(location);
-            if (node.Length > 0)
+            if (Beneath is { } beneath)
+            {
+                foreach ((string Label, string Href, string? Title) step in beneath)
+                {
+                    yield return step;
+                }
+            }
+            else if (ScopeTree.Node(location) is { Length: > 0 } node)
             {
                 yield return ($"node {node}", At(location), null);
             }

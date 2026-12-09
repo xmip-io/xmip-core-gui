@@ -17,7 +17,10 @@ namespace Xmip.Gui.Test;
 /// promoted properties and declines in the order written, Replay for an
 /// Operator, declined by the snapshot, which is never acted on (ADR-0014,
 /// amendment 2026-11-13), the list an Observer is shown without it, and
-/// every Replay in the host's audit as <c>dead-message.replay</c>.
+/// every Replay in the host's audit as <c>dead-message.replay</c>. The
+/// receiving node's Location sits beneath a Receive Port, as configured
+/// (ADR-0027, amendment 2026-12-09): an entry says from where it came,
+/// found by its node and its Location's name.
 /// </summary>
 public sealed class DeadMessagesViewTest : BunitContext
 {
@@ -25,15 +28,24 @@ public sealed class DeadMessagesViewTest : BunitContext
     private static readonly string Receiver = Names.WithRole("receiving");
     private static readonly string Processor = Names.WithRole("work-processing");
 
+    /// <summary>The Receive Location the receiving node's entries arrived
+    /// at, beneath its Receive Port.</summary>
+    private static readonly string Location =
+        $"{Names.Scope}/node/{Receiver}/ReceivePort/Orders/ReceiveLocation/orders";
+
     /// <summary>The receiving node's address, escaped for a query.</summary>
     private static readonly string AtReceiver =
         Uri.EscapeDataString($"{Names.Scope}/node/{Receiver}");
 
     private readonly TestFolder _place = new("gui-dead-messages");
 
+    // The publication read, written before the first view asks it.
+    private readonly string _snapshot;
+
     public DeadMessagesViewTest()
     {
         string snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
+        _snapshot = snapshot;
         File.WriteAllText(
             snapshot,
             $"node = \"{Names.Scope}\"\n"
@@ -101,6 +113,27 @@ public sealed class DeadMessagesViewTest : BunitContext
             page.FindAll("a.subs-group"), group => Assert.Contains("none", group.ClassList));
         Assert.Contains(
             "3 of 3 Message(s)", page.Find(".subs-count").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnEntrySaysFromWhereItsLocationTookItAndThatNoSubscriptionDid()
+    {
+        // The receiving node publishes its Location and draws it; the work
+        // processing node publishes none, so its entry says nothing of one.
+        File.AppendAllText(
+            _snapshot,
+            $"[[records]]\nscope = \"{Location}\"\nstate = \"fine\"\n"
+            + "[topology]\nobserved_unix_nanos = 5\n"
+            + $"[[topology.nodes]]\nid = \"node/{Receiver}/receive/orders\"\n"
+            + $"kind = \"endpoint\"\nscope = \"{Location}\"\n");
+        IRenderedComponent<DeadMessages> page = At("/dead-messages", Role.Observer);
+
+        Assert.Equal(
+            [
+                $"from orders [{Receiver}] → to no Subscription",
+                $"from orders [{Receiver}] → to no Subscription",
+            ],
+            page.FindAll(".dead-location .from-to").Select(said => said.TextContent.Trim()));
     }
 
     [Fact]

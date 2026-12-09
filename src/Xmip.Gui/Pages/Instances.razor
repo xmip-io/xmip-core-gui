@@ -21,25 +21,29 @@
    Message it received, a Send Location's a Journey it sent one on, the
    Location its Send Port's failover took (ADR-0066,
    amendment 2026-12-09; the owner, 2026-12-08: "jumps between processes or
-   nodes is instructive"). Each is headed by its kind, its Definition's
-   name, then its identifier, in the list, the opened one and its
-   crumb alike, the tooltip saying each part (ADR-0066, amendment 2026-12-08;
-   the owner, the same day: "They have to have more than a guid as header").
+   nodes is instructive"). Each is named by its complete Xmip URI — the
+   cluster, the node that runs its Definition, a Location's Port, the
+   Definition by its kind and name, then its identifier — in the list, the
+   opened one and its crumbs alike, each step a link to every Instance at or
+   beneath it, its tooltip saying what the step is; each section is named by
+   its Definition's URI, and each hop of a path links to the Definition that
+   took it (ADR-0066, amendment 2026-12-09; the owner, the same day: "A guid
+   does not tell a person what it is. A complete Xmip Uri does, drillable").
    Every Instance chosen is one table across Work Processes and nodes, newest
    started first, each column of it sorting by a click, the identifier
    breaking a tie (ADR-0066, amendment 2026-12-08; the owner: "The
    instances, sorted by id does not help"); each Work Process's count and its
    queue beneath. One opened shows its history of Messages. The drill is in
-   the address: where, the kind, the Definition — each section's kind and
-   name a link to it — the Instance and the order are a
+   the address: where — any step of a URI — the kind, the Definition — each
+   section's kind a link to it — the Instance and the order are a
    link that reproduces the view. An Operator retries or dismisses a failed
    Message, which the node that runs the Work Process takes; an Observer is
    shown the Instances and no act. *@
 <section class="drill subscriptions instances">
     <DrillTrail Top="instances" Location="@Asking.Location" Carried="@Carried"
-                At="@(at => Link(Asking with { Location = at, Instance = null }))"
-                Opened="@(Opened is { } one ? (one.Instance.Heading, Link(Asking)) : null)"
-                OpenedTitle="@Opened?.Instance.HeadingTitle" />
+                At="@At" Beneath="@Beneath()"
+                Opened="@(OpenedStep is { } step ? (step.Shown, Link(Asking)) : null)"
+                OpenedTitle="@OpenedStep?.Title" />
 
     <ActNotes Refusal="@Refusal" Answer="@Answer" Counted="@Counted"
               Where="@ActSaid.Where(Surface, "the node that runs the Work Process")" />
@@ -47,6 +51,7 @@
     @if (Opened is { } opened)
     {
         <InstanceDetail Instance="opened.Instance" MayAct="Role.MayOperate()"
+                        Drilled="@(step => Drilled(opened.Instance, step))" At="@At"
                         Acted="@(asked => Act(opened.Process.Node, asked))" />
     }
     else
@@ -55,7 +60,7 @@
         {
             <InstanceTable Instances="Ordered" Sorted="Sorted"
                            Sort="@((column, order) => Link(Asking with { Sort = column, Order = order }))"
-                           Opened="@(one => Link(Asking with { Instance = one.Instance }))" />
+                           Drilled="Drilled" />
         }
         @foreach (WorkProcessInstances process in Shown)
         {
@@ -64,9 +69,7 @@
                 <h2>
                     <a class="instance-kind" href="@Link(Asking with { Kind = process.Kind })"
                        title="@KindSaid">@process.KindName</a>
-                    <a href="@Link(Asking with { WorkProcess = process.WorkProcess })">
-                        @process.WorkProcess</a>
-                    on @ScopeTree.Node(process.Node)
+                    <XmipUri Steps="process.UriSteps" At="@(step => At(step.Uri))" />
                 </h2>
                 <p class="subs-act-said">@Said(process)</p>
                 @if (process.Failed.Count > 0)
@@ -154,6 +157,48 @@
     }
 
     private string Link(WorkProcessInstanceQuery query) => ScopeLink.Instances(query, Carried);
+
+    // The view standing at a location — a cluster, a node, any step of a URI
+    // — with no Instance opened: every Instance at or beneath it.
+    private string At(string? location) => Link(Asking with { Location = location, Instance = null });
+
+    // A step of `one`'s URI: its last opens the Instance, any other stands the
+    // view there.
+    private string Drilled(WorkProcessInstanceRecord one, UriStepRecord step) =>
+        string.Equals(step.Uri, one.Uri, StringComparison.Ordinal)
+            ? Link(Asking with { Instance = one.Instance })
+            : At(step.Uri);
+
+    // The opened Instance's last step, its crumb; null where none is opened.
+    private UriStepRecord? OpenedStep => Opened?.Instance.UriSteps.LastOrDefault();
+
+    // The steps beneath the cluster of the URI the drill stands in, each a
+    // crumb with its tooltip: the opened Instance's above it, or a list's down
+    // to the location where the location is a step of one; null where it is
+    // none, and the trail names the location's node.
+    private IReadOnlyList<(string Label, string Href, string Title)>? Beneath()
+    {
+        if (Opened is { } opened)
+        {
+            return Crumbs(opened.Instance.UriSteps.SkipLast(1));
+        }
+
+        foreach (WorkProcessInstances list in Listed.WorkProcesses)
+        {
+            int at = list.UriSteps.ToList().FindIndex(step =>
+                string.Equals(step.Uri, Asking.Location, StringComparison.Ordinal));
+            if (at >= 0)
+            {
+                return Crumbs(list.UriSteps.Take(at + 1));
+            }
+        }
+
+        return null;
+    }
+
+    private List<(string Label, string Href, string Title)> Crumbs(
+        IEnumerable<UriStepRecord> steps) =>
+        [.. steps.Skip(1).Select(step => (step.Shown, At(step.Uri), step.Title))];
 
     private static string Said(WorkProcessInstances process) =>
         $"{English.Figure((ulong)process.Instances.Count)} Instance(s) · "

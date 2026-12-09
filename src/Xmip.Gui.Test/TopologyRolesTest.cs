@@ -57,7 +57,8 @@ public sealed class TopologyRolesTest : BunitContext
         string staging = $"node/{Names.Nodes[0]}/receive";
         TopologyNode stage = new(
             staging, null, "receive", TopologyNodeKind.Stage,
-            $"{Names.Scope}/{staging}", HealthState.Fine, TopologyOrigin.Both, 0D, 0D,
+            $"{Names.Scope}/node/{Names.Nodes[0]}/ReceivePort", HealthState.Fine,
+            TopologyOrigin.Both, 0D, 0D,
             "said");
         string staged = Node(Drawn(new TopologySnapshot(
             [stage], [], DateTimeOffset.UnixEpoch, "drawn for the test")), "receive")

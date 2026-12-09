@@ -20,8 +20,8 @@ public sealed class MessagePagingTest : BunitContext
 {
     private static readonly TestCluster Names = TestCluster.Read();
     private static readonly string Node = $"{Names.Scope}/node/{Names.WithRole("sending")}";
-    private static readonly string Port = Node + "/send/invoices";
-    private static readonly string Other = Node + "/send/orders";
+    private static readonly string Port = Node + "/SendPort/invoices";
+    private static readonly string Other = Node + "/SendPort/orders";
 
     private readonly TestFolder _place = new("gui-paging");
 

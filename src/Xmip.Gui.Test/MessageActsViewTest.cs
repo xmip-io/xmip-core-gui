@@ -38,9 +38,9 @@ public sealed partial class MessageActsViewTest : BunitContext
     private static readonly TestCluster Names = TestCluster.Read();
     private static readonly string Sender = Names.WithRole("sending");
     private static readonly string Sending = $"{Names.Scope}/node/{Sender}";
-    private static readonly string Failing = $"{Sending}/send/invoices";
-    private static readonly string Evidenced = $"{Sending}/send/audit";
-    private static readonly string Fine = $"{Sending}/send/orders";
+    private static readonly string Failing = $"{Sending}/SendPort/invoices";
+    private static readonly string Evidenced = $"{Sending}/SendPort/audit";
+    private static readonly string Fine = $"{Sending}/SendPort/orders";
 
     private readonly TestFolder _place = new("gui-journey");
 

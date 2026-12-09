@@ -3,9 +3,11 @@
 
 @* The Instances listed, one table across Work Processes and nodes
    (runtime-model.md section 22; ADR-0066, amendment 2026-11-25): each by its
-   heading — its kind, its Work Process's name, then its identifier, the
-   runtime's (ADR-0066, amendment 2026-12-08), a link that opens it with its
-   history of Messages, its tooltip saying what each part is — its node, its
+   complete Xmip URI, the runtime's — the cluster, the node that runs its
+   Definition, a Location's Port, the Definition by its kind and name, then
+   its identifier (ADR-0066, amendment 2026-12-09) — each step a link to what
+   lies at and beneath it, its tooltip saying what the step is, the identifier
+   a link that opens it with its history of Messages — its
    state, when it started and how long it ran, what it waits for and until
    when, each Correlation it holds a key in, its own values and its path —
    each node a Message of it took a step on, its tooltip each step in words,
@@ -18,12 +20,7 @@
 <table class="subs-table instance-table">
     <thead>
         <tr>
-            @foreach ((string column, string heading, string said) in Sortable.Take(1))
-            {
-                @Head(column, heading, said)
-            }
-            <th title="@NodeSaid">node</th>
-            @foreach ((string column, string heading, string said) in Sortable.Skip(1))
+            @foreach ((string column, string heading, string said) in Sortable)
             {
                 @Head(column, heading, said)
             }
@@ -38,10 +35,9 @@
         @foreach (WorkProcessInstanceRecord one in Instances)
         {
             <tr class="instance-row" data-instance="@one.Instance">
-                <td class="instance-heading">
-                    <a href="@Opened(one)" title="@one.HeadingTitle">@one.Heading</a>
+                <td class="instance-uri">
+                    <XmipUri Steps="one.UriSteps" At="@(step => Drilled(one, step))" />
                 </td>
-                <td class="instance-node">@ScopeTree.Node(one.Node)</td>
                 <td class="instance-state">@one.State</td>
                 <td class="instance-started"
                     title="@(one.Started.ToString("o", CultureInfo.InvariantCulture))">@(one.Started.ToString("u", CultureInfo.InvariantCulture))</td>
@@ -59,13 +55,10 @@
 @code {
     /// <summary>What the column of headings is, as its tooltip says.</summary>
     public const string InstanceSaid =
-        "Each Instance by its kind, the name of the Definition it runs and its identifier; "
-        + "open one for its values and its history of Messages.";
-
-    /// <summary>What the node column is, as its tooltip says.</summary>
-    public const string NodeSaid =
-        "The node that runs its Definition: the Work Process, the Receive Location or the "
-        + "Send Location.";
+        "Each Instance by its complete Xmip URI: the cluster, the node that runs its "
+        + "Definition, a Location's Port, the Definition by its kind and name, then its "
+        + "identifier. Each step is a link to what lies at and beneath it; the identifier "
+        + "opens the Instance with its values and its history of Messages.";
 
     /// <summary>What the path column is, as its tooltip says.</summary>
     public const string PathSaid =
@@ -97,9 +90,11 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<WorkProcessInstanceRecord> Instances { get; set; } = [];
 
-    /// <summary>Where an Instance opens: the view's link to it.</summary>
+    /// <summary>Where a step of an Instance's URI goes: the view's link to
+    /// the Instance for its last step, the view standing at any other.</summary>
     [Parameter, EditorRequired]
-    public Func<WorkProcessInstanceRecord, string> Opened { get; set; } = _ => string.Empty;
+    public Func<WorkProcessInstanceRecord, UriStepRecord, string> Drilled { get; set; } =
+        (_, _) => string.Empty;
 
     /// <summary>The column the Instances are ordered by, and whether greatest
     /// first: the runtime's answer.</summary>
@@ -117,6 +112,7 @@
     {
         return string.Join(", ", pairs.Select(pair => $"{pair.Key} {pair.Value}"));
     }
+
 
     private bool IsSorted(string column) =>
         string.Equals(Sorted.Column, column, StringComparison.Ordinal);

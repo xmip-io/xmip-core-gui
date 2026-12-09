@@ -1,0 +1,33 @@
+@* An Xmip URI, complete, every step of it a link (runtime-model.md section
+   22; ADR-0066, amendment 2026-12-09; the owner, 2026-12-09: "A guid does
+   not tell a person what it is. A complete Xmip Uri does, drillable"): the
+   scheme, then each step — the cluster, the node, a Port, the Definition,
+   the Instance — as a person reads it, its name as configured, its tooltip
+   saying what it is and what lies beneath it, its link where a drill on it
+   stands. The steps are the runtime's (operate::surface::instance_uri),
+   shown here once for a list, a row and the Instance opened. *@
+<span class="xmip-uri">
+    <span class="uri-scheme" title="@SchemeSaid">xmip:///</span>
+    @foreach ((UriStepRecord step, int place) in Steps.Select((step, place) => (step, place)))
+    {
+        @if (place > 0)
+        {
+            <span class="uri-sep">/</span>
+        }
+        <a class="uri-step" data-kind="@step.Kind" href="@At(step)" title="@step.Title">@step.Shown</a>
+    }
+</span>
+
+@code {
+    /// <summary>What the scheme is, as its tooltip says.</summary>
+    public const string SchemeSaid =
+        "An Xmip URI: each step after it a link to what lies at and beneath that step.";
+
+    /// <summary>The URI's steps, top first: the runtime's.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<UriStepRecord> Steps { get; set; } = [];
+
+    /// <summary>Where a step's link goes: the view standing at it.</summary>
+    [Parameter, EditorRequired]
+    public Func<UriStepRecord, string> At { get; set; } = _ => string.Empty;
+}

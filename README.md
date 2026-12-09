@@ -103,7 +103,15 @@ same thing on the Topology, the Monitor's drill to the Configuration row, a
 node on the Topology to its drill and, beside the canvas, to both. The tree's
 first row is the cluster and nothing heads it twice; a row's kind is what the
 publisher's topology says the thing is — cluster, node, stage, endpoint —
-where one is published. In the tree a branch that is not fine names the leaf
+where one is published, and otherwise what the scope ends at: a kind beneath
+a node begins a stage, and a name of the kind the stage configures is that
+kind — a Receive Location, a Subscription, a Send Port. A scope names each
+thing by kind and name, `<node>/ReceivePort/Orders/ReceiveLocation/In`, a
+name encoded as the scope needs; a row and a crumb read a kind by its title,
+*Receive Port*, and a name as configured (`ScopeIndex.Label`; ADR-0027,
+amendment 2026-12-09). The tree puts each kind beneath a node in the order
+the message path runs its stage — receive, process, send — and by name
+within one. In the tree a branch that is not fine names the leaf
 that explains it and links to that leaf's row, with the way to it standing
 open. The Topology is always what is configured and what is observed,
 together; there is no switch between them. It opens on the cluster's nodes and
@@ -167,8 +175,10 @@ banner and in the Topology's inspector (its open node's *Problem* and each
 thing beneath it), so the cause is one click from wherever it is named; the
 Configuration tree's *problem* link opens the tree down to the same leaf. A
 stage card counts what was taken on its own stage (`IOperatorSurface.Stage`)
-and names the Locations configured there (`Locations`), never the cluster's
-sum or the leaves beneath it. What a card says a stage is moving is the rate
+and names each thing of the kind configured there — every Receive Location,
+Subscription or Send Port, on every node (`Locations`, from
+`ScopeIndex.Configured`) — never the cluster's sum or the leaves beneath it.
+What a card says a stage is moving is the rate
 per second the one `FigureWatch` in `Xmip.Surface` gives between two
 publications, the prompt's own, and written by `English.Flow`. Above a view's data
 stand only what the operator acts on: the cluster chooser, where the host
@@ -268,7 +278,11 @@ shown the list and no act (ADR-0013, amendment 2026-09-30).
 matched, kept in the Ledger with its receive context — when it was received,
 its identifier, the cluster and the node whose queue keeps it, the Receive
 Location it arrived at and how many Subscriptions declined it, the oldest
-first; a node publishes its oldest hundred. It is not a dead letter queue: a
+first; a node publishes its oldest hundred. Where the node publishes that
+Location — found by its node and its name among the Receive Locations the
+index lists, beneath a Receive Port or not — the entry says from where the
+Location took it and that no Subscription did, in the runtime's words. It is
+not a dead letter queue: a
 failed Message never goes there, so an entry is no mood and its row is not
 painted. It drills cluster → node → one Message, a column's head orders by
 it and again the other way, and the pattern box narrows over each one's node
@@ -286,7 +300,7 @@ recorded in the host's audit as `dead-message.replay`. An Observer is shown the 
 
 **The Messages that failed** (runtime-model.md section 13; ADR-0013) are
 listed and acted on where the Monitor shows them: a Send Port's own record,
-at `<node>/send/<Port>`, says in its evidence what the Port sent, what
+at `<node>/SendPort/<Port>`, says in its evidence what the Port sent, what
 failed, how many failed wait in its queue and the last that failed and why.
 Drilled to that scope, every Message that failed there is listed with its
 identifier and why — read through `IOperatorSurface.FailedMessages`, a page
@@ -317,13 +331,17 @@ itself once (`MessageActing`), for this place and the Instances view.
 amendments 2026-11-25 and 2026-12-09) lists the Instances of each Work
 Process, Receive Location and Send Location, through
 `IOperatorSurface.WorkProcessInstances`: per Definition and the node that
-runs it, its kind a link that chooses that kind, each Instance by its
-heading — its kind, its Definition's name, then its identifier,
-`Work Process Order in parts · 0198…`, `Send Location BillingHttps · 0198…`,
-the runtime's
-words, its tooltip saying what each part is (ADR-0066, amendment
-2026-12-08), in the list, the one opened and its crumb alike — with its
-node, its state: running, waiting, failed, dismissed or completed; when it
+runs it, named by that Definition's Xmip URI, its kind a link that chooses
+that kind, each Instance by its complete Xmip URI — the cluster, the node
+that runs its Definition, a Location's Port, the Definition by its kind and
+name, then its identifier,
+`xmip:///<cluster>/node/<node>/WorkProcess/Order in parts/Instance/0198…`,
+the runtime's steps (`XmipUri`), each step a link to every Instance at or
+beneath it, its tooltip saying what the step is, the identifier opening the
+Instance (ADR-0066, amendment 2026-12-09; the owner: *A guid does not tell a
+person what it is. A complete Xmip Uri does, drillable*), in the list, the
+one opened and its crumbs alike — with its state: running, waiting, failed,
+dismissed or completed; when it
 started and how long it ran, what it waits for and until when, each
 Correlation it holds a key in, its own values and its path, each node a
 Message of it took a step on, `RX1 › WP1 › TX3`, its tooltip each step in
@@ -336,12 +354,13 @@ breaking a tie, each heading's tooltip saying so (ADR-0066, amendment
 2026-12-08; the owner: *The instances, sorted by id does not help*).
 Beneath it, the Messages that failed in each Work Process's queue; a node
 publishes the newest twenty of each Work Process it runs. It drills cluster →
-node → one Instance, a Work Process's heading narrows to it, all
+node → Port → Definition → one Instance, by any step of a URI, all
 `WorkProcessInstanceQuery`'s — the runtime's choice, which `xmip instances`
 makes too — all in the address, the order too
-(`/instances?location=xmip:///CL1/node/WP1&instance=<id>`,
+(`/instances?location=<a step's URI>&instance=<id>`,
 `/instances?sort=duration&order=ascending`). The one opened
-shows the same, each step of its path, and its history of Messages in the
+shows the same, each step of its path a link to the Definition that took it
+on its node, and its history of Messages in the
 order handled,
 each with the Journey of its turn, and, where it failed, why and the Message
 whose turn failed it. An Operator is offered Retry and Dismiss on each failed
@@ -564,7 +583,9 @@ node rows, Web and Desktop alike (*There has to be a tooltip, regardless of
 Web or MAUI. what are nodes purpose*).
 The snapshot surface reads this model, and a System Tests roll publishes it: the cluster, its nodes, the
 stages of the message path each node runs — receive, process, send — one
-endpoint per transport beneath a receive or a send stage, and the handoffs
+endpoint per transport beneath a receive or a send stage, each drawn thing's
+id in the stage's words and its scope the kind's (a stage's that of its first
+kind, `<node>/ReceivePort`; an endpoint's its own), and the handoffs
 between the nodes, receive to process to send — every pair the roster
 configures, and every pair a handoff was delivered over, each link's volume
 its hops and its rate their rise per second over the roll's window of the

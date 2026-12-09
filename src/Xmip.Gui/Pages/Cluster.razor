@@ -37,10 +37,10 @@
     @foreach (Stage stage in Stages)
     {
         IReadOnlyList<HealthRecord> inStage = InStage(stage);
-        Figures counted = Surface.Stage(stage.Segment);
+        Figures counted = Surface.Stage(stage.Word);
         FigureFlow moving = Watch(stage).Flow;
-        int locations = Surface.Locations(stage.Segment).Count;
-        string unplaced = Surface.NoWorkProcessPlaced(stage.Segment)
+        int locations = Surface.Locations(stage.Word).Count;
+        string unplaced = Surface.NoWorkProcessPlaced(stage.Word)
             ? $" · {English.NoWorkProcess}"
             : string.Empty;
         string items = locations == 0
@@ -53,7 +53,8 @@
             <span class="kind">
                 @English.Kind(stage.Counted) · @English.Flow(moving.Of(stage.Counted))
             </span>
-            <span class="items" title="@items">@items</span>
+            @* What the count counts, said on the tooltip. *@
+            <span class="items" title="@ItemsSaid(stage, items)">@items</span>
             <span class="why-line"><Why Leaf="ScopeTree.Worst(inStage)" /></span>
         </button>
     }
@@ -126,9 +127,11 @@
                 <a class="branch @MoodClass.Of(branch.State)"
                    href="@ScopeLink.Monitor(branch.Scope, Carried)">
                     <span class="dot" title="severity @branch.Worst.Severity"></span>
-                    @* A stage reads by its title: Work Process, never a bare
-                       process (ScopeIndex.Label; ADR-0052, amendment 2026-11-11). *@
-                    <span class="label">@Index.Label(branch.Scope)</span>
+                    @* A kind reads by its title, Work Process, never a bare
+                       WorkProcess, and a name as configured (ScopeIndex.Label;
+                       ADR-0027, amendment 2026-12-09); the whole scope is
+                       beneath it. *@
+                    <span class="label" title="@branch.Scope">@Index.Label(branch.Scope)</span>
                     <span class="worst" title="@English.MoodTooltip(branch.State, branch.Worst.Evidence)">@worst</span>
                     <FromToLine Said="Surface.FromTo(branch.Scope)" />
                     @if (branch.IsLeaf)
@@ -255,15 +258,20 @@
     /// (ADR-0027 clause 5), read from ScopeTree, so the card and the figures
     /// cannot name different things — and what a thing configured at it is
     /// called.</summary>
-    private sealed record Stage(string Name, string Segment, Counted Counted, string Location);
+    private sealed record Stage(string Name, string Word, Counted Counted, string Location);
+
+    // A stage card's items, and what they count: each thing of the kind the
+    // stage configures, on every node (ADR-0027, amendment 2026-12-09).
+    private static string ItemsSaid(Stage stage, string items) =>
+        $"{items} — each {stage.Location} configured on every node";
 
     private static readonly Stage[] Stages =
     [
-        .. ScopeTree.Stages.Select(segment => new Stage(
-            English.Stage(segment),
-            segment,
-            ScopeTree.CountedAt(segment),
-            ScopeTree.Location(segment) ?? segment)),
+        .. ScopeTree.Stages.Select(word => new Stage(
+            English.Stage(word),
+            word,
+            ScopeTree.CountedAt(word),
+            ScopeTree.Location(word) ?? word)),
     ];
 
     // The role decides whether actions are even offered (ADR-0009): an Observer
@@ -360,10 +368,10 @@
 
     private FigureWatch Watch(Stage stage)
     {
-        if (!_watches.TryGetValue(stage.Segment, out FigureWatch? watch))
+        if (!_watches.TryGetValue(stage.Word, out FigureWatch? watch))
         {
             watch = new FigureWatch();
-            _watches[stage.Segment] = watch;
+            _watches[stage.Word] = watch;
         }
 
         return watch;
@@ -381,7 +389,7 @@
 
         foreach (Stage stage in Stages)
         {
-            Watch(stage).See(Surface.Stage(stage.Segment), now, Index.Revision);
+            Watch(stage).See(Surface.Stage(stage.Word), now, Index.Revision);
         }
     }
 
@@ -405,7 +413,7 @@
     }
 
     private IReadOnlyList<HealthRecord> InStage(Stage stage) =>
-        ByStage.TryGetValue(stage.Segment, out IReadOnlyList<HealthRecord>? records)
+        ByStage.TryGetValue(stage.Word, out IReadOnlyList<HealthRecord>? records)
             ? records
             : [];
 
