@@ -84,6 +84,20 @@
         {
             @Across(FocusNode.Scope)
         }
+        @* A Send Port or a Receive Location opened is an object the action
+           bar takes, its type's actions shown on it (ADR-0052, amendment
+           2026-12-09). *@
+        @if (Actionable(FocusNode) is { } opened)
+        {
+            <ActionBar Surface="Surface" Objects="[opened]" />
+        }
+    }
+
+    @* The Send Ports and Receive Locations selected below, each an object of
+       its type, the action bar shows every action of. *@
+    @if (Picked.Count > 0)
+    {
+        <ActionBar Surface="Surface" Objects="Picked.Of(Listed)" />
     }
     else
     {
@@ -110,6 +124,7 @@
                 @foreach (TopologyNode endpoint in endpoints)
                 {
                     <li class="@MoodClass.Of(endpoint.State)" title="@endpoint.Evidence">
+                        @PickOf(endpoint)
                         <span class="beneath-open">@endpoint.Label</span>
                         <span class="kind" title="@English.MoodTooltip(endpoint.State, endpoint.Evidence)">@English.Mood(endpoint.State)</span>
                         <a href="@ScopeLink.Monitor(endpoint.Scope, Cluster)">monitor</a>
@@ -127,6 +142,7 @@
             @foreach (TopologyNode child in Beneath)
             {
                 <li class="@MoodClass.Of(child.State)">
+                    @PickOf(child)
                     <a class="beneath-open" href="@Drill(child)">@child.Label</a>
                     <span class="kind">@English.Kind(child)</span>
                     <a href="@ScopeLink.Configuration(child.Scope, Cluster)">configuration</a>
@@ -196,6 +212,76 @@
     /// one, and then the links read as they always did.</summary>
     [Parameter]
     public Carry? Cluster { get; set; }
+
+    /// <summary>The surface an action on a Send Port or a Receive Location
+    /// drawn here is previewed and taken through.</summary>
+    [Parameter, EditorRequired]
+    public IOperatorSurface Surface { get; set; } = default!;
+
+    // The Send Ports and Receive Locations selected in the lists, held across
+    // the canvas ticking.
+    private Selection Picked { get; } = new();
+
+    // Every Send Port and Receive Location the lists show now, each an object
+    // of its type: what a selection is taken from.
+    private IReadOnlyList<IActionable> Listed =>
+    [
+        .. Beneath.Concat(Facing.SelectMany(stage => stage.Endpoints))
+            .Select(Actionable)
+            .OfType<ScopeObject>(),
+    ];
+
+    // A thing drawn as an object of a type with actions: an endpoint at the
+    // first stage of the message path is a Receive Location, at the last a
+    // Send Port, at its node, known by its scope as the runtime keys both
+    // (observe::action, SendPortObject), in the mood it was found in;
+    // anything else, a Work Process's Subscription among them, is none.
+    private static ScopeObject? Actionable(TopologyNode node)
+    {
+        if (node.Kind != TopologyNodeKind.Endpoint)
+        {
+            return null;
+        }
+
+        string stage = ScopeTree.Stage(node.Scope);
+        IReadOnlyList<string> stages = ScopeTree.Stages;
+
+        if (stage.Length == 0 || stages.Count == 0)
+        {
+            return null;
+        }
+
+        ushort type;
+
+        if (string.Equals(stage, stages[0], StringComparison.Ordinal))
+        {
+            type = ObjectTypeNumber.ReceiveLocation;
+        }
+        else if (string.Equals(stage, stages[^1], StringComparison.Ordinal))
+        {
+            type = ObjectTypeNumber.SendPort;
+        }
+        else
+        {
+            return null;
+        }
+
+        return new ScopeObject(
+            type, ScopeTree.NodeScope(node.Scope), node.Scope, English.Mood(node.State));
+    }
+
+    // The checkbox that selects a Send Port or a Receive Location for the
+    // action bar, said by its type's name; nothing for a thing that is
+    // neither.
+    private RenderFragment PickOf(TopologyNode node) => __builder =>
+    {
+        if (Actionable(node) is { } one)
+        {
+            string called = RuntimeLibrary.Rules.Actions.Of(one.TypeNumber)?.Name ?? "it";
+            <Pick Checked="Picked.Has(one)" Changed="on => Picked.Set(one, on)"
+                  Title="@($"Select the {called} {node.Label} for an action")" />
+        }
+    };
 
     private IReadOnlyDictionary<string, TopologyNode> NodeById =>
         Snapshot.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);

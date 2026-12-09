@@ -100,10 +100,11 @@
             <span class="age">@English.Age(own.Observed)</span>
             <span class="figures">@English.Figures(Surface.Figures(own.Scope))<PressureLine Pressure="Surface.Pressure(own.Scope)" /></span>
             @* A Send Port's record names the last Message that failed there:
-               its acts are offered on the spot. *@
-            @if (MessageOperation.FailedIn(own.Evidence) is not null)
+               the Messages that failed are listed on the spot, each its
+               Journey, selected for the action bar. *@
+            @if (FailedMessageReader.FailedIn(own.Evidence) is not null)
             {
-                <MessageActs Surface="Surface" Record="own" Acted="Read" />
+                <PortFailures Surface="Surface" Record="own" Acted="Read" />
             }
         </div>
     }

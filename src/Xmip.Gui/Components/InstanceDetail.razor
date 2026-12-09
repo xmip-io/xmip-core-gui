@@ -5,9 +5,10 @@
    Message of its key until its deadline, failed with its code and why,
    dismissed or completed — each Correlation it holds a key in, its own
    values, and its history of Messages in the order handled, each with the
-   Journey of its turn. Where it failed, the Message whose turn failed it is
-   retried or dismissed as every failed Message is: Retry takes that turn
-   again from where the Instance stood, Dismiss ends the Instance. *@
+   Journey of its turn. Where it failed, the Journey whose turn failed it is
+   shown to the action bar as every failed Journey is (ADR-0052, amendment
+   2026-12-09): Resume takes that turn again from where the Instance stood,
+   Dismiss ends the Instance. *@
 <article class="subs-detail instance-detail">
     <h2>Instance @Instance.Instance of @Instance.WorkProcess</h2>
     <dl class="subs-fields">
@@ -64,46 +65,35 @@
     </table>
     @if (Instance.FailedBy.Length > 0)
     {
-        <FailedActs Messages="FailedBy" MayAct="MayAct" RetryTitle="@RetrySaid"
-                    DismissTitle="@DismissSaid" Asked="Asked" Acted="Acted" />
+        <h3>failed by</h3>
+        <p class="subs-act-said instance-failed-by" title="@FailedByTitle">
+            the Journey @Instance.FailedBy — @Instance.Code: @Instance.Reason
+        </p>
+        <ActionBar Surface="Surface" Objects="FailedBy" Acted="Acted" />
     }
 </article>
 
 @code {
-    /// <summary>What a Retry does at a Work Process, in the words the view
-    /// says it.</summary>
-    public const string RetrySaid =
-        "Turned again, its tries begun anew, from the end of its Work Process's queue: where "
-        + "its turn failed its Instance, that turn takes the Instance on from where it stood.";
-
-    /// <summary>What a Dismiss does at a Work Process, in the words the view
-    /// says it.</summary>
-    public const string DismissSaid =
-        "Given up: written Dismissed, its history, Message and Stream kept, and taken out of "
-        + "its Work Process's queue; the Instance it failed ends.";
-
     /// <summary>The Instance opened.</summary>
     [Parameter, EditorRequired]
     public WorkProcessInstanceRecord Instance { get; set; } = default!;
 
-    /// <summary>Whether the role at the keyboard may act (ADR-0009).</summary>
+    /// <summary>The surface the view reads and acts through.</summary>
+    [Parameter, EditorRequired]
+    public IOperatorSurface Surface { get; set; } = default!;
+
+    /// <summary>Raised once an action was taken, for the view to read
+    /// again.</summary>
     [Parameter]
-    public bool MayAct { get; set; }
+    public EventCallback Acted { get; set; }
 
-    /// <summary>Raised with the Journey and the act an Operator took.</summary>
-    [Parameter]
-    public EventCallback<(string Journey, MessageAct Act)> Acted { get; set; }
+    private const string FailedByTitle =
+        "The Journey whose turn failed this Instance: its Resume and Dismiss are on the "
+        + "action bar";
 
-    /// <summary>What the view asks before it dismisses
-    /// <paramref name="journey"/> at a Work Process.</summary>
-    public static string Asked(string journey)
-    {
-        return $"Dismiss the Message of the Journey {journey}? It leaves its Work Process's "
-            + "queue for good, and the Instance it failed ends.";
-    }
-
-    // The Message whose turn failed it, as its queue lists every failed one.
-    private IReadOnlyList<FailedMessageRecord> FailedBy =>
+    // The Journey whose turn failed it, as its Work Process's queue lists
+    // every failed one: the object the action bar shows its actions on.
+    private IReadOnlyList<IActionable> FailedBy =>
     [
         new FailedMessageRecord(
             Instance.Node,

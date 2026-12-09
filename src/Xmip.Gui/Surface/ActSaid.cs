@@ -1,4 +1,5 @@
 using Xmip.Abi.Operate;
+using Xmip.Operate;
 using Xmip.Surface;
 
 namespace Xmip.Gui.Surface;
@@ -50,5 +51,54 @@ public static class ActSaid
         return outcome == ActOutcome.Refused
             ? (AuditPhase.Failure, AuditSeverity.Warning)
             : (AuditPhase.Execute, AuditSeverity.Information);
+    }
+
+    /// <summary>
+    /// Why every action is greyed for the person at the keyboard where they
+    /// may not act: no caller proven, or a role that only watches. Every role
+    /// sees every action; only a role that may operate takes one (ADR-0009;
+    /// ADR-0052, amendment 2026-12-09), and the one gate refuses it again
+    /// whatever a screen offers (<see cref="GatedOperator"/>).
+    /// </summary>
+    public static string MayNot(RoleContext role)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+
+        return role.Caller is null
+            ? "REFUSED: no caller was proven here, so nothing is acted on"
+            : $"REFUSED: {role.Who} is {role.Role}, who {role.Role.Describe()}; "
+                + "only an Operator acts";
+    }
+
+    /// <summary>
+    /// What came of an action on one object, recorded in this host's audit
+    /// (ADR-0062) as <c>&lt;type&gt;.&lt;action&gt;</c> — the type's word and
+    /// the action's, the runtime's — with the node, the object by its type's
+    /// word, who asked and the outcome: one record per object, taken, asked
+    /// or refused.
+    /// </summary>
+    public static void Record(
+        ProgramAudit audit, (ObjectType Type, ActionDeclared Action) declared,
+        ObjectActed done, string who)
+    {
+        ArgumentNullException.ThrowIfNull(audit);
+        ArgumentNullException.ThrowIfNull(done);
+
+        (ObjectType type, ActionDeclared action) = declared;
+        (AuditPhase phase, AuditSeverity severity) = Recorded(done.Outcome);
+
+        audit.Record(
+            $"{type.Audited}.{action.Word}",
+            phase,
+            severity,
+            done.Said,
+            new Dictionary<string, string>
+            {
+                ["node"] = done.Node,
+                [type.Word] = done.Target,
+                ["action"] = action.Name,
+                ["outcome"] = done.Outcome.Word(),
+                ["who"] = who,
+            });
     }
 }

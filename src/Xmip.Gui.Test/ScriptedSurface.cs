@@ -21,7 +21,8 @@ internal sealed class ScriptedSurface : IOperatorSurface
     /// <summary>Every place the failed Messages were asked from, in order.</summary>
     public List<ulong> Asked { get; } = [];
 
-    /// <summary>Every act taken, as <c>act journey</c>.</summary>
+    /// <summary>Every object an action was taken on, as <c>action
+    /// target</c>.</summary>
     public List<string> Acts { get; } = [];
 
     /// <summary>How many watches were begun.</summary>
@@ -63,12 +64,27 @@ internal sealed class ScriptedSurface : IOperatorSurface
     }
 
     /// <inheritdoc />
-    public MessageOperation Act(
-        string scope, string journey, MessageAct act, string who, HeldCaller? caller)
+    /// <remarks>Each object taken, recorded as <c>action target</c> in the
+    /// action's word; the preview is the runtime's, the interface's
+    /// own.</remarks>
+    public IReadOnlyList<ObjectActed> Act(
+        uint action, IReadOnlyList<IActionable> objects, string who, HeldCaller? caller)
     {
-        Acts.Add($"{MessageOperation.Word(act)} {journey}");
+        (ObjectType Type, ActionDeclared Action) declared =
+            RuntimeLibrary.Rules.Actions.Declared(action)
+            ?? throw new ArgumentOutOfRangeException(nameof(action), action, "not declared");
 
-        return new MessageOperation(scope, journey, act, true, "applied");
+        return
+        [
+            .. objects.Select(one =>
+            {
+                Acts.Add($"{declared.Action.Word} {one.Target}");
+
+                return new ObjectActed(
+                    one.Node, one.Target, declared.Type.Name, declared.Action.Name,
+                    ActOutcome.Taken, "applied");
+            }),
+        ];
     }
 
     /// <inheritdoc />

@@ -1,7 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Xmip.Gui.Components;
 using Xmip.Gui.Pages;
 using Xmip.Surface;
 
@@ -14,10 +13,10 @@ namespace Xmip.Gui.Test;
 /// failed by a Message that waits in its queue — and whose receiving node
 /// runs Returns. Each Work Process with its Instances and the Messages that
 /// failed in its queue; the drill to a node and to one Instance with its
-/// values and history of Messages; Retry and Dismiss for an Operator,
-/// declined by the snapshot, which is never acted on (ADR-0014, amendment
-/// 2026-11-13), each in the host's audit as <c>message.retry</c> or
-/// <c>message.dismiss</c>; the list an Observer is shown without them.
+/// values and history of Messages; a failed Journey's Resume and Dismiss on
+/// the one action bar, declined by the snapshot, which is never acted on
+/// (ADR-0014, amendment 2026-11-13), each in the host's audit as
+/// <c>journey.resume</c> or <c>journey.dismiss</c>; greyed for an Observer.
 /// </summary>
 public sealed class InstancesViewTest : BunitContext
 {
@@ -129,30 +128,32 @@ public sealed class InstancesViewTest : BunitContext
     }
 
     [Fact]
-    public void AnOperatorRetriesOrDismissesAFailedMessageAndEachIsAudited()
+    public void AnOperatorResumesOrDismissesASelectedFailedJourneyAndEachIsAudited()
     {
         IRenderedComponent<Instances> page = At("/instances", Role.Operator);
 
-        Assert.Equal(
-            InstanceDetail.RetrySaid,
-            page.FindAll(".message-failed button")[0].GetAttribute("title"));
-        page.FindAll(".message-failed button")[0].Click();
+        Assert.Empty(page.FindAll(".action-bar"));
+        page.Find(".message-failed input.pick").Change(true);
+        Assert.Equal(["Resume", "Dismiss"], Bar.Actions(page, "journey"));
+
+        Bar.Take(page, "resume");
         Assert.Contains(
-            SnapshotOperator.NotActed, page.Find(".subs-said").TextContent,
+            SnapshotOperator.NotActed, page.Find(".action-result .action-said").TextContent,
             StringComparison.Ordinal);
 
-        page.FindAll(".message-failed button")[1].Click();
-        Assert.Equal(
-            InstanceDetail.Asked("j-1"), page.Find(".message-confirm .subs-act-said").TextContent);
-        page.Find(".message-confirm button.dismiss-confirm").Click();
+        page.Find(".action-bar button[data-action=dismiss]").Click();
+        Assert.Contains(
+            "j-1", page.Find(".action-preview .action-objects").TextContent,
+            StringComparison.Ordinal);
+        page.Find(".action-preview .action-confirm").Click();
 
         Assert.Equal(
-            ["message.retry j-1", "message.dismiss j-1"],
+            ["journey.resume j-1", "journey.dismiss j-1"],
             ActsAsked.Of(Audited, Processor, "journey"));
     }
 
     [Fact]
-    public void AFailedInstanceOpenedOffersTheActsOnTheMessageThatFailedIt()
+    public void AFailedInstanceOpenedShowsTheActionsOfTheJourneyThatFailedIt()
     {
         IRenderedComponent<Instances> page =
             At($"/instances?location={AtProcessor}&instance=i-2", Role.Operator);
@@ -161,10 +162,25 @@ public sealed class InstancesViewTest : BunitContext
             "offline: the unit cannot reach its stock",
             page.Find(".instance-threw").TextContent,
             StringComparison.Ordinal);
-        Assert.Equal(["j-1"], Attribute(page, ".instance-detail .message-failed", "data-journey"));
+        Assert.Contains(
+            "j-1", page.Find(".instance-detail .instance-failed-by").TextContent,
+            StringComparison.Ordinal);
+        Assert.Equal(["Resume", "Dismiss"], Bar.Actions(page, "journey"));
 
-        page.Find(".instance-detail .message-failed button").Click();
+        Bar.Take(page, "resume");
 
-        Assert.Equal(["message.retry j-1"], ActsAsked.Of(Audited, Processor, "journey"));
+        Assert.Equal(["journey.resume j-1"], ActsAsked.Of(Audited, Processor, "journey"));
+    }
+
+    [Fact]
+    public void AnObserverSeesTheJourneysActionsGreyed()
+    {
+        IRenderedComponent<Instances> page =
+            At($"/instances?location={AtProcessor}&instance=i-2", Role.Observer);
+
+        Assert.All(
+            page.FindAll(".instance-detail .action-bar button.action"),
+            button => Assert.Equal("true", button.GetAttribute("aria-disabled")));
+        Assert.Empty(ActsAsked.Of(Audited, Processor, "journey"));
     }
 }
