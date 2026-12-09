@@ -104,6 +104,12 @@ try
     builder.Services.AddScoped<IPreferenceStore>(
         services => services.GetRequiredService<PreferenceCookie>());
 
+    // The Reports view's Reports open on the cluster.xmip gui.toml names, on
+    // the node it names, as the desktop's open on the one it edits (ADR-0072,
+    // amendment 2026-12-09); a host that names none lists every Report and
+    // says where one opens.
+    ReportHosting.Named(builder.Services, builder.Configuration, basePath);
+
     // The surfaces every screen reads, chosen in gui.toml and never guessed
     // (ADR-0052 clause 3): a node local or remote, or a snapshot at a path —
     // or one per cluster, each of its own kind, under Clusters (amendments

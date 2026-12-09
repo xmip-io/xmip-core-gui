@@ -414,28 +414,32 @@ Probing report icon, not the text*), its name, what it covers and what to expect
 for a Quest how long its last probe took, read back from the audit the
 runtime recorded the probe in, or *not probed yet*. One not yet available is
 listed, muted and in italics, says *not yet available* and links nowhere. A
-quick Report opens at the view that already presents it, by the entrypoint
+quick Report another view presents opens at that view, by the entrypoint
 of its reader (`ScopeLink.Presented`) — the Audit, the Dead Message Queue,
-the Subscriptions, the Configuration tree — and never at a second reader. A
-Quest's opens here, and the level is in the address:
+the Subscriptions, the Configuration tree — and never at a second reader.
+One the runtime opens — a quick one it reads, or a Quest's (ADR-0072,
+amendment 2026-12-09) — opens here, and the level is in the address:
 `/reports?report=<name>` says what it covers, its levels and its parameter's
-choices, each a link; `&parameter=<choice>` probes the desktop's
+choices, each a link; `&parameter=<choice>` opens it on the host's
 `cluster.xmip` on the node `gui.toml` configures here, or on the one the
 address names (`&node=<node>`; each node of the file is offered as a link),
-and shows the tally, each state in the runtime's words with its count, and a
-row per requirement with its state and citation, the column headed by the
-runtime's word for a row; `&row=<requirement>` shows one in full, what was
-found, what is behind it and the actions that close it. What a Quest does
-not answer is left out, never shown as nothing found. A probe reads and
-changes nothing, so every role may list and probe, an Observer included; the
-runtime records each in this host's audit as `quest.probe`, and the view
-asks again only when the address moves, never at a tick of the publication.
-Where that audit cannot be read, every Report is listed all the same with
-the runtime's sentence below. The desktop hosts the view through
+and shows whether it was read or probed, the tally, each state in the
+runtime's words with its count, and a row per item with its state and
+detail, each column headed by the runtime's word; `&row=<name>` shows one in
+full, what was found, what is behind it and the actions that close it. What
+a Report does not answer is left out, never shown as nothing found. Opening
+reads and changes nothing, so every role may list and open, an Observer
+included; the runtime records each in this host's audit, a probe as
+`quest.probe` and a read as `report.read`, and the view asks again only
+when the address moves, never at a tick of the publication. Where that
+audit cannot be read, every Report is listed all the same with the
+runtime's sentence below. The desktop hosts the view through
 `ReportHosting.Add`, over its `SliceDelivery`, the one method its test hosts
-the view by too. The web host registers none and has no `cluster.xmip`: it
-lists every Report and says the Report's Quest probes on the desktop, by
-`xmip report` and by `Get-XmipReport`. The phone's remote build carries no
+the view by too; the web host through `ReportHosting.Named`, on the
+`cluster.xmip` its `gui.toml` names as `ClusterConfiguration`, with the node
+`Node` names. A web host that names none lists every Report and says where
+one opens: on the desktop, on a web host that names one, by `xmip report`
+and by `Get-XmipReport`. The phone's remote build carries no
 section 25, and the view says so in the runtime's words. A refusal — a
 Report that is none, found by the runtime and never by the page, a choice
 that is none, a cluster's file with no node — is the runtime's sentence.

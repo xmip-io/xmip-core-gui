@@ -189,7 +189,7 @@ public static class ScopeLink
     /// The Reports view (ADR-0072, amendment 2026-11-10) at the level the
     /// address names, on this cluster: every Report; one
     /// <paramref name="report"/> and its parameter's choices; that Report
-    /// probed for one <paramref name="parameter"/> choice on a
+    /// opened for one <paramref name="parameter"/> choice on a
     /// <paramref name="node"/>, its tally and rows; and one
     /// <paramref name="row"/> in full. Each level is a link, so a link
     /// reproduces the view.

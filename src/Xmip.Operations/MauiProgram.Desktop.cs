@@ -54,11 +54,11 @@ public static partial class MauiProgram
             basePath,
             Path.Combine(FileSystem.AppDataDirectory, "xmip"));
 
-        // The same file is what the Reports view's Quests probe, on the node
-        // configured here unless the address names another (ADR-0072,
-        // amendment 2026-11-10), registered by the one method a test hosts
-        // the view by too. The web host registers none, and its view says
-        // where a Quest is probed.
+        // The same file is what the Reports view's Reports open on, on the
+        // node configured here unless the address names another (ADR-0072,
+        // amendments 2026-11-10 and 2026-12-09), registered by the one method
+        // a test hosts the view by too. The web host registers the file its
+        // gui.toml names, else none, and its view says where a Report opens.
         Xmip.Gui.Surface.ReportHosting.Add(builder.Services, delivery);
 
         // The surfaces every screen reads, chosen in gui.toml and never

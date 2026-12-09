@@ -1,6 +1,7 @@
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xmip.Abi.Operate;
 using Xmip.Gui.Components;
@@ -17,8 +18,9 @@ namespace Xmip.Gui.Test;
 /// the runtime's list and order, each with its kind's icon and words; one not
 /// yet available said so and linked nowhere; a quick one linked to the view
 /// that presents it; a Quest's last probe as the time to expect; the levels
-/// in the address; and a host with no cluster's configuration saying where a
-/// Quest is probed. Which Reports there are is <c>xmip-core-report</c>'s and
+/// in the address; a web host opening on the cluster's file its gui.toml
+/// names (amendment 2026-12-09); and a host that names none saying where a
+/// Report is opened. Which Reports there are is <c>xmip-core-report</c>'s and
 /// tested there; an entry is found here by what it holds, never by its name,
 /// and every word compared is the runtime's, read through
 /// <see cref="ReportCatalog"/>; each choice, <c>ReportsViewTest.Choices.cs</c>.
@@ -241,12 +243,12 @@ public sealed partial class ReportsViewTest : BunitContext
             "row=", row.GetAttribute("href"), StringComparison.Ordinal));
         Assert.Equal(3, probed.FindAll("nav.crumbs a.crumb-btn").Count);
 
-        // One requirement in full.
+        // One row in full.
         IRenderedComponent<Reports> one = At(links[0].GetAttribute("href")!);
         Assert.Contains(
-            links[0].TextContent.Trim(), one.Find(".report-requirement h2").TextContent,
+            links[0].TextContent.Trim(), one.Find(".report-full h2").TextContent,
             StringComparison.Ordinal);
-        Assert.NotEmpty(one.Find(".report-requirement .report-says").TextContent.Trim());
+        Assert.NotEmpty(one.Find(".report-full .report-says").TextContent.Trim());
         Assert.Empty(one.FindAll(".report-rows"));
         Assert.Equal(4, one.FindAll("nav.crumbs a.crumb-btn").Count);
     }
@@ -271,7 +273,7 @@ public sealed partial class ReportsViewTest : BunitContext
         Services.GetRequiredService<NavigationManager>().NavigateTo(
             ScopeLink.Reports(report: quest.Name, parameter: choice, row: row));
         Assert.Contains(
-            row, page.Find(".report-requirement h2").TextContent, StringComparison.Ordinal);
+            row, page.Find(".report-full h2").TextContent, StringComparison.Ordinal);
         Assert.Equal(2, Probes());
     }
 
@@ -309,7 +311,44 @@ public sealed partial class ReportsViewTest : BunitContext
     }
 
     [Fact]
-    public void AHostWithNoClusterConfigurationSaysWhereAQuestIsProbed()
+    public void AWebHostOpensItsReportsOnTheClusterFileItsGuiTomlNames()
+    {
+        Hosting(desktop: false);
+        ReportHosting.Named(Services, Named(Configured.Path), _place.Path);
+        ReportEntry quest = Probing(ReportCatalog.List(Audit));
+
+        IRenderedComponent<Reports> page = At(
+            ScopeLink.Reports(report: quest.Name, parameter: quest.Parameter!.Choices[0]));
+
+        Assert.NotNull(page.Find(".report-tally"));
+        Assert.NotEmpty(page.FindAll(".report-rows a.report-row-name"));
+    }
+
+    [Fact]
+    public void AWebHostWhoseGuiTomlNamesNoClusterFileRegistersNone()
+    {
+        ServiceCollection services = [];
+
+        ReportHosting.Named(services, Named(null), _place.Path);
+
+        Assert.Empty(services);
+    }
+
+    // A web host's gui.toml naming the cluster's file, or none, and the
+    // node it opens on.
+    private static IConfiguration Named(string? cluster)
+    {
+        return new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [SliceDelivery.ClusterKey] = cluster,
+                [SliceDelivery.NodeKey] = Configured.WithRole("storage"),
+            })
+            .Build();
+    }
+
+    [Fact]
+    public void AHostWithNoClusterConfigurationSaysWhereAReportIsOpened()
     {
         Hosting(desktop: false);
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
@@ -346,9 +385,15 @@ public sealed partial class ReportsViewTest : BunitContext
             probed.Tally.Select(count => (count.State, $"{count.Count}")),
             page.FindAll(".report-tally dt.report-count").Select(state => (
                 state.TextContent.Trim(), state.NextElementSibling!.TextContent.Trim())));
+        string[] headed = [probed.Row, probed.Detail];
         Assert.Equal(
-            probed.Row,
-            page.FindAll(".report-rows .subs-head span")[1].TextContent.Trim());
+            headed,
+            page.FindAll(".report-rows .subs-head span").Skip(1)
+                .Select(head => head.TextContent.Trim()));
+        Assert.StartsWith(
+            $"{probed.Done} in ",
+            page.Find(".report-probed h2 small").TextContent.Trim(),
+            StringComparison.Ordinal);
     }
 
     [Fact]
