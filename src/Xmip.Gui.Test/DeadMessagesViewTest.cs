@@ -120,8 +120,9 @@ public sealed class DeadMessagesViewTest : BunitContext
     [Fact]
     public void AnEntrySaysFromWhereItsLocationTookItAndThatNoSubscriptionDid()
     {
-        // The receiving node publishes its Location and draws it; the work
-        // processing node publishes none, so its entry says nothing of one.
+        // The receiving node publishes its Location and draws it; the
+        // work processing node publishes none, so its entry says nothing of
+        // one.
         File.AppendAllText(
             _snapshot,
             $"[[records]]\nscope = \"{Location}\"\nstate = \"fine\"\n"
