@@ -40,16 +40,19 @@ public sealed class InstancesViewTest : BunitContext
             + "work_process = \"Order in parts\"\nfailed_count = 1\n"
             + Instance("i-1", "state = \"waiting\"\nwaits_for = \"message or time\"\n"
                 + "until_unix_nanos = 9000000000\ncorrelations = [[\"Order\", \"A-1001\"]]\n"
-                + "values = [[\"Ordered\", \"3\"], [\"Delivered\", \"1\"]]\n")
+                + "values = [[\"Ordered\", \"3\"], [\"Delivered\", \"1\"]]\n"
+                + "started_unix_nanos = 1000000000\n")
             + "[[work_process_instances.instances.history]]\nat_unix_nanos = 1000000000\n"
             + "what = \"started\"\nmessage = \"m-1\"\njourney = \"j-0\"\n"
             + Instance("i-2", "state = \"failed\"\ncode = \"offline\"\n"
-                + "reason = \"the unit cannot reach its stock\"\nfailed_by = \"j-1\"\n")
+                + "reason = \"the unit cannot reach its stock\"\nfailed_by = \"j-1\"\n"
+                + "started_unix_nanos = 3000000000\nstopped_unix_nanos = 4000000000\n")
             + "[[work_process_instances.failed]]\njourney = \"j-1\"\nsequence = 7\n"
             + "reason = \"Order in parts threw offline\"\n"
             + $"[[work_process_instances]]\nnode = \"{Names.Scope}/node/{Receiver}\"\n"
             + "work_process = \"Returns\"\nfailed_count = 0\n"
-            + Instance("i-3", "state = \"completed\"\n"));
+            + Instance("i-3", "state = \"completed\"\nstarted_unix_nanos = 2000000000\n"
+                + "stopped_unix_nanos = 6000000000\n"));
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
@@ -89,13 +92,28 @@ public sealed class InstancesViewTest : BunitContext
         Assert.Equal(
             ["Order in parts", "Returns"],
             Attribute(page, "section.work-process", "data-work-process"));
-        Assert.Equal(["i-1", "i-2", "i-3"], Attribute(page, "tr.instance-row", "data-instance"));
+        Assert.Equal(["i-2", "i-3", "i-1"], Attribute(page, "tr.instance-row", "data-instance"));
+        // Headed by its kind, its Work Process and its identifier, the tooltip
+        // saying each (ADR-0066, amendment 2026-12-08).
         Assert.Equal(
-            ["waiting", "failed", "completed"],
+            [
+                "Work Process Order in parts · i-2",
+                "Work Process Returns · i-3",
+                "Work Process Order in parts · i-1",
+            ],
+            page.FindAll("tr.instance-row .instance-heading a")
+                .Select(link => link.TextContent.Trim()));
+        Assert.All(
+            Attribute(page, "tr.instance-row .instance-heading a", "title"),
+            title => Assert.Equal(3, title.Split(" · ").Length));
+        Assert.Equal(
+            InstanceTable.InstanceSaid, page.Find("table.instance-table th").GetAttribute("title"));
+        Assert.Equal(
+            ["failed", "completed", "waiting"],
             page.FindAll("tr.instance-row .instance-state").Select(cell => cell.TextContent));
         Assert.Equal(
             "Ordered 3, Delivered 1",
-            page.Find("tr.instance-row .instance-values").TextContent);
+            page.Find("tr.instance-row[data-instance='i-1'] .instance-values").TextContent);
         Assert.Equal(["j-1"], Attribute(page, ".message-failed", "data-journey"));
         Assert.Contains(
             "3 of 3 Instance(s)", page.Find(".subs-count").TextContent, StringComparison.Ordinal);
@@ -103,17 +121,59 @@ public sealed class InstancesViewTest : BunitContext
     }
 
     [Fact]
+    public void InstancesOpenNewestStartedFirstAndEachColumnSortsThemByAClick()
+    {
+        // ADR-0066, amendment 2026-12-08; the owner: "The instances, sorted by
+        // id does not help".
+        IRenderedComponent<Instances> page = At("/instances", Role.Observer);
+        string[] Rows(IRenderedComponent<Instances> shown) =>
+            Attribute(shown, "tr.instance-row", "data-instance");
+        IRenderedComponent<Instances> Clicked(IRenderedComponent<Instances> shown, string column)
+        {
+            string link = shown.Find($"th[data-column='{column}'] a").GetAttribute("href") ?? "";
+            Services.GetRequiredService<NavigationManager>().NavigateTo(link);
+            return Render<Instances>();
+        }
+
+        Assert.Equal(["i-2", "i-3", "i-1"], Rows(page));
+        Assert.Equal(
+            ["name", "state", "started", "duration"],
+            Attribute(page, "th[data-column]", "data-column"));
+        Assert.Equal(
+            ["none", "none", "descending", "none"],
+            Attribute(page, "th[data-column]", "aria-sort"));
+        Assert.All(
+            Attribute(page, "th[data-column] a", "title"),
+            title => Assert.Equal(InstanceTable.SortSaid, title));
+        Assert.Equal(
+            ("1s", InstanceTable.DurationSaid),
+            (page.Find("tr.instance-row .instance-duration").TextContent,
+                page.Find("tr.instance-row .instance-duration").GetAttribute("title")));
+
+        IRenderedComponent<Instances> byName = Clicked(page, "name");
+        Assert.Equal(["i-1", "i-2", "i-3"], Rows(byName));
+        Assert.Equal("ascending", byName.Find("th[data-column='name']").GetAttribute("aria-sort"));
+        Assert.Equal(["i-3", "i-1", "i-2"], Rows(Clicked(byName, "name")));
+        Assert.Equal(["i-2", "i-3", "i-1"], Rows(Clicked(byName, "started")));
+        Assert.Equal(["i-1", "i-3", "i-2"], Rows(Clicked(page, "started")));
+        Assert.Equal(["i-1", "i-3", "i-2"], Rows(Clicked(page, "duration")));
+        Assert.Equal(["i-3", "i-2", "i-1"], Rows(Clicked(page, "state")));
+    }
+
+    [Fact]
     public void TheDrillStandsAtANodeAndOpensOneInstanceWithItsHistory()
     {
         IRenderedComponent<Instances> node =
             At($"/instances?location={AtProcessor}", Role.Observer);
-        Assert.Equal(["i-1", "i-2"], Attribute(node, "tr.instance-row", "data-instance"));
+        Assert.Equal(["i-2", "i-1"], Attribute(node, "tr.instance-row", "data-instance"));
 
         Services.GetRequiredService<NavigationManager>().NavigateTo(
             $"/instances?location={AtProcessor}&instance=i-1");
         IRenderedComponent<Instances> one = Render<Instances>();
-        Assert.Contains(
-            "Instance i-1 of Order in parts", one.Find(".instance-detail h2").TextContent,
+        Assert.Equal(
+            "Work Process Order in parts · i-1", one.Find(".instance-detail h2").TextContent);
+        Assert.StartsWith(
+            "Work Process: ", one.Find(".instance-detail h2").GetAttribute("title"),
             StringComparison.Ordinal);
         Assert.Equal(
             ["Ordered", "3", "Delivered", "1"],
@@ -123,8 +183,16 @@ public sealed class InstancesViewTest : BunitContext
             "started", one.Find("table.instance-history tbody").TextContent,
             StringComparison.Ordinal);
         Assert.Equal(
-            ["instances", $"cluster {Names.Name}", $"node {Processor}", "instance i-1"],
+            [
+                "instances",
+                $"cluster {Names.Name}",
+                $"node {Processor}",
+                "Work Process Order in parts · i-1",
+            ],
             one.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
+        Assert.Equal(
+            one.Find(".instance-detail h2").GetAttribute("title"),
+            one.FindAll(".crumbs .crumb-btn")[^1].GetAttribute("title"));
     }
 
     [Fact]

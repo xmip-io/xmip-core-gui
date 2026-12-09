@@ -1,0 +1,67 @@
+using AngleSharp.Dom;
+using Bunit;
+using Xmip.Gui.Pages;
+using Xmip.Gui.Surface;
+using Xmip.Surface;
+
+namespace Xmip.Gui.Test;
+
+/// <summary>
+/// Each choice of a Quest's parameter as the runtime lists it — the
+/// Regulation Report's every regulation, a name holding a space among them
+/// (ADR-0072, amendment 2026-12-08) — named on the web, and on the desktop a
+/// link that probes for it by its name, through the address and back, with
+/// a record behind a requirement said by its kind. Which choices there are is
+/// <c>xmip-core-report</c>'s and tested there.
+/// </summary>
+public sealed partial class ReportsViewTest
+{
+    [Fact]
+    public void TheWebNamesEveryChoiceAndSaysWhereAQuestIsProbed()
+    {
+        Hosting(desktop: false);
+        ReportEntry quest = Probing(ReportCatalog.List(Audit));
+
+        IRenderedComponent<Reports> page = At(ScopeLink.Reports(report: quest.Name));
+
+        string named = page.Find(".report-detail dl.subs-fields").TextContent;
+        Assert.All(
+            quest.Parameter!.Choices,
+            choice => Assert.Contains(choice, named, StringComparison.Ordinal));
+        Assert.Empty(page.FindAll("a.report-choice"));
+    }
+
+    [Fact]
+    public void TheDesktopProbesForEveryChoiceByItsNameAndSaysARecordBehindIt()
+    {
+        Hosting(desktop: true, node: Configured.WithRole("storage"));
+        ReportEntry quest = Probing(ReportCatalog.List(Audit));
+
+        IElement[] offered =
+            [.. At(ScopeLink.Reports(report: quest.Name)).FindAll("a.report-choice")];
+        Assert.Equal(quest.Parameter!.Choices, offered.Select(link => link.TextContent.Trim()));
+        Assert.All(offered, link => Assert.Contains(
+            link.TextContent.Trim(), link.GetAttribute("title"), StringComparison.Ordinal));
+
+        List<string> records = [];
+        foreach (string address in offered.Select(link => link.GetAttribute("href")!).ToList())
+        {
+            IRenderedComponent<Reports> probed = At(address);
+            Assert.NotNull(probed.Find(".report-tally"));
+            string[] rows =
+            [
+                .. probed.FindAll(".report-rows a.report-row-name")
+                    .Select(row => row.GetAttribute("href")!),
+            ];
+            Assert.NotEmpty(rows);
+            foreach (string row in rows)
+            {
+                records.AddRange(At(row).FindAll(".report-behind li")
+                    .Select(behind => behind.TextContent.Trim())
+                    .Where(said => said.StartsWith("record: ", StringComparison.Ordinal)));
+            }
+        }
+
+        Assert.NotEmpty(records);
+    }
+}

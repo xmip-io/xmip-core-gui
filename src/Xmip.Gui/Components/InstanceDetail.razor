@@ -1,19 +1,26 @@
 @using System.Globalization
 
 @* One Instance of a Work Process, opened (runtime-model.md section 22;
-   ADR-0066, amendment 2026-11-25): where it stands — running, waiting for a
+   ADR-0066, amendment 2026-11-25), under its heading — its kind, its Work
+   Process's name, then its identifier, its tooltip saying each (amendment
+   2026-12-08): where it stands — running, waiting for a
    Message of its key until its deadline, failed with its code and why,
-   dismissed or completed — each Correlation it holds a key in, its own
+   dismissed or completed — when it started and how long it ran (amendment
+   2026-12-08), each Correlation it holds a key in, its own
    values, and its history of Messages in the order handled, each with the
    Journey of its turn. Where it failed, the Journey whose turn failed it is
    shown to the action bar as every failed Journey is (ADR-0052, amendment
    2026-12-09): Resume takes that turn again from where the Instance stood,
    Dismiss ends the Instance. *@
 <article class="subs-detail instance-detail">
-    <h2>Instance @Instance.Instance of @Instance.WorkProcess</h2>
+    <h2 title="@Instance.HeadingTitle">@Instance.Heading</h2>
     <dl class="subs-fields">
         <dt>node</dt><dd>@Instance.Node</dd>
         <dt>state</dt><dd class="instance-state">@Instance.State</dd>
+        <dt>started</dt>
+        <dd class="instance-started">@(Instance.Started.ToString("u", CultureInfo.InvariantCulture))</dd>
+        <dt>duration</dt>
+        <dd class="instance-duration" title="@InstanceTable.DurationSaid">@Instance.DurationSaid</dd>
         @if (Instance.WaitsFor.Length > 0)
         {
             <dt>waits for</dt><dd>@Instance.WaitsFor</dd>
