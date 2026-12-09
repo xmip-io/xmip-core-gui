@@ -39,8 +39,22 @@ internal sealed class ScriptedSurface : IOperatorSurface
     /// else held it.</summary>
     public List<string> SecretsSet { get; } = [];
 
+    /// <summary>The publication it answers as TOML; empty for none.</summary>
+    public string Publication { get; init; } = string.Empty;
+
+    /// <summary>How many times its publication was asked for.</summary>
+    public int PublicationsAsked { get; private set; }
+
     /// <inheritdoc />
     public string Source => "scripted";
+
+    /// <inheritdoc />
+    public string Published()
+    {
+        PublicationsAsked++;
+
+        return Publication;
+    }
 
     /// <inheritdoc />
     public IReadOnlyList<HealthRecord> Health(string scope)

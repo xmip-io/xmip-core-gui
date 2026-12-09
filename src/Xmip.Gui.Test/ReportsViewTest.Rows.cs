@@ -72,4 +72,34 @@ public sealed partial class ReportsViewTest
         });
         Assert.Equal(probed.Rows[0].Says, rows[0].GetAttribute("title"));
     }
+
+    [Fact]
+    public void AProbeIsGivenThePublicationTheViewFollowsAskedOnceAndNeverOnATick()
+    {
+        string node = Configured.WithRole("receiving");
+        ScriptedSurface followed = new()
+        {
+            Publication = File.ReadAllText(Fixture("cluster.xmip")),
+        };
+        Hosting(desktop: true, node: node, followed: followed);
+        ReportEntry quest = ReportCatalog.List(Audit).Entries.First(entry => entry is
+        {
+            Kind: ReportKind.Quest, Available: true, Parameter: null, Levels.Count: 2,
+        });
+        ReportProbed counted = ReportCatalog.Open(
+            new ReportProbe(quest.Name, Configured.Path)
+            {
+                Node = node,
+                Publication = followed.Publication,
+            },
+            Audit);
+
+        IRenderedComponent<Reports> page = At(ScopeLink.Reports(report: quest.Name));
+        page.Render();
+
+        Assert.Equal(1, followed.PublicationsAsked);
+        Assert.Equal(
+            counted.Rows.Select(row => row.Says),
+            page.FindAll(".report-rows .report-row").Select(row => row.GetAttribute("title")));
+    }
 }

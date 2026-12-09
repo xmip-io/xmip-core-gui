@@ -49,12 +49,13 @@ public sealed partial class ReportsViewTest : BunitContext
         return Path.Combine(AppContext.BaseDirectory, "Fixture", name);
     }
 
-    // The host: one cluster, or two; and the desktop's cluster.xmip, with the
-    // node configured here, registered as the desktop registers it, or none,
-    // as the web host has.
-    private void Hosting(bool desktop, string? node = null, bool two = false)
+    // The host: one cluster, the one followed where it is given, or two; and
+    // the desktop's cluster.xmip, with the node configured here, registered
+    // as the desktop registers it, or none, as the web host has.
+    private void Hosting(
+        bool desktop, string? node = null, bool two = false, IOperatorSurface? followed = null)
     {
-        SnapshotOperator first = new(Fixture("cluster.xmip"));
+        IOperatorSurface first = followed ?? new SnapshotOperator(Fixture("cluster.xmip"));
         Services.AddSingleton(two
             ? ClusterSurfaces.Over([first, new SnapshotOperator(Fixture("cluster-cl2.xmip"))])
             : ClusterSurfaces.Over(first));

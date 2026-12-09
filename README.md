@@ -416,8 +416,13 @@ heading's tooltip what its column means and each row's what the runtime says
 of it; where the Quest reads at three levels each row links to itself in
 full, `&row=<requirement>`, what was found, what is behind it and the
 actions that close it. The Firewall Report takes no parameter: `?report=
-Firewall` probes at once, a row per crossing the node makes, each already in
-full (ADR-0072, amendment 2026-12-08). What a Quest does
+Firewall` probes at once, a row per crossing every node of the file makes,
+each already in full, open, closed or not declared, with how often Xmip
+attempted it, how often it was refused and when last, counted from the
+publication this view follows, which the probe is given as its TOML
+(`IOperatorSurface.Published`), asked when the view probes and never at a
+tick; refused attempts first, then openings never used (ADR-0072, amendment
+2026-12-08). What a Quest does
 not answer is left out, never shown as nothing found. A probe reads and
 changes nothing, so every role may list and probe, an Observer included; the
 runtime records each in this host's audit as `quest.probe`, and the view
