@@ -743,7 +743,7 @@ on an overview of the cluster — its shared sections (`[service]`,
 `[store]`, `[operate]`, `[provision]`) and its nodes — and drills down to a
 node, with its own values and its artifacts, and to the artifacts by kind:
 Party, Module, Receive Port, Receive Location, Send Port, Send Location,
-Send Port Group, Prepare, Promote, Demote, Route (an Xmip Application, its
+Send Port Group, Prepare, Promote, Demote, Route (a Xmip Application, its
 routes listed as entries; the route canvas is the VS Code designer's),
 Transformation and Work Process — whatever the runtime's views answer;
 Prepare, Promote, Demote and Transformation are calls to compiled units a
@@ -779,11 +779,11 @@ not written over — the save is refused in words, audited, and offers
 on, by the document's version. A save writes a temporary file of its own
 beside the target (`cluster.xmip.<guid>.writing`), flushes it to the device and
 renames it over the file, so a reader never sees half of one and two saves
-never share a temporary file. The comparison, the rename and the delivery of
+never share a temporary file. The comparison, the rename and the export of
 every node's slice are one step for every Xmip writer: each holds
 `cluster.xmip.lock`, opened exclusively and deleted when closed, from before the
 comparison until the last slice is written, so two saves can never both pass
-the check and an older save never delivers its slices over a newer one's; a
+the check and an older save never writes its slices over a newer one's; a
 save that finds the lock held is refused in words — *REFUSED: another save
 of cluster.xmip is under way; nothing was saved* — and offers **Reload from
 disk** like any other refusal.
@@ -809,22 +809,28 @@ Validate hands the runtime the text the editor holds, saved or not, through
 `xmip_validate_v1`, which reads a cluster's file node by node (ADR-0027,
 amendment 2026-09-05).
 
-**Save slices and ships** (the owner, 2026-10-05: *When editing is done, the
+**Save slices and exports** (the owner, 2026-10-05: *When editing is done, the
 cluster TOML file is sliced into node TOML files and shipped to each node on
 save*). Save writes the cluster's file whole, has the runtime judge what is
 on disk, then slices it for each node it declares through the one slicing,
 `xmip_cluster_slices_v1` (`configure::slice`), and writes each slice as
 `<SliceDirectory>/<node>/node.xmip`, the name desired state writes it
 by — whole, through a temporary file of its own beside it, like the
-cluster's file. Before it delivers, a save confirms the file on disk still
+cluster's file. Writing the slices into that folder is an **export**, never
+delivery (ADR-0078, *What this settles*; ADR-0031, amendment 2026-12-09):
+a person or a template carries the folder, and delivery is a signed slice
+sent to a node's operate listener, decided and not built (ADR-0078 clause
+5; open problem 31). Before it exports, a save confirms the file on disk still
 holds exactly the text it wrote; where a writer outside Xmip's lock replaced
-it meanwhile, nothing is delivered and every node says so: *REFUSED: … a
+it meanwhile, nothing is exported and every node says so: *REFUSED: … a
 newer save replaced it, and its slice stands*. The page shows each node's
-outcome: *shipped* for the node this desktop starts, whose slice is written where it starts from and takes effect when it
-starts again; *sliced, not shipped* for every other node, since Xmip has no
-path yet that puts a file on another node — desired state slices the
-cluster's file on the node as it deploys it (the Ansible role `xmip_node`),
-and a node's operate listener (ADR-0067)
+outcome, words that change when delivery is built: *shipped* for the node
+this desktop starts, whose slice is written where it starts from and takes
+effect when it starts again; *sliced, not shipped* for every other node,
+since Xmip has no path yet that puts a file on another node — desired state
+slices on the machine the environment is deployed from and ships the node
+its slice, never the cluster's file (the Ansible role `xmip_node`), and a
+node's operate listener (ADR-0067)
 takes no configuration; or *refused*, with the runtime's sentence, for a
 node that does not slice, which stops no other node. **Plan** slices the saved
 file for the node configured here, under the same lock — refused in words
