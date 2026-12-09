@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xmip.Abi.Operate;
 using Xmip.Gui.Components;
@@ -54,10 +55,13 @@ public sealed class ActionBarTest : BunitContext
             .Add(bar => bar.Objects, objects));
     }
 
-    // The button of the action `word` in the group of the type `type`.
-    private static IElement Button(IRenderedComponent<ActionBar> bar, string type, string word)
+    // The button of the action `word` in the group of the type `type`, on
+    // the bar `view` renders.
+    private static IElement Button<TComponent>(
+        IRenderedComponent<TComponent> view, string type, string word)
+        where TComponent : IComponent
     {
-        return bar.Find($".action-group[data-type={type}] button[data-action={word}]");
+        return view.Find($".action-group[data-type={type}] button[data-action={word}]");
     }
 
     // What the runtime's preview says of `action` on `one`, which a greyed
@@ -193,8 +197,7 @@ public sealed class ActionBarTest : BunitContext
         inspector.Find(".topology-beneath input.pick").Change(true);
 
         Assert.Equal(["Pause", "Resume"], Bar.Actions(inspector, "send-port"));
-        IElement pause = inspector.Find(
-            ".action-group[data-type=send-port] button[data-action=pause]");
+        IElement pause = Button(inspector, "send-port", "pause");
         Assert.Equal("true", pause.GetAttribute("aria-disabled"));
         Assert.Equal(
             RuntimeLibrary.Rules.Actions.Named(ObjectTypeNumber.SendPort, "pause")!.Says,
