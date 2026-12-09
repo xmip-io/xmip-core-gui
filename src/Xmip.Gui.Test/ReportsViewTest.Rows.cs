@@ -45,13 +45,19 @@ public sealed partial class ReportsViewTest
     public void AQuestTakingNoParameterIsProbedAtOnceItsRowsInFullEachExplainingItself()
     {
         string node = Configured.WithRole("receiving");
-        Hosting(desktop: true, node: node);
+        using SnapshotOperator followed = new(Fixture("cluster.xmip"));
+        Hosting(desktop: true, node: node, followed: followed);
         ReportEntry quest = ReportCatalog.List(Audit).Entries.First(entry => entry is
         {
             Kind: ReportKind.Quest, Available: true, Parameter: null, Levels.Count: 2,
         });
         ReportProbed probed = ReportCatalog.Open(
-            new ReportProbe(quest.Name, Configured.Path) { Node = node }, Audit);
+            new ReportProbe(quest.Name, Configured.Path)
+            {
+                Node = node,
+                Publication = followed.Published(),
+            },
+            Audit);
 
         IRenderedComponent<Reports> page = At(ScopeLink.Reports(report: quest.Name));
 
