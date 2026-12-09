@@ -44,6 +44,11 @@ internal sealed class ScriptedSurface : IOperatorSurface
     public string Source => "scripted";
 
     /// <inheritdoc />
+    /// <remarks>Empty: this surface takes every act, as a node's door
+    /// would.</remarks>
+    public string Declines => string.Empty;
+
+    /// <inheritdoc />
     public IReadOnlyList<HealthRecord> Health(string scope)
     {
         return [];

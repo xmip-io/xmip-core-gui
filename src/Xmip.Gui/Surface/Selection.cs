@@ -85,7 +85,7 @@ public sealed class Selection
     }
 
     // An object by its type, its node and what it is called there: the
-    // three that name it (observe::Actionable).
+    // three that name it (action::Actionable).
     private static string Key(IActionable one)
     {
         ArgumentNullException.ThrowIfNull(one);

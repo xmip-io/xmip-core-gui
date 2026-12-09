@@ -315,8 +315,11 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
 .row .age { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 
 /* A node's row carries its figures where an attention row carries an age:
-   one line of them, not a word per line in the age's 6rem (2026-09-29). */
-.nodes .row { grid-template-columns: 1rem 0.5fr 0.8fr 2fr 1.6fr 0; }
+   one line of them, not a word per line in the age's 6rem (2026-09-29). Its
+   Pause or Resume keeps the attention row's 5rem: until 2026-12-09 its
+   track had no width, and the button stood over the figures (the demo's
+   finding). */
+.nodes .row { grid-template-columns: 1rem 0.5fr 0.8fr 2fr 1.6fr 5rem; }
 .nodes .row .age { white-space: nowrap; }
 
 .dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; display: inline-block; flex: none; }
@@ -1073,8 +1076,9 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
    the selected, grouped by type, each group under its type's name with
    every action the type declares. One that does not apply is greyed and
    still says why in its tooltip, so it keeps the pointer's help cursor
-   rather than looking dead. The preview, the confirmation and what came of
-   each object sit beneath, quiet as evidence is; a refusal in red. */
+   rather than looking dead, as the Monitor's greyed Pause and Resume do. The
+   preview, the confirmation and what came of each object sit beneath, quiet
+   as evidence is; a refusal in red. */
 .action-bar {
     display: flex; flex-direction: column; gap: 0.5rem;
     margin: 0 0 0.75rem; padding: 0.5rem 0.9rem;
@@ -1084,8 +1088,8 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
 .drill-leaf .message-acts .action-bar { flex: 1 1 100%; margin: 0; }
 .action-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .action-type { font-weight: 600; margin-right: 0.4rem; white-space: nowrap; }
-.action.greyed { color: var(--muted); background: var(--paper); cursor: help; }
-.action.greyed:hover { border-color: var(--line); background: var(--paper); }
+.act.greyed { color: var(--muted); background: var(--paper); cursor: help; }
+.act.greyed:hover { border-color: var(--line); background: var(--paper); }
 .action-preview {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
     padding: 0.5rem 0.75rem; background: var(--ground);

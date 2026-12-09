@@ -14,14 +14,19 @@ namespace Xmip.Gui.Surface;
 public static class ActSaid
 {
     /// <summary>
-    /// Where an act goes, said once: a snapshot is never acted on; a live
-    /// surface asks it at a node's door, and <paramref name="holder"/> takes
-    /// it (ADR-0014, amendment 2026-11-13).
+    /// Where an act goes, said once: nowhere, and why in the surface's own
+    /// words, where it declines every act — a snapshot is never acted on —
+    /// read from what the surface says it takes, never from its kind
+    /// (<see cref="IOperatorSurface.Declines"/>; ADR-0052, amendment
+    /// 2026-12-09); else asked at a node's door, and
+    /// <paramref name="holder"/> takes it (ADR-0014, amendment 2026-11-13).
     /// </summary>
     public static string Where(IOperatorSurface surface, string holder)
     {
-        return surface is SnapshotOperator
-            ? "this publication takes no act: a snapshot is never acted on"
+        ArgumentNullException.ThrowIfNull(surface);
+
+        return surface.Declines is { Length: > 0 } declines
+            ? $"no act is taken here: {declines}"
             : $"an act is asked at a node's door and taken by {holder}";
     }
 

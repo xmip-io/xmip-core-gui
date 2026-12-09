@@ -1,0 +1,112 @@
+using AngleSharp.Dom;
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using Xmip.Gui.Pages;
+using Xmip.Operate;
+using Xmip.Surface;
+
+namespace Xmip.Gui.Test;
+
+/// <summary>
+/// The Monitor's Pause and Resume, a scope's acts, which stay the operator
+/// boundary's (ADR-0052, amendment 2026-12-09, clause 8). The demo of
+/// 2026-12-09 found them on the node rows in a grid track of no width
+/// (StylesheetTest), and the answer dropped, so a press the node refused said
+/// nothing. Each says what it does as its tooltip and what came of it above
+/// the rows of its section, a refusal in red; over the snapshot itself,
+/// which is never acted on, each is greyed in its words and a press asks
+/// nothing. Rendered over the surface library's cluster fixture, as an
+/// Operator.
+/// </summary>
+public sealed class MonitorScopeActTest : BunitContext
+{
+    private static readonly string Fixture =
+        Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
+
+    private readonly TestFolder _place = new("gui-monitor-acts");
+
+    public MonitorScopeActTest()
+    {
+        Services.AddSingleton(new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
+    }
+
+    private string Audited => _place.Inside("audit");
+
+    /// <inheritdoc />
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        await base.DisposeAsyncCore();
+        _place.Dispose();
+    }
+
+    [Fact]
+    public void ANodesPauseSaysWhatItDoesAndThenWhatTheNodeAnswered()
+    {
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(Fixture)));
+        IRenderedComponent<Cluster> page = Render<Cluster>();
+        Assert.Empty(page.FindAll(".subs-said"));
+
+        IElement pause = NodeActs(page).First(act => act.TextContent.Trim() == "Pause");
+        Assert.Equal("false", pause.GetAttribute("aria-disabled"));
+        Assert.StartsWith(
+            "Pause everything at and beneath ", pause.GetAttribute("title"),
+            StringComparison.Ordinal);
+
+        pause.Click();
+
+        // Asked through the one gate, and the snapshot's refusal said above
+        // the node rows, in red; nothing said above the rows needing
+        // attention, where it was not pressed.
+        Assert.Equal(["pause"], Asked());
+        IElement said = page.Find("section.nodes .subs-said");
+        Assert.Contains("refused", said.ClassList);
+        Assert.StartsWith("REFUSED: ", said.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Contains("cannot be paused", said.TextContent, StringComparison.Ordinal);
+        Assert.Empty(page.FindAll("section.list .subs-said"));
+    }
+
+    [Fact]
+    public void OverTheSnapshotItselfPauseIsGreyedInItsWordsAndNothingIsAsked()
+    {
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(Fixture)));
+        IRenderedComponent<Cluster> page = Render<Cluster>();
+        IReadOnlyList<IElement> acts = NodeActs(page);
+
+        Assert.NotEmpty(acts);
+        Assert.All(acts, act =>
+        {
+            Assert.Equal("true", act.GetAttribute("aria-disabled"));
+            Assert.Contains("greyed", act.ClassList);
+            Assert.Equal(SnapshotOperator.NotActed, act.GetAttribute("title"));
+        });
+
+        acts[0].Click();
+
+        Assert.Empty(Asked());
+        Assert.Empty(page.FindAll(".subs-said"));
+    }
+
+    private static IReadOnlyList<IElement> NodeActs(IRenderedComponent<Cluster> page)
+    {
+        return page.FindAll("section.nodes .row button.act");
+    }
+
+    // Each scope act the gate was asked, oldest first, by its word.
+    private string[] Asked()
+    {
+        if (!File.Exists(Path.Combine(Audited, "audit.toml")))
+        {
+            return [];
+        }
+
+        return
+        [
+            .. new ProgramAudit("Xmip.Gui.Test", Audited)
+                .Read(new AuditQuery { Order = "ascending" })
+                .Records
+                .Where(record => record.Action == GatedOperator.AuditAction)
+                .Select(record => record.Properties["act"]),
+        ];
+    }
+}

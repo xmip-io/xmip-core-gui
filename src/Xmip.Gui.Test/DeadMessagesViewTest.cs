@@ -16,10 +16,12 @@ namespace Xmip.Gui.Test;
 /// nodes keep three Messages no Subscription matched: the list grouped by
 /// node, the drill to a node and to one Message with its gate verdicts,
 /// promoted properties and declines in the order written, Replay a Message's
-/// action on the one action bar over the selected, declined by the snapshot,
-/// which is never acted on (ADR-0014, amendment 2026-11-13), greyed for an
-/// Observer, and every Replay in the host's audit as
-/// <c>message.replay</c>.
+/// action on the one action bar over the selected, asked of the snapshot as
+/// a node's door is asked and declined by it, which is never acted on
+/// (ADR-0014, amendment 2026-11-13), greyed for an Observer, and every Replay
+/// in the host's audit as <c>message.replay</c>. Over the snapshot itself the
+/// bar offers no Replay: it is greyed in the snapshot's words and nothing is
+/// asked (ADR-0052, amendment 2026-12-09).
 /// </summary>
 public sealed class DeadMessagesViewTest : BunitContext
 {
@@ -33,9 +35,12 @@ public sealed class DeadMessagesViewTest : BunitContext
 
     private readonly TestFolder _place = new("gui-dead-messages");
 
+    // The publication every test reads.
+    private readonly string _snapshot;
+
     public DeadMessagesViewTest()
     {
-        string snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
+        string snapshot = _snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
         File.WriteAllText(
             snapshot,
             $"node = \"{Names.Scope}\"\n"
@@ -47,7 +52,7 @@ public sealed class DeadMessagesViewTest : BunitContext
                 + "declines = [[\"structured\", \"MessageType is Invoice, not json\"], "
                 + "[\"edi\", \"paused\"]]\n")
             + Entry(Processor, "m-3", 3, string.Empty));
-        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
 
@@ -202,6 +207,29 @@ public sealed class DeadMessagesViewTest : BunitContext
         Bar.Take(page, "replay");
 
         Assert.Equal(["message.replay m-1"], ActsAsked.Of(Audited, Receiver, "message"));
+    }
+
+    [Fact]
+    public void OverTheSnapshotItselfReplayIsGreyedInItsWordsAndNothingIsAsked()
+    {
+        // The demo of 2026-12-09 found the views over a roll's snapshot
+        // drawing Replay as if it would be taken, every press refused. The
+        // bar reads what the surface says it takes, never its kind.
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(_snapshot)));
+        IRenderedComponent<DeadMessages> page = At("/dead-messages", Role.Operator);
+
+        page.Find(".subs-head input.pick").Change(true);
+        IElement replay = page.Find(".action-bar button[data-action=replay]");
+        Assert.Equal("true", replay.GetAttribute("aria-disabled"));
+        Assert.Contains("greyed", replay.ClassList);
+        Assert.Equal(SnapshotOperator.NotActed, replay.GetAttribute("title"));
+        Assert.Contains(
+            SnapshotOperator.NotActed, page.Find(".subs-count").TextContent,
+            StringComparison.Ordinal);
+
+        replay.Click();
+        Assert.Empty(page.FindAll(".action-preview"));
+        Assert.Empty(ActsAsked.Of(Audited, Receiver, "message"));
     }
 
     // Replay, as the runtime declares it on a Message.

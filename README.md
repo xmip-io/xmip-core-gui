@@ -156,7 +156,15 @@ is `/monitor?scope=<scope>`: it starts at the cluster the publisher publishes at
 node rows and *Needs attention* rows are links, each row carries its figures,
 and at a scope that has a record of its own — a Location's verdict, or the
 leaf at the bottom — that record stands whole above what is beneath it.
-Beneath a row's six figures stands the pressure on what a node bounds
+For an Operator, a *Needs attention* row whose stage pauses and every
+node's row carry Pause, or Resume where the scope is paused — a scope's
+acts, which stay the operator boundary's (ADR-0052, amendment 2026-12-09,
+clause 8) — each saying what it does as its tooltip and asked through the
+one gate; what it came to is said above that section's rows, a refusal in
+red (`ActAnswer`, the line the subscriptions views say an act's answer in
+too). Over a surface that declines every act each is greyed in its words
+and asks nothing. The demo of 2026-12-09 found the node rows' in a column
+of no width and the answer dropped. Beneath a row's six figures stands the pressure on what a node bounds
 (`PressureLine`; ADR-0076 clause 5), each published figure carrying its
 meaning as its tooltip, the runtime's words (`PressureFigure.Meaning`,
 `observe::Figure`'s description), and a mood's word carries what it means,
@@ -250,8 +258,12 @@ declares, read once from the runtime (`RuntimeLibrary.Rules.Actions`,
 `xmip_operate.h` section 30). One that does not apply is greyed, its reason
 its tooltip: the runtime's preview per object (*not while it is paused*),
 an action that is no act in its own words (a Configure, an Outside, one not
-yet available), and for a role that may not act the gate's refusal — every
-role sees every action, only an Operator takes one. Chosen, an action shows
+yet available), over a surface that declines every act its words — a
+snapshot is never acted on, read from what the surface says it takes
+(`IOperatorSurface.Declines`) and never its kind, so a press asks nothing;
+the demo of 2026-12-09 found every act drawn over a roll's snapshot and
+each press refused — and for a role that may not act the gate's refusal:
+every role sees every action, only an Operator takes one. Chosen, an action shows
 its preview, the one sentence it asks and every object, those it does not
 apply to with why, and waits for **Confirm**. Confirmed, it is taken once
 per type through the one gate, each node asked once with every object of its
@@ -384,8 +396,9 @@ hub that holds an Event subscription is another process's (open problem
 303) (ADR-0065, amendment 2026-09-29). The three views share their pieces —
 the drill's crumbs
 (`DrillTrail`), the nodes one step down (`NodeGroups`), the sortable head
-(`SortHead`), what an act came to (`ActNotes`, `ActSaid`) — so they cannot
-drift apart.
+(`SortHead`), what an act came to (`ActNotes`, `ActAnswer`, `ActSaid`, the
+Monitor's Pause and Resume saying theirs in `ActAnswer` too) — so they
+cannot drift apart.
 
 **The Secrets view** (`/secrets`; ADR-0014, amendment 2026-10-30) lists the
 secrets a node keeps — what a Location's `secret = "<name>"` names

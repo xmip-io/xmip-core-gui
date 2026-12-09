@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Xmip.Gui.Components;
 using Xmip.Gui.Pages;
 using Xmip.Surface;
 
@@ -53,7 +54,7 @@ public sealed class InstancesViewTest : BunitContext
             + "work_process = \"Returns\"\nfailed_count = 0\n"
             + Instance("i-3", "state = \"completed\"\nstarted_unix_nanos = 2000000000\n"
                 + "stopped_unix_nanos = 6000000000\n"));
-        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
 
