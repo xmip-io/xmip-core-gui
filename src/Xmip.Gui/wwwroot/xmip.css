@@ -1202,7 +1202,7 @@ input.pick { margin: 0; accent-color: var(--accent-deep); cursor: pointer; }
 .report-legend li { display: flex; align-items: center; gap: 0.5rem; }
 .report-meaning { color: var(--muted); font-size: 0.85rem; }
 .subs-row .report-name, .subs-row .report-row-name { font-weight: 600; }
-.subs-row .report-covers, .subs-row .report-citation {
+.subs-row .report-covers, .subs-row .report-row-detail {
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .subs-row .report-expect { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1299,7 +1299,7 @@ input.pick { margin: 0; accent-color: var(--accent-deep); cursor: pointer; }
         grid-template-columns: minmax(0, 1fr); gap: 0.2rem; min-height: 44px;
     }
     .report-entries .subs-head, .report-rows .subs-head { display: none; }
-    .subs-row .report-covers, .subs-row .report-citation {
+    .subs-row .report-covers, .subs-row .report-row-detail {
         white-space: normal; overflow-wrap: anywhere;
     }
     .subs-row a.report-name, .subs-row a.report-row-name, .report-choice,
