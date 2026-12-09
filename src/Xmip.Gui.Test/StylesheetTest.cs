@@ -188,7 +188,10 @@ public sealed partial class StylesheetTest
     [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
     private static partial Regex Comment();
 
-    [GeneratedRegex(@"(?<selector>[^{}]+)\{(?<body>[^}]*)\}")]
+    // A rule's body holds no brace, so a media query's opening is never read
+    // as a selector with its first rule in its body: each rule inside it is
+    // read on its own.
+    [GeneratedRegex(@"(?<selector>[^{}]+)\{(?<body>[^{}]*)\}")]
     private static partial Regex Rule();
 
     [GeneratedRegex("#[0-9a-fA-F]{3,8}\\b")]
