@@ -741,7 +741,7 @@ on an overview of the cluster — its shared sections (`[service]`,
 `[store]`, `[operate]`, `[provision]`) and its nodes — and drills down to a
 node, with its own values and its artifacts, and to the artifacts by kind:
 Party, Module, Receive Port, Receive Location, Send Port, Send Location,
-Send Port Group, Prepare, Promote, Demote, Route (an Xmip Application, its
+Send Port Group, Prepare, Promote, Demote, Route (a Xmip Application, its
 routes listed as entries; the route canvas is the VS Code designer's),
 Transformation and Work Process — whatever the runtime's views answer;
 Prepare, Promote, Demote and Transformation are calls to compiled units a
