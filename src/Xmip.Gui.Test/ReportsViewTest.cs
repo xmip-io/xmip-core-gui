@@ -21,7 +21,7 @@ namespace Xmip.Gui.Test;
 /// Quest is probed. Which Reports there are is <c>xmip-core-report</c>'s and
 /// tested there; an entry is found here by what it holds, never by its name,
 /// and every word compared is the runtime's, read through
-/// <see cref="ReportCatalog"/>.
+/// <see cref="ReportCatalog"/>; each choice, <c>ReportsViewTest.Choices.cs</c>.
 /// </summary>
 public sealed partial class ReportsViewTest : BunitContext
 {
