@@ -8,8 +8,9 @@ namespace Xmip.Gui.Test;
 
 /// <summary>
 /// Each choice of a Quest's parameter as the runtime lists it — the
-/// Regulation Report's every regulation, a name holding a space among them
-/// (ADR-0072, amendment 2026-12-08) — named on the web, and on the desktop a
+/// Regulation Report's every regulation, 23 of them each a module of its own,
+/// a name holding a space among them (ADR-0072, amendments 2026-12-08 and
+/// 2026-12-09) — named on the web, and on the desktop a
 /// link that probes for it by its name, through the address and back, with
 /// a record behind a requirement said by its kind. Which choices there are is
 /// <c>xmip-core-report</c>'s and tested there.
