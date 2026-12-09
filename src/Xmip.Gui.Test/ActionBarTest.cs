@@ -16,7 +16,7 @@ namespace Xmip.Gui.Test;
 /// each under its type's name, every action each type declares shown, one
 /// that does not apply greyed with the runtime's reason as its tooltip — a
 /// Replay on a Message that has a Journey, a Pause on a Subscription already
-/// paused, a Send Port's Pause not yet available — and an Observer seeing
+/// paused, a Send Port's Resume while it is not paused — and an Observer seeing
 /// every one greyed; an action chosen shows its preview, each object with
 /// whether it applies, is taken only once confirmed, on those it applies to,
 /// and says what came of each object. Rendered over a surface the test
@@ -148,19 +148,23 @@ public sealed class ActionBarTest : BunitContext
     }
 
     [Fact]
-    public void ASendPortsPauseIsGreyedAsNotYetAvailable()
+    public void AFineSendPortOffersPauseAndGreysResumeAsNotPaused()
     {
         ScopeObject port = new(
             ObjectTypeNumber.SendPort, Sending, $"{Sending}/send/invoices", "fine");
         IRenderedComponent<ActionBar> bar = On(Role.Operator, port);
 
         Assert.Equal(["Pause", "Resume"], Bar.Actions(bar, "send-port"));
-        IElement pause = Button(bar, "send-port", "pause");
-        Assert.Equal("true", pause.GetAttribute("aria-disabled"));
-        Assert.Equal(Said(ObjectTypeNumber.SendPort, "pause", port), pause.GetAttribute("title"));
         Assert.Equal(
-            ActionKind.NotYetAvailable,
+            ActionKind.Act,
             RuntimeLibrary.Rules.Actions.Named(ObjectTypeNumber.SendPort, "pause")!.Kind);
+        IElement pause = Button(bar, "send-port", "pause");
+        Assert.Equal("false", pause.GetAttribute("aria-disabled"));
+        IElement resume = Button(bar, "send-port", "resume");
+        Assert.Equal("true", resume.GetAttribute("aria-disabled"));
+        Assert.Equal("not paused", Said(ObjectTypeNumber.SendPort, "resume", port));
+        Assert.Equal(
+            Said(ObjectTypeNumber.SendPort, "resume", port), resume.GetAttribute("title"));
     }
 
     [Fact]
@@ -187,7 +191,8 @@ public sealed class ActionBarTest : BunitContext
             "drawn by the test");
 
         // A stage opened: its Send Port listed with a checkbox, selected into
-        // the bar as a Send Port, its Pause greyed as not yet available.
+        // the bar as a Send Port, found fine: its Pause offered, its Resume
+        // greyed as not paused.
         IRenderedComponent<TopologyInspector> inspector = Render<TopologyInspector>(
             parameters => parameters
                 .Add(shown => shown.Snapshot, drawn)
@@ -198,10 +203,13 @@ public sealed class ActionBarTest : BunitContext
 
         Assert.Equal(["Pause", "Resume"], Bar.Actions(inspector, "send-port"));
         IElement pause = Button(inspector, "send-port", "pause");
-        Assert.Equal("true", pause.GetAttribute("aria-disabled"));
+        Assert.Equal("false", pause.GetAttribute("aria-disabled"));
         Assert.Equal(
             RuntimeLibrary.Rules.Actions.Named(ObjectTypeNumber.SendPort, "pause")!.Says,
             pause.GetAttribute("title"));
+        IElement resume = Button(inspector, "send-port", "resume");
+        Assert.Equal("true", resume.GetAttribute("aria-disabled"));
+        Assert.Equal("not paused", resume.GetAttribute("title"));
 
         // The Port opened: the bar shows it, a Receive Location the same.
         inspector.Render(parameters => parameters.Add(shown => shown.FocusNode, port));
