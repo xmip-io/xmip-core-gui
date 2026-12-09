@@ -6,7 +6,9 @@
    concluded in the order they ran, its promoted properties by name, and
    every Subscription asked and why it declined, in the order asked — what an
    Operator reads to add or fix the Subscription that should have matched.
-   Replay is offered to a role that may operate, and said in words. *@
+   Opened, it is the one object of the action bar beneath it (ActionBar),
+   where its type's actions are: a Message's Replay (ADR-0052, amendment
+   2026-12-09). *@
 <article class="subs-detail dead-detail">
     <h2>Message @Message.Message on @DeadMessageQuery.NodeName(Message)</h2>
     <dl class="subs-fields">
@@ -39,13 +41,7 @@
             </dl>
         }
     }
-    @if (MayAct)
-    {
-        <div class="subs-acts">
-            <DeadMessageReplay Message="Message" Acted="Acted" />
-            <span class="subs-act-said">@DeadMessageReplay.ReplaySaid</span>
-        </div>
-    }
+    <ActionBar Surface="Surface" Objects="Opened" Acted="Acted" />
 </article>
 
 @code {
@@ -53,13 +49,17 @@
     [Parameter, EditorRequired]
     public DeadMessageRecord Message { get; set; } = default!;
 
-    /// <summary>Whether the role at the keyboard may act (ADR-0009).</summary>
-    [Parameter]
-    public bool MayAct { get; set; }
+    /// <summary>The surface the view reads and acts through.</summary>
+    [Parameter, EditorRequired]
+    public IOperatorSurface Surface { get; set; } = default!;
 
-    /// <summary>Raised with the Message and the act taken on it.</summary>
+    /// <summary>Raised once an action was taken, for the view to read
+    /// again.</summary>
     [Parameter]
-    public EventCallback<(DeadMessageRecord, DeadMessageAct)> Acted { get; set; }
+    public EventCallback Acted { get; set; }
+
+    // The Message opened, the one object of the action bar.
+    private IReadOnlyList<IActionable> Opened => [Message];
 
     private (string Heading, string Kind, IReadOnlyList<KeyValuePair<string, string>> Pairs)[]
         Sections =>

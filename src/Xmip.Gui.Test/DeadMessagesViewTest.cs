@@ -1,8 +1,9 @@
+using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Xmip.Gui.Components;
 using Xmip.Gui.Pages;
+using Xmip.Operate;
 using Xmip.Surface;
 
 namespace Xmip.Gui.Test;
@@ -14,13 +15,15 @@ namespace Xmip.Gui.Test;
 /// over a publication of the test cluster whose receiving and work processing
 /// nodes keep three Messages no Subscription matched: the list grouped by
 /// node, the drill to a node and to one Message with its gate verdicts,
-/// promoted properties and declines in the order written, Replay for an
-/// Operator, declined by the snapshot, which is never acted on (ADR-0014,
-/// amendment 2026-11-13), the list an Observer is shown without it, and
-/// every Replay in the host's audit as <c>dead-message.replay</c>. The
-/// receiving node's Location sits beneath a Receive Port, as configured
-/// (ADR-0027, amendment 2026-12-09): an entry says from where it came,
-/// found by its node and its Location's name.
+/// promoted properties and declines in the order written, Replay a Message's
+/// action on the one action bar over the selected, asked of the snapshot as
+/// a node's door is asked and declined by it, which is never acted on
+/// (ADR-0014, amendment 2026-11-13), greyed for an Observer, and every Replay
+/// in the host's audit as <c>message.replay</c>. Over the snapshot itself the
+/// bar offers no Replay: it is greyed in the snapshot's words and nothing is
+/// asked (ADR-0052, amendment 2026-12-09). The receiving node's Location sits
+/// beneath a Receive Port, as configured (ADR-0027, amendment 2026-12-09): an
+/// entry says from where it came, found by its node and its Location's name.
 /// </summary>
 public sealed class DeadMessagesViewTest : BunitContext
 {
@@ -39,13 +42,12 @@ public sealed class DeadMessagesViewTest : BunitContext
 
     private readonly TestFolder _place = new("gui-dead-messages");
 
-    // The publication read, written before the first view asks it.
+    // The publication every test reads.
     private readonly string _snapshot;
 
     public DeadMessagesViewTest()
     {
-        string snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
-        _snapshot = snapshot;
+        string snapshot = _snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
         File.WriteAllText(
             snapshot,
             $"node = \"{Names.Scope}\"\n"
@@ -57,7 +59,7 @@ public sealed class DeadMessagesViewTest : BunitContext
                 + "declines = [[\"structured\", \"MessageType is Invoice, not json\"], "
                 + "[\"edi\", \"paused\"]]\n")
             + Entry(Processor, "m-3", 3, string.Empty));
-        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
 
@@ -171,39 +173,52 @@ public sealed class DeadMessagesViewTest : BunitContext
     }
 
     [Fact]
-    public void AnObserverIsShownTheListAndNoAct()
+    public void AnObserverIsShownReplayGreyed()
     {
         IRenderedComponent<DeadMessages> list = At("/dead-messages", Role.Observer);
-        Assert.Empty(list.FindAll("button"));
+        Assert.Empty(list.FindAll(".action-bar"));
+
+        list.Find(".subs-head input.pick").Change(true);
+        IElement replay = list.Find(".action-bar button[data-action=replay]");
+        Assert.Equal("true", replay.GetAttribute("aria-disabled"));
+        Assert.StartsWith("REFUSED:", replay.GetAttribute("title"), StringComparison.Ordinal);
 
         Services.GetRequiredService<NavigationManager>().NavigateTo(
             $"/dead-messages?location={AtReceiver}&message=m-2");
         IRenderedComponent<DeadMessages> one = Render<DeadMessages>();
         Assert.Single(one.FindAll(".dead-detail"));
-        Assert.Empty(one.FindAll("button"));
+        Assert.Equal(
+            "true",
+            one.Find(".dead-detail button[data-action=replay]").GetAttribute("aria-disabled"));
         Assert.Empty(ActsAsked.Of(Audited, Receiver, "message"));
     }
 
     [Fact]
-    public void AnOperatorReplaysAndEveryReplayIsAudited()
+    public void AnOperatorReplaysTheSelectedAndEveryReplayIsAudited()
     {
         IRenderedComponent<DeadMessages> page = At("/dead-messages", Role.Operator);
 
-        Assert.Equal(
-            ["Replay", "Replay", "Replay"],
-            page.FindAll("button").Select(button => button.TextContent.Trim()));
-        Assert.Equal(
-            DeadMessageReplay.ReplaySaid, page.FindAll("button")[0].GetAttribute("title"));
+        // The head selects every row shown, and again lets every one go.
+        page.Find(".subs-head input.pick").Change(true);
+        Assert.Contains("· 3", page.Find(".action-type").TextContent, StringComparison.Ordinal);
+        page.Find(".subs-head input.pick").Change(false);
+        Assert.Empty(page.FindAll(".action-bar"));
 
-        page.FindAll("button")[1].Click();
+        page.FindAll("div.subs-row:not(.subs-head) input.pick")[1].Change(true);
+        Assert.Equal(["Replay"], Bar.Actions(page, "message"));
+        IElement replay = page.Find("button[data-action=replay]");
+        Assert.Equal("false", replay.GetAttribute("aria-disabled"));
+        Assert.Equal(Replay.Says, replay.GetAttribute("title"));
 
-        Assert.Equal(["dead-message.replay m-2"], ActsAsked.Of(Audited, Receiver, "message"));
+        Bar.Take(page, "replay");
+
+        Assert.Equal(["message.replay m-2"], ActsAsked.Of(Audited, Receiver, "message"));
         Assert.Contains(
-            SnapshotOperator.NotActed, page.Find(".subs-said").TextContent,
+            SnapshotOperator.NotActed, page.Find(".action-result .action-said").TextContent,
             StringComparison.Ordinal);
 
         string audit = File.ReadAllText(Path.Combine(Audited, "audit.toml"));
-        Assert.Contains("action = \"dead-message.replay\"", audit, StringComparison.Ordinal);
+        Assert.Contains("action = \"message.replay\"", audit, StringComparison.Ordinal);
         Assert.Contains("\"message\" = \"m-2\"", audit, StringComparison.Ordinal);
     }
 
@@ -214,12 +229,41 @@ public sealed class DeadMessagesViewTest : BunitContext
             $"/dead-messages?location={AtReceiver}&message=m-1", Role.Operator);
 
         Assert.Equal(
-            DeadMessageReplay.ReplaySaid, page.Find(".dead-detail .subs-act-said").TextContent);
+            Replay.Says,
+            page.Find(".dead-detail button[data-action=replay]").GetAttribute("title"));
 
-        page.Find(".dead-detail button").Click();
+        Bar.Take(page, "replay");
 
-        Assert.Equal(["dead-message.replay m-1"], ActsAsked.Of(Audited, Receiver, "message"));
+        Assert.Equal(["message.replay m-1"], ActsAsked.Of(Audited, Receiver, "message"));
     }
+
+    [Fact]
+    public void OverTheSnapshotItselfReplayIsGreyedInItsWordsAndNothingIsAsked()
+    {
+        // The demo of 2026-12-09 found the views over a roll's snapshot
+        // drawing Replay as if it would be taken, every press refused. The
+        // bar reads what the surface says it takes, never its kind.
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(_snapshot)));
+        IRenderedComponent<DeadMessages> page = At("/dead-messages", Role.Operator);
+
+        page.Find(".subs-head input.pick").Change(true);
+        IElement replay = page.Find(".action-bar button[data-action=replay]");
+        Assert.Equal("true", replay.GetAttribute("aria-disabled"));
+        Assert.Contains("greyed", replay.ClassList);
+        Assert.Equal(SnapshotOperator.NotActed, replay.GetAttribute("title"));
+        Assert.Contains(
+            SnapshotOperator.NotActed, page.Find(".subs-count").TextContent,
+            StringComparison.Ordinal);
+
+        replay.Click();
+        Assert.Empty(page.FindAll(".action-preview"));
+        Assert.Empty(ActsAsked.Of(Audited, Receiver, "message"));
+    }
+
+    // Replay, as the runtime declares it on a Message.
+    private static ActionDeclared Replay =>
+        RuntimeLibrary.Rules.Actions.Named(ObjectTypeNumber.Message, "replay")
+        ?? throw new InvalidOperationException("the runtime declares no Replay");
 
     [Fact]
     public void AColumnOrdersTheOtherWayWhenAsked()

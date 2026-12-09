@@ -8,8 +8,9 @@
    EventSubscriptionQuery's order, the one every surface uses. A row's
    subscriber opens that Event subscription; its cluster and node are where
    the drill stands next. Paused is a mood (ADR-0041), painted as the Monitor
-   paints it and said in words beside the dot. The acts are offered to a role
-   that may operate and to no other. *@
+   paints it and said in words beside the dot. Each row is selected for the
+   action bar, where an Event subscription's actions are: Pause, Resume and
+   Remove (ADR-0052, amendment 2026-12-09). *@
 <section class="subs-records event-subs" aria-label="Event subscriptions">
     @if (Records.Count == 0)
     {
@@ -18,8 +19,9 @@
     else
     {
         <SortHead Columns="Columns" By="@(Query.Sort ?? EventSubscriptionQuery.Columns[0])"
-                  Descending="Query.Descending" Link="Sort" MayAct="MayAct" />
-        @foreach (EventSubscriptionRecord entry in Records.Take(Shown))
+                  Descending="Query.Descending" Link="Sort"
+                  AllPicked="Picked.HasAll(Drawn)" PickAll="PickAll" />
+        @foreach (EventSubscriptionRecord entry in Drawn)
         {
             <div class="subs-row @MoodClass.Paused(entry.Paused)"
                  role="row">
@@ -45,28 +47,9 @@
                 <span class="subs-figure">@English.Figure(entry.Delivered)</span>
                 <span class="subs-figure">@English.Figure(entry.Missed)</span>
                 <span class="subs-since">@English.Age(entry.Since)</span>
-                <span class="subs-acts">
-                    @if (MayAct)
-                    {
-                        @if (entry.Paused)
-                        {
-                            <button class="act"
-                                    @onclick="() => Act(entry, EventSubscriptionAct.Resume)">
-                                Resume
-                            </button>
-                        }
-                        else
-                        {
-                            <button class="act"
-                                    @onclick="() => Act(entry, EventSubscriptionAct.Pause)">
-                                Pause
-                            </button>
-                        }
-                        <button class="act"
-                                @onclick="() => Act(entry, EventSubscriptionAct.Remove)">
-                            Remove
-                        </button>
-                    }
+                <span class="subs-pick">
+                    <Pick Checked="Picked.Has(entry)" Changed="on => Pick(entry, on)"
+                          Title="@($"Select the Event subscription {entry.Id} for an action")" />
                 </span>
             </div>
         }
@@ -96,13 +79,15 @@
     [Parameter]
     public Carry? Carried { get; set; }
 
-    /// <summary>Whether the role at the keyboard may act (ADR-0009).</summary>
-    [Parameter]
-    public bool MayAct { get; set; }
+    /// <summary>The rows selected for the action bar, which the view
+    /// holds.</summary>
+    [Parameter, EditorRequired]
+    public Selection Picked { get; set; } = new();
 
-    /// <summary>Raised with an Event subscription and the act taken on it.</summary>
+    /// <summary>Raised once the rows selected change, for the view to show
+    /// the action bar on them.</summary>
     [Parameter]
-    public EventCallback<(EventSubscriptionRecord, EventSubscriptionAct)> Acted { get; set; }
+    public EventCallback PickedChanged { get; set; }
 
     // The columns shown and what each is headed, by EventSubscriptionQuery's
     // words.
@@ -113,14 +98,26 @@
         ("delivered", "delivered"), ("missed", "missed"), ("since", "since"),
     ];
 
+    // The rows drawn, which the head's selection selects.
+    private IEnumerable<EventSubscriptionRecord> Drawn => Records.Take(Shown);
+
     private string Link(EventSubscriptionQuery query) =>
         ScopeLink.EventSubscriptions(query, Carried);
 
     private string Sort(string column, string? order) =>
         Link(Query with { Sort = column, Order = order });
 
-    private Task Act(EventSubscriptionRecord entry, EventSubscriptionAct act) =>
-        Acted.InvokeAsync((entry, act));
+    private Task Pick(EventSubscriptionRecord entry, bool on)
+    {
+        Picked.Set(entry, on);
+        return PickedChanged.InvokeAsync();
+    }
+
+    private Task PickAll(bool on)
+    {
+        Picked.SetAll(Drawn, on);
+        return PickedChanged.InvokeAsync();
+    }
 
     private static string ClusterOf(EventSubscriptionRecord entry) =>
         ScopeTree.Join([EventSubscriptionQuery.Cluster(entry)]);

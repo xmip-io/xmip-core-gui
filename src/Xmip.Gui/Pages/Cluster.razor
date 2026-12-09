@@ -101,10 +101,11 @@
             <span class="age">@English.Age(own.Observed)</span>
             <span class="figures">@English.Figures(Surface.Figures(own.Scope))<PressureLine Pressure="Surface.Pressure(own.Scope)" /></span>
             @* A Send Port's record names the last Message that failed there:
-               its acts are offered on the spot. *@
-            @if (MessageOperation.FailedIn(own.Evidence) is not null)
+               the Messages that failed are listed on the spot, each its
+               Journey, selected for the action bar. *@
+            @if (FailedMessageReader.FailedIn(own.Evidence) is not null)
             {
-                <MessageActs Surface="Surface" Record="own" Acted="Read" />
+                <PortFailures Surface="Surface" Record="own" Acted="Read" />
             }
         </div>
     }
@@ -151,6 +152,7 @@
 
 <section class="list">
     <h2>@Heading <small>@Subheading</small></h2>
+    <ActAnswer Said="@AnswerIn(Attention)" />
     @{
         List<HealthRecord> shown = [.. Filter.Only(Selected is null
             ? All.Where(record => record.State != HealthState.Fine)
@@ -177,16 +179,9 @@
                 <span class="evidence">@Evidence(record)<FromToLine Said="Surface.FromTo(record.Scope)" /></span>
                 <span class="age">@English.Age(record.Observed)</span>
                 @* Paused is a mood (ADR-0041): the record says so itself. *@
-                @if (Role.MayOperate() && ScopeTree.Pausable(record.Scope))
+                @if (ScopeTree.Pausable(record.Scope))
                 {
-                    @if (record.State == HealthState.Paused)
-                    {
-                        <button class="act" @onclick="() => Resume(record.Scope)">Resume</button>
-                    }
-                    else
-                    {
-                        <button class="act" @onclick="() => Pause(record.Scope)">Pause</button>
-                    }
+                    @ScopeAct(Attention, record.Scope, record.State == HealthState.Paused)
                 }
                 else
                 {
@@ -203,6 +198,7 @@
 
 <section class="nodes">
     <h2>Nodes <small>infrastructure — where to look when a stage is not fine</small></h2>
+    <ActAnswer Said="@AnswerIn(NodeRows)" />
     @if (ShownNodes.Count == 0)
     {
         <p class="empty">
@@ -229,22 +225,9 @@
                 <span class="evidence">@WorstEvidence(onNode)</span>
                 <span class="age">@English.Figures(Surface.Figures(nodeScope))<PressureLine Pressure="Surface.Pressure(nodeScope)" /></span>
                 @* An Operator can pause a whole node: it pauses everything
-                   beneath the scope (ADR-0027). An Observer is shown nothing. *@
-                @if (Role.MayOperate())
-                {
-                    @if (onNode.Any(r => r.State == HealthState.Paused))
-                    {
-                        <button class="act" @onclick="() => Resume(nodeScope)">Resume</button>
-                    }
-                    else
-                    {
-                        <button class="act" @onclick="() => Pause(nodeScope)">Pause</button>
-                    }
-                }
-                else
-                {
-                    <span></span>
-                }
+                   beneath the scope (ADR-0027). An Observer sees it greyed,
+                   in the gate's words (ActSaid.Greyed). *@
+                @ScopeAct(NodeRows, nodeScope, onNode.Any(r => r.State == HealthState.Paused))
             </div>
         }
     }
@@ -274,8 +257,9 @@
             ScopeTree.Location(word) ?? word)),
     ];
 
-    // The role decides whether actions are even offered (ADR-0009): an Observer
-    // watches and is shown no Pause or Resume; an Operator acts.
+    // The role decides whether an act is taken (ADR-0009): an Operator acts;
+    // an Observer watches, and sees every Pause and Resume greyed with why
+    // (ADR-0052, amendment 2026-12-09).
     [Inject]
     private RoleContext Role { get; set; } = default!;
 
@@ -398,17 +382,54 @@
         Selected = Selected == stage ? null : stage;
     }
 
-    // Through the one gate as the proven caller, which refuses one whose
-    // role may not act and audits both (ADR-0009, amendment 2026-10-06).
-    private void Pause(string scope)
+    // The two sections whose rows carry Pause or Resume.
+    private const string Attention = "attention";
+    private const string NodeRows = "nodes";
+
+    // What the last Pause or Resume came to, and the section it was pressed
+    // in: said above that section's rows, a refusal in red (ActAnswer).
+    // Until 2026-12-09 the answer was dropped, so a press the node refused
+    // said nothing (the demo's finding).
+    private (string Section, string Said) Answered { get; set; } = (string.Empty, string.Empty);
+
+    private string AnswerIn(string section) =>
+        Answered.Section == section ? Answered.Said : string.Empty;
+
+    // Pause, or Resume where the scope is paused, with what it does as its
+    // tooltip; greyed with why, as the action bar greys an act
+    // (ActSaid.Greyed): in the surface's own words where it declines every
+    // act — a snapshot is never acted on — read from what the surface says
+    // it takes, never its kind (IOperatorSurface.Declines), and in the gate's
+    // words for a role that may not act (ADR-0052, amendment 2026-12-09); a
+    // greyed press asks nothing.
+    private RenderFragment ScopeAct(string section, string scope, bool paused)
     {
-        new GatedOperator(Surface, Role, Audited).PauseScope(scope, Role.Who ?? string.Empty, Role.Caller);
-        Read();
+        ScopeAction action = paused ? ScopeAction.Resume : ScopeAction.Pause;
+        string word = paused ? "Resume" : "Pause";
+        string why = ActSaid.Greyed(Surface, Role);
+        bool greyed = why.Length > 0;
+        string title = greyed
+            ? why
+            : $"{word} everything at and beneath {ScopeTree.Name(scope)}, asked at its "
+                + "node's door; what it answers is said above these rows";
+
+        return @<button type="button" class="act @(greyed ? "greyed" : string.Empty)"
+                        aria-disabled="@(greyed ? "true" : "false")" title="@title"
+                        @onclick="() => Control(section, scope, action)">@word</button>;
     }
 
-    private void Resume(string scope)
+    // Through the one gate as the proven caller, which refuses one whose
+    // role may not act and audits both (ADR-0009, amendment 2026-10-06).
+    private void Control(string section, string scope, ScopeAction action)
     {
-        new GatedOperator(Surface, Role, Audited).ResumeScope(scope, Role.Caller);
+        if (ActSaid.Greyed(Surface, Role).Length > 0)
+        {
+            return;
+        }
+
+        ScopeOperation done = new GatedOperator(Surface, Role, Audited)
+            .Control(scope, action, Role.Who ?? string.Empty, Role.Caller);
+        Answered = (section, ActSaid.Answer(done.Applied, done.Result));
         Read();
     }
 

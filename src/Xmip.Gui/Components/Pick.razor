@@ -1,0 +1,25 @@
+@* One row's selection for the action bar, or a head's for every row shown
+   (ADR-0052, amendment 2026-12-09): a view finds objects and selects them;
+   the actions are their types', in the bar (ActionBar). Every role selects,
+   and sees every action — greyed with why where it may not take one. *@
+<input type="checkbox" class="pick" checked="@Checked" title="@Title" aria-label="@Title"
+       @onchange="Changing" />
+
+@code {
+    /// <summary>Whether it is selected.</summary>
+    [Parameter]
+    public bool Checked { get; set; }
+
+    /// <summary>What selecting it does, said as its tooltip.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Raised with whether it is selected now.</summary>
+    [Parameter]
+    public EventCallback<bool> Changed { get; set; }
+
+    private Task Changing(ChangeEventArgs change) =>
+        Changed.InvokeAsync(change.Value is true
+            || string.Equals(change.Value as string, "true", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(change.Value as string, "on", StringComparison.OrdinalIgnoreCase));
+}
