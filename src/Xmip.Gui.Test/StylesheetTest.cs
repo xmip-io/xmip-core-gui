@@ -16,7 +16,7 @@ public sealed partial class StylesheetTest
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixture", "xmip.css"));
 
     // Every rule of the sheet, each of a media query's on its own.
-    private static readonly Match[] Rules = Rule().Matches(Sheet).ToArray();
+    private static readonly IReadOnlyList<Match> Rules = Rule().Matches(Sheet);
 
     [Fact]
     public void EveryColorTheRuntimeNamesIsPaintedByItsOwnToken()
