@@ -176,7 +176,7 @@
                 <span class="evidence">@Evidence(record)<FromToLine Said="Surface.FromTo(record.Scope)" /></span>
                 <span class="age">@English.Age(record.Observed)</span>
                 @* Paused is a mood (ADR-0041): the record says so itself. *@
-                @if (Role.MayOperate() && ScopeTree.Pausable(record.Scope))
+                @if (ScopeTree.Pausable(record.Scope))
                 {
                     @ScopeAct(Attention, record.Scope, record.State == HealthState.Paused)
                 }
@@ -222,15 +222,9 @@
                 <span class="evidence">@WorstEvidence(onNode)</span>
                 <span class="age">@English.Figures(Surface.Figures(nodeScope))<PressureLine Pressure="Surface.Pressure(nodeScope)" /></span>
                 @* An Operator can pause a whole node: it pauses everything
-                   beneath the scope (ADR-0027). An Observer is shown nothing. *@
-                @if (Role.MayOperate())
-                {
-                    @ScopeAct(NodeRows, nodeScope, onNode.Any(r => r.State == HealthState.Paused))
-                }
-                else
-                {
-                    <span></span>
-                }
+                   beneath the scope (ADR-0027). An Observer sees it greyed,
+                   in the gate's words (ActSaid.Greyed). *@
+                @ScopeAct(NodeRows, nodeScope, onNode.Any(r => r.State == HealthState.Paused))
             </div>
         }
     }
@@ -255,8 +249,9 @@
             ScopeTree.Location(segment) ?? segment)),
     ];
 
-    // The role decides whether actions are even offered (ADR-0009): an Observer
-    // watches and is shown no Pause or Resume; an Operator acts.
+    // The role decides whether an act is taken (ADR-0009): an Operator acts;
+    // an Observer watches, and sees every Pause and Resume greyed with why
+    // (ADR-0052, amendment 2026-12-09).
     [Inject]
     private RoleContext Role { get; set; } = default!;
 
@@ -393,18 +388,20 @@
         Answered.Section == section ? Answered.Said : string.Empty;
 
     // Pause, or Resume where the scope is paused, with what it does as its
-    // tooltip; greyed in the surface's own words where it declines every
+    // tooltip; greyed with why, as the action bar greys an act
+    // (ActSaid.Greyed): in the surface's own words where it declines every
     // act — a snapshot is never acted on — read from what the surface says
-    // it takes, never its kind (IOperatorSurface.Declines; ADR-0052,
-    // amendment 2026-12-09), so a press asks nothing it would only decline.
+    // it takes, never its kind (IOperatorSurface.Declines), and in the gate's
+    // words for a role that may not act (ADR-0052, amendment 2026-12-09); a
+    // greyed press asks nothing.
     private RenderFragment ScopeAct(string section, string scope, bool paused)
     {
         ScopeAction action = paused ? ScopeAction.Resume : ScopeAction.Pause;
         string word = paused ? "Resume" : "Pause";
-        string declines = Surface.Declines;
-        bool greyed = declines.Length > 0;
+        string why = ActSaid.Greyed(Surface, Role);
+        bool greyed = why.Length > 0;
         string title = greyed
-            ? declines
+            ? why
             : $"{word} everything at and beneath {ScopeTree.Name(scope)}, asked at its "
                 + "node's door; what it answers is said above these rows";
 
@@ -417,7 +414,7 @@
     // role may not act and audits both (ADR-0009, amendment 2026-10-06).
     private void Control(string section, string scope, ScopeAction action)
     {
-        if (Surface.Declines.Length > 0)
+        if (ActSaid.Greyed(Surface, Role).Length > 0)
         {
             return;
         }

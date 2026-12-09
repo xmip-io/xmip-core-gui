@@ -76,6 +76,25 @@ public static class ActSaid
     }
 
     /// <summary>
+    /// Why an act is greyed before anything is asked, or empty where it is
+    /// offered: the surface's own words where it declines every act — a
+    /// snapshot is never acted on (<see cref="IOperatorSurface.Declines"/>) —
+    /// else the gate's refusal where the person at the keyboard may not act
+    /// (<see cref="MayNot"/>). One rule for the action bar and the Monitor's
+    /// Pause and Resume, so every role sees every act, greyed with why
+    /// (ADR-0052, amendment 2026-12-09).
+    /// </summary>
+    public static string Greyed(IOperatorSurface surface, RoleContext role)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+        ArgumentNullException.ThrowIfNull(role);
+
+        return surface.Declines is { Length: > 0 } declines
+            ? declines
+            : role.MayOperate() ? string.Empty : MayNot(role);
+    }
+
+    /// <summary>
     /// What came of an action on one object, recorded in this host's audit
     /// (ADR-0062) as <c>&lt;type&gt;.&lt;action&gt;</c> — the type's word and
     /// the action's, the runtime's — with the node, the object by its type's

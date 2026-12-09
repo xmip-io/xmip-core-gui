@@ -153,24 +153,22 @@
         }
 
         IReadOnlyList<IActionable> objects = [.. selected];
-        (bool MayAct, string Declines) may = (Role.MayOperate(), Surface.Declines);
+        string greyed = ActSaid.Greyed(Surface, Role);
 
         return new Group(
             type,
             objects,
-            [.. type.Actions.Select(action => Offered(action, objects, may))]);
+            [.. type.Actions.Select(action => Offered(action, objects, greyed))]);
     }
 
     // Whether an action applies to any of the objects, and the tooltip that
     // says so: what it does, else why it is greyed — the runtime's preview
-    // per object, an action that is no act in its own words, the surface's
-    // words where it declines every act, or the gate's refusal for a role
-    // that may not act.
+    // per object, an action that is no act in its own words, or, before any
+    // object, the surface's words where it declines every act or the gate's
+    // refusal for a role that may not act (ActSaid.Greyed).
     private Offer Offered(
-        ActionDeclared action, IReadOnlyList<IActionable> objects,
-        (bool MayAct, string Declines) may)
+        ActionDeclared action, IReadOnlyList<IActionable> objects, string greyed)
     {
-        (bool mayAct, string declines) = may;
         ActionPreview preview = Surface.Preview(action.Id, objects);
         string[] why =
         [
@@ -183,14 +181,9 @@
             return new Offer(action, preview, false, why.Length > 0 ? why[0] : action.Says);
         }
 
-        if (declines.Length > 0)
+        if (greyed.Length > 0)
         {
-            return new Offer(action, preview, false, declines);
-        }
-
-        if (!mayAct)
-        {
-            return new Offer(action, preview, false, ActSaid.MayNot(Role));
+            return new Offer(action, preview, false, greyed);
         }
 
         if (preview.Acts == 0)

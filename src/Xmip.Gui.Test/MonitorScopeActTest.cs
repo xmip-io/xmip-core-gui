@@ -2,7 +2,7 @@ using AngleSharp.Dom;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Xmip.Gui.Pages;
-using Xmip.Operate;
+using Xmip.Gui.Surface;
 using Xmip.Surface;
 
 namespace Xmip.Gui.Test;
@@ -14,9 +14,9 @@ namespace Xmip.Gui.Test;
 /// (StylesheetTest), and the answer dropped, so a press the node refused said
 /// nothing. Each says what it does as its tooltip and what came of it above
 /// the rows of its section, a refusal in red; over the snapshot itself,
-/// which is never acted on, each is greyed in its words and a press asks
-/// nothing. Rendered over the surface library's cluster fixture, as an
-/// Operator.
+/// which is never acted on, each is greyed in its words, and for an Observer
+/// in the gate's, and a press asks nothing. Rendered over the surface
+/// library's cluster fixture, as an Operator unless a test says otherwise.
 /// </summary>
 public sealed class MonitorScopeActTest : BunitContext
 {
@@ -87,6 +87,31 @@ public sealed class MonitorScopeActTest : BunitContext
         Assert.Empty(page.FindAll(".subs-said"));
     }
 
+    [Fact]
+    public void AnObserverSeesPauseGreyedInTheGatesWordsAndNothingIsAsked()
+    {
+        // Every role sees every act, as on the action bar; an Observer's is
+        // greyed with the gate's refusal, over a surface that would ask.
+        RoleContext observer = new(Role.Observer, RoleAssignment.ProcessCaller());
+        Services.AddSingleton(observer);
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(Fixture)));
+        IRenderedComponent<Cluster> page = Render<Cluster>();
+        IReadOnlyList<IElement> acts = NodeActs(page);
+
+        Assert.NotEmpty(acts);
+        Assert.All(acts, act =>
+        {
+            Assert.Equal("true", act.GetAttribute("aria-disabled"));
+            Assert.Contains("greyed", act.ClassList);
+            Assert.Equal(ActSaid.MayNot(observer), act.GetAttribute("title"));
+        });
+
+        acts[0].Click();
+
+        Assert.Empty(Asked());
+        Assert.Empty(page.FindAll(".subs-said"));
+    }
+
     private static IReadOnlyList<IElement> NodeActs(IRenderedComponent<Cluster> page)
     {
         return page.FindAll("section.nodes .row button.act");
@@ -95,18 +120,15 @@ public sealed class MonitorScopeActTest : BunitContext
     // Each scope act the gate was asked, oldest first, by its word.
     private string[] Asked()
     {
-        if (!File.Exists(Path.Combine(Audited, "audit.toml")))
-        {
-            return [];
-        }
-
-        return
-        [
-            .. new ProgramAudit("Xmip.Gui.Test", Audited)
-                .Read(new AuditQuery { Order = "ascending" })
-                .Records
-                .Where(record => record.Action == GatedOperator.AuditAction)
-                .Select(record => record.Properties["act"]),
-        ];
+        return File.Exists(Path.Combine(Audited, "audit.toml"))
+            ?
+            [
+                .. new ProgramAudit("Xmip.Gui.Test", Audited)
+                    .Read(new AuditQuery { Order = "ascending" })
+                    .Records
+                    .Where(record => record.Action == GatedOperator.AuditAction)
+                    .Select(record => record.Properties["act"]),
+            ]
+            : [];
     }
 }

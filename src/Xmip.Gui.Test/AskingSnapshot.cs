@@ -25,6 +25,11 @@ internal sealed class AskingSnapshot(string path) : IOperatorSurface, IDisposabl
     public string Declines => string.Empty;
 
     /// <inheritdoc />
+    /// <remarks>As a test says it: empty, this machine, unless a test reads
+    /// the snapshot as a cluster on another machine.</remarks>
+    public string Elsewhere { get; init; } = string.Empty;
+
+    /// <inheritdoc />
     public ScopeIndex Index()
     {
         return read.Index();

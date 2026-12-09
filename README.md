@@ -156,15 +156,17 @@ is `/monitor?scope=<scope>`: it starts at the cluster the publisher publishes at
 node rows and *Needs attention* rows are links, each row carries its figures,
 and at a scope that has a record of its own — a Location's verdict, or the
 leaf at the bottom — that record stands whole above what is beneath it.
-For an Operator, a *Needs attention* row whose stage pauses and every
-node's row carry Pause, or Resume where the scope is paused — a scope's
-acts, which stay the operator boundary's (ADR-0052, amendment 2026-12-09,
-clause 8) — each saying what it does as its tooltip and asked through the
-one gate; what it came to is said above that section's rows, a refusal in
-red (`ActAnswer`, the line the subscriptions views say an act's answer in
-too). Over a surface that declines every act each is greyed in its words
-and asks nothing. The demo of 2026-12-09 found the node rows' in a column
-of no width and the answer dropped. Beneath a row's six figures stands the pressure on what a node bounds
+A *Needs attention* row whose stage pauses and every node's row carry
+Pause, or Resume where the scope is paused — a scope's acts, which stay the
+operator boundary's (ADR-0052, amendment 2026-12-09, clause 8) — each
+saying what it does as its tooltip and asked through the one gate; what it
+came to is said above that section's rows, a refusal in red (`ActAnswer`,
+the line the subscriptions views say an act's answer in too). Every role
+sees them, greyed with why as the action bar greys an act
+(`ActSaid.Greyed`): over a surface that declines every act in its words,
+for an Observer in the gate's, and a greyed press asks nothing. The demo
+of 2026-12-09 found the node rows' in a column of no width and the answer
+dropped. Beneath a row's six figures stands the pressure on what a node bounds
 (`PressureLine`; ADR-0076 clause 5), each published figure carrying its
 meaning as its tooltip, the runtime's words (`PressureFigure.Meaning`,
 `observe::Figure`'s description), and a mood's word carries what it means,
@@ -235,7 +237,9 @@ which prerendered a blank spacer). A record opens whole, every property with
 it. The view reads the audit of the machine its host runs on — the directory
 `Xmip:AuditDirectory` names, else `XMIP_AUDIT_DIRECTORY` — and says so in
 words where there is none, where the runtime's library cannot be loaded, and
-over a remote surface, whose cluster's audit stays on its own machine. The
+where the cluster in view runs on another machine, whose audit stays there —
+read from what the surface says of where its cluster runs
+(`IOperatorSurface.Elsewhere`), never its kind. The
 Monitor's drill links each scope to its audit beside its configuration.
 *verify chains* beside the count (`verify=yes` in the address) walks the
 audit chain of each writer of the records matched — a node's location, or a
@@ -262,7 +266,8 @@ yet available), over a surface that declines every act its words — a
 snapshot is never acted on, read from what the surface says it takes
 (`IOperatorSurface.Declines`) and never its kind, so a press asks nothing;
 the demo of 2026-12-09 found every act drawn over a roll's snapshot and
-each press refused — and for a role that may not act the gate's refusal:
+each press refused — and for a role that may not act the gate's refusal
+(`ActSaid.Greyed`, the one rule the Monitor's Pause and Resume grey by):
 every role sees every action, only an Operator takes one. Chosen, an action shows
 its preview, the one sentence it asks and every object, those it does not
 apply to with why, and waits for **Confirm**. Confirmed, it is taken once
