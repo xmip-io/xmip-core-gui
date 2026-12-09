@@ -434,7 +434,12 @@ attempted it, how often it was refused and when last, counted from the
 publication this view follows, which the probe is given as its TOML
 (`IOperatorSurface.Published`), asked when the view probes and never at a
 tick; refused attempts first, then openings never used (ADR-0072, amendment
-2026-12-08). What a Quest does
+2026-12-08). The Proxy Report, `?report=Proxy`, probes at once too: the
+same crossings, each reached or accepted within the proxy settings the file
+names beside it and each node's own `[proxy]`, and each one through a proxy
+probed through it, an inspecting proxy's certificate flagged (ADR-0078),
+each heading's tooltip and each row's from the runtime as every Quest's are.
+What a Quest does
 not answer is left out, never shown as nothing found. A probe reads and
 changes nothing, so every role may list and probe, an Observer included; the
 runtime records each in this host's audit as `quest.probe`, and the view
