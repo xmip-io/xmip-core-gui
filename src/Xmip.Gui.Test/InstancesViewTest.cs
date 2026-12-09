@@ -10,13 +10,16 @@ namespace Xmip.Gui.Test;
 /// <summary>
 /// The Instances view (runtime-model.md section 22; ADR-0066, amendment
 /// 2026-11-25): over a publication of the test cluster whose work processing node
-/// runs Order in parts — one Instance waiting for the rest of its order, one
-/// failed by a Message that waits in its queue — and whose receiving node
-/// runs Returns. Each Work Process with its Instances and the Messages that
-/// failed in its queue; the drill to a node and to one Instance with its
-/// values and history of Messages; Retry and Dismiss for an Operator,
-/// declined by the snapshot, which is never acted on (ADR-0014, amendment
-/// 2026-11-13), each in the host's audit as <c>message.retry</c> or
+/// runs Order in parts — one Instance waiting for the rest of its order, its
+/// Message received at OrdersIn on the receiving node, one failed by a
+/// Message that waits in its queue — and whose receiving node runs Returns;
+/// and over one whose sending node runs the Send Location BillingHttps of the
+/// Send Port Billing (ADR-0066, amendment 2026-12-09). Each Work Process
+/// with its Instances and the Messages that failed in its queue; the drill
+/// to a node and to one Instance with its values and history of Messages;
+/// Retry and Dismiss for an Operator, declined by the snapshot, which is
+/// never acted on (ADR-0014, amendment 2026-11-13), each in the host's
+/// audit as <c>message.retry</c> or
 /// <c>message.dismiss</c>; the list an Observer is shown without them.
 /// </summary>
 public sealed class InstancesViewTest : BunitContext
@@ -45,6 +48,8 @@ public sealed class InstancesViewTest : BunitContext
                 + "started_unix_nanos = 1000000000\n")
             + "[[work_process_instances.instances.history]]\nat_unix_nanos = 1000000000\n"
             + "what = \"started\"\nmessage = \"m-1\"\njourney = \"j-0\"\n"
+            + Hop("received", Receiver, "OrdersIn", 900000000)
+            + Hop("work-processed", Processor, "Order in parts", 1000000000)
             + Instance("i-2", "state = \"failed\"\ncode = \"offline\"\n"
                 + "reason = \"the unit cannot reach its stock\"\nfailed_by = \"j-1\"\n"
                 + "started_unix_nanos = 3000000000\nstopped_unix_nanos = 4000000000\n")
@@ -63,7 +68,17 @@ public sealed class InstancesViewTest : BunitContext
     private static string Instance(string id, string rest)
     {
         return $"[[work_process_instances.instances]]\ninstance = \"{id}\"\n{rest}"
-            + "turns = 2\nupdated_unix_nanos = 5000000000\n";
+            + "updated_unix_nanos = 5000000000\n";
+    }
+
+    // One step of the Instance written last: what, on which node, by which
+    // Definition — a send's by its Send Location, for `port` — when.
+    private static string Hop(
+        string step, string node, string definition, long at, string port = "")
+    {
+        return $"[[work_process_instances.instances.path]]\nstep = \"{step}\"\n"
+            + $"node = \"{Names.Scope}/node/{node}\"\ndefinition = \"{definition}\"\n"
+            + $"port = \"{port}\"\nmessage = \"m-1\"\nat_unix_nanos = {at}\n";
     }
 
     /// <inheritdoc />
@@ -184,6 +199,10 @@ public sealed class InstancesViewTest : BunitContext
             "started", one.Find("table.instance-history tbody").TextContent,
             StringComparison.Ordinal);
         Assert.Equal(
+            ($"{Receiver} › {Processor}", $"received at OrdersIn on {Receiver}"),
+            (one.Find(".instance-detail dd.instance-path").TextContent,
+                one.Find("table.instance-steps tbody td:nth-child(2)").TextContent));
+        Assert.Equal(
             [
                 "instances",
                 $"cluster {Names.Name}",
@@ -194,6 +213,47 @@ public sealed class InstancesViewTest : BunitContext
         Assert.Equal(
             one.Find(".instance-detail h2").GetAttribute("title"),
             one.FindAll(".crumbs .crumb-btn")[^1].GetAttribute("title"));
+    }
+
+    [Fact]
+    public void EachInstanceSaysItsPathAndTheKindOfASectionChoosesItsKind()
+    {
+        string sent = _place.Inside("sent.xmip");
+        string sender = Names.WithRole("sending");
+        File.WriteAllText(
+            sent,
+            $"node = \"{Names.Scope}\"\n"
+            + $"[[work_process_instances]]\nnode = \"{Names.Scope}/node/{sender}\"\n"
+            + "kind = \"send-location\"\nwork_process = \"BillingHttps\"\n"
+            + Instance("j-5", "state = \"completed\"\nstarted_unix_nanos = 7000000000\n")
+            + Hop("sent", sender, "BillingHttps", 7000000000, "Billing")
+            + $"[[work_process_instances]]\nnode = \"{Names.Scope}/node/{Processor}\"\n"
+            + "work_process = \"Order in parts\"\n"
+            + Instance("i-1", "state = \"waiting\"\nstarted_unix_nanos = 1000000000\n"));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(sent)));
+        IRenderedComponent<Instances> page = At("/instances", Role.Observer);
+
+        Assert.Equal(
+            ["Send Location BillingHttps · j-5", "Work Process Order in parts · i-1"],
+            page.FindAll("tr.instance-row .instance-heading a")
+                .Select(link => link.TextContent.Trim()));
+        Assert.Equal(
+            (sender, $"sent by Billing through BillingHttps on {sender}"),
+            (page.Find("tr.instance-row .instance-path").TextContent,
+                page.Find("tr.instance-row .instance-path").GetAttribute("title")));
+        Assert.Contains(
+            InstanceTable.PathSaid, Attribute(page, "table.instance-table th", "title"));
+        Assert.Equal(
+            ["send-location", "work-process"],
+            Attribute(page, "section.work-process", "data-kind"));
+        Assert.Equal(
+            ["Send Location", "Work Process"],
+            page.FindAll("section.work-process .instance-kind").Select(kind => kind.TextContent));
+
+        string chosen = page.Find("section.work-process .instance-kind").GetAttribute("href") ?? "";
+        Assert.Contains("kind=send-location", chosen, StringComparison.Ordinal);
+        Services.GetRequiredService<NavigationManager>().NavigateTo(chosen);
+        Assert.Equal(["j-5"], Attribute(Render<Instances>(), "tr.instance-row", "data-instance"));
     }
 
     [Fact]

@@ -7,7 +7,9 @@
    runtime's (ADR-0066, amendment 2026-12-08), a link that opens it with its
    history of Messages, its tooltip saying what each part is — its node, its
    state, when it started and how long it ran, what it waits for and until
-   when, each Correlation it holds a key in, its own values and its turns.
+   when, each Correlation it holds a key in, its own values and its path —
+   each node a Message of it took a step on, its tooltip each step in words,
+   the runtime's (ADR-0066, amendment 2026-12-09).
    Newest started first; the name, the state, when it started and how long it
    ran each sort it by a click on its head, and again the other way, the
    identifier breaking a tie (the owner, 2026-12-08: "The instances, sorted by
@@ -29,7 +31,7 @@
             <th>until</th>
             <th>correlation</th>
             <th>values</th>
-            <th>turns</th>
+            <th title="@PathSaid">path</th>
         </tr>
     </thead>
     <tbody>
@@ -48,7 +50,7 @@
                 <td>@(one.Until?.ToString("u", CultureInfo.InvariantCulture))</td>
                 <td>@Pairs(one.Correlations)</td>
                 <td class="instance-values">@Pairs(one.Values)</td>
-                <td>@English.Figure(one.Turns)</td>
+                <td class="instance-path" title="@one.PathTitle">@one.PathShown</td>
             </tr>
         }
     </tbody>
@@ -61,7 +63,16 @@
         + "open one for its values and its history of Messages.";
 
     /// <summary>What the node column is, as its tooltip says.</summary>
-    public const string NodeSaid = "The node that runs its Work Process.";
+    public const string NodeSaid =
+        "The node that runs its Definition: the Work Process, the Receive Location or the "
+        + "Send Location.";
+
+    /// <summary>What the path column is, as its tooltip says.</summary>
+    public const string PathSaid =
+        "Where its Messages went: each step one took — received at a Receive Location, "
+        + "work-processed by a Work Process, sent by a Send Port through the Send Location that "
+        + "sent it after any failover — by the node that took it, oldest first; each step in "
+        + "words as its tooltip.";
 
     /// <summary>What a duration is, as its tooltip says.</summary>
     public const string DurationSaid =

@@ -8,15 +8,21 @@
 
 <ClusterChooser Cluster="@Cluster" />
 
-@* The Instances of each Work Process (runtime-model.md section 22; ADR-0066,
+@* The Instances of each Work Process, Receive Location and Send Location
+   (runtime-model.md section 22; ADR-0066,
    amendment 2026-11-25; the owner, 2026-11-25: "A Work Process is like an
    Orchestration in BizTalk. So it is aware via subscriptions, even when
    running or not"): which Instances each Work Process has, as BizTalk's
    console shows running, dehydrated and suspended ones — each running,
    waiting for a Message of its key until its deadline, failed with its code
-   and why, dismissed or completed, its own values and its turns — and the
-   Messages that failed in its queue. Each is headed by its kind, its Work
-   Process's name, then its identifier, in the list, the opened one and its
+   and why, dismissed or completed, its own values and its path — each node
+   a Message of it took a step on, each step in words as its tooltip — and the
+   Messages that failed in its queue; a Receive Location's Instance is a
+   Message it received, a Send Location's a Journey it sent one on, the
+   Location its Send Port's failover took (ADR-0066,
+   amendment 2026-12-09; the owner, 2026-12-08: "jumps between processes or
+   nodes is instructive"). Each is headed by its kind, its Definition's
+   name, then its identifier, in the list, the opened one and its
    crumb alike, the tooltip saying each part (ADR-0066, amendment 2026-12-08;
    the owner, the same day: "They have to have more than a guid as header").
    Every Instance chosen is one table across Work Processes and nodes, newest
@@ -24,7 +30,8 @@
    breaking a tie (ADR-0066, amendment 2026-12-08; the owner: "The
    instances, sorted by id does not help"); each Work Process's count and its
    queue beneath. One opened shows its history of Messages. The drill is in
-   the address: where, the Work Process, the Instance and the order are a
+   the address: where, the kind, the Definition — each section's kind and
+   name a link to it — the Instance and the order are a
    link that reproduces the view. An Operator retries or dismisses a failed
    Message, which the node that runs the Work Process takes; an Observer is
    shown the Instances and no act. *@
@@ -52,8 +59,11 @@
         }
         @foreach (WorkProcessInstances process in Shown)
         {
-            <section class="work-process" data-work-process="@process.WorkProcess">
+            <section class="work-process" data-work-process="@process.WorkProcess"
+                     data-kind="@process.Kind">
                 <h2>
+                    <a class="instance-kind" href="@Link(Asking with { Kind = process.Kind })"
+                       title="@KindSaid">@process.KindName</a>
                     <a href="@Link(Asking with { WorkProcess = process.WorkProcess })">
                         @process.WorkProcess</a>
                     on @ScopeTree.Node(process.Node)
@@ -74,10 +84,14 @@
 
 @code {
     [SupplyParameterFromQuery(Name = "location")] public string? AskedLocation { get; set; }
+    [SupplyParameterFromQuery(Name = "kind")] public string? AskedKind { get; set; }
     [SupplyParameterFromQuery(Name = "work-process")] public string? AskedWorkProcess { get; set; }
     [SupplyParameterFromQuery(Name = "instance")] public string? AskedInstance { get; set; }
     [SupplyParameterFromQuery(Name = "sort")] public string? AskedSort { get; set; }
     [SupplyParameterFromQuery(Name = "order")] public string? AskedOrder { get; set; }
+
+    /// <summary>What a section's kind does, as its tooltip says.</summary>
+    public const string KindSaid = "Only the Instances of this kind.";
 
     private WorkProcessInstanceQuery Asking { get; set; } = new();
 
@@ -102,7 +116,7 @@
     private string Counted =>
         $"{English.Figure((ulong)Shown.Sum(process => process.Instances.Count))} of "
         + $"{English.Figure((ulong)Listed.Instances.Count())} Instance(s) · each node publishes "
-        + "the newest twenty of each Work Process it runs";
+        + "the newest twenty of each Work Process, Receive Location and Send Location it runs";
 
     protected override void Read()
     {
@@ -117,6 +131,7 @@
         Asking = new WorkProcessInstanceQuery
         {
             Location = location,
+            Kind = string.IsNullOrEmpty(AskedKind) ? null : AskedKind,
             WorkProcess = string.IsNullOrEmpty(AskedWorkProcess) ? null : AskedWorkProcess,
             Instance = string.IsNullOrEmpty(AskedInstance) ? null : AskedInstance,
             Sort = string.IsNullOrEmpty(AskedSort) ? null : AskedSort,

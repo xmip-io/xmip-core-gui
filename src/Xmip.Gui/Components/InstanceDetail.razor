@@ -1,13 +1,16 @@
 @using System.Globalization
 
-@* One Instance of a Work Process, opened (runtime-model.md section 22;
-   ADR-0066, amendment 2026-11-25), under its heading — its kind, its Work
-   Process's name, then its identifier, its tooltip saying each (amendment
+@* One Instance of a Work Process, a Receive Location or a Send Location, opened
+   (runtime-model.md section 22; ADR-0066, amendments 2026-11-25 and
+   2026-12-09), under its heading — its kind, its Definition's name, then its
+   identifier, its tooltip saying each (amendment
    2026-12-08): where it stands — running, waiting for a
    Message of its key until its deadline, failed with its code and why,
    dismissed or completed — when it started and how long it ran (amendment
    2026-12-08), each Correlation it holds a key in, its own
-   values, and its history of Messages in the order handled, each with the
+   values, its path — each step its Messages took, in words, by the node
+   that took it (amendment 2026-12-09) — and its history of Messages in the
+   order handled, each with the
    Journey of its turn. Where it failed, the Message whose turn failed it is
    retried or dismissed as every failed Message is: Retry takes that turn
    again from where the Instance stood, Dismiss ends the Instance. *@
@@ -33,7 +36,8 @@
         {
             <dt>threw</dt><dd class="instance-threw">@Instance.Code: @Instance.Reason</dd>
         }
-        <dt>turns</dt><dd>@English.Figure(Instance.Turns)</dd>
+        <dt title="@InstanceTable.PathSaid">path</dt>
+        <dd class="instance-path" title="@Instance.PathTitle">@Instance.PathShown</dd>
         <dt>written</dt><dd>@English.Age(Instance.Updated)</dd>
     </dl>
     <h3>values</h3>
@@ -49,6 +53,27 @@
                 <dt>@name</dt><dd>@value</dd>
             }
         </dl>
+    }
+    <h3 title="@InstanceTable.PathSaid">path</h3>
+    @if (Instance.Path.Count == 0)
+    {
+        <p class="empty">@Instance.PathTitle</p>
+    }
+    else
+    {
+        <table class="subs-table instance-steps">
+            <thead><tr><th>at</th><th>step</th><th>message</th></tr></thead>
+            <tbody>
+                @foreach (InstanceHopRecord step in Instance.Path)
+                {
+                    <tr>
+                        <td>@step.At.ToString("o", CultureInfo.InvariantCulture)</td>
+                        <td>@step.Said</td>
+                        <td>@step.Message</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     }
     <h3>history of Messages</h3>
     @if (Instance.Earlier > 0)

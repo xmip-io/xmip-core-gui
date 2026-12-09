@@ -314,15 +314,22 @@ list and its two acts are written once (`FailedActs.razor`), and the act
 itself once (`MessageActing`), for this place and the Instances view.
 
 **The Instances view** (`/instances`; runtime-model.md section 22; ADR-0066,
-amendment 2026-11-25) lists the Instances of each Work Process, through
-`IOperatorSurface.WorkProcessInstances`: per Work Process and the node that
-runs it, each Instance by its heading — its kind, its Work Process's name,
-then its identifier, `Work Process Order in parts · 0198…`, the runtime's
+amendments 2026-11-25 and 2026-12-09) lists the Instances of each Work
+Process, Receive Location and Send Location, through
+`IOperatorSurface.WorkProcessInstances`: per Definition and the node that
+runs it, its kind a link that chooses that kind, each Instance by its
+heading — its kind, its Definition's name, then its identifier,
+`Work Process Order in parts · 0198…`, `Send Location BillingHttps · 0198…`,
+the runtime's
 words, its tooltip saying what each part is (ADR-0066, amendment
 2026-12-08), in the list, the one opened and its crumb alike — with its
 node, its state: running, waiting, failed, dismissed or completed; when it
 started and how long it ran, what it waits for and until when, each
-Correlation it holds a key in, its own values and its turns, in one table,
+Correlation it holds a key in, its own values and its path, each node a
+Message of it took a step on, `RX1 › WP1 › TX3`, its tooltip each step in
+the runtime's words, `sent by Billing through BillingHttps on TX3` (the
+owner, 2026-12-08: *jumps between processes or nodes is instructive*), in
+one table,
 newest started first; a click on the name, state, started or duration
 heading sorts by it, a second click turning the order, the identifier only
 breaking a tie, each heading's tooltip saying so (ADR-0066, amendment
@@ -334,7 +341,8 @@ node → one Instance, a Work Process's heading narrows to it, all
 makes too — all in the address, the order too
 (`/instances?location=xmip:///CL1/node/WP1&instance=<id>`,
 `/instances?sort=duration&order=ascending`). The one opened
-shows the same and its history of Messages in the order handled,
+shows the same, each step of its path, and its history of Messages in the
+order handled,
 each with the Journey of its turn, and, where it failed, why and the Message
 whose turn failed it. An Operator is offered Retry and Dismiss on each failed
 Message, the list's and the one opened's alike: Retry takes the Message's
