@@ -21,7 +21,7 @@ public sealed class MonitorDrillTest : BunitContext
 {
     private static readonly TestCluster Names = TestCluster.Read();
     private static readonly string Sender = Names.WithRole("sending");
-    private static readonly string Leaf = $"{Names.Scope}/node/{Sender}/send/tcp/json";
+    private static readonly string Leaf = $"{Names.Scope}/node/{Sender}/SendPort/tcp/json";
 
     public MonitorDrillTest()
     {
@@ -99,9 +99,11 @@ public sealed class MonitorDrillTest : BunitContext
         Assert.Contains(
             "2/3 rounds passed, 1 failed", record.TextContent, StringComparison.Ordinal);
         Assert.Contains("severity 40", record.TextContent, StringComparison.Ordinal);
-        // A stage's crumb reads by its title (ScopeIndex.Label; ADR-0052,
-        // amendment 2026-11-11): until 2026-11-11 it said the word, send.
-        Assert.Equal([Names.Name, "node", Sender, "Send", "tcp", "json"], Crumbs(bottom));
+        // A kind's crumb reads by its title (ScopeIndex.Label; ADR-0027,
+        // amendment 2026-12-09): until 2026-11-11 a stage's said the word,
+        // send, and until 2026-12-09 the stage's title, Send.
+        Assert.Equal(
+            [Names.Name, "node", Sender, "Send Port", "tcp", "json"], Crumbs(bottom));
     }
 
     [Fact]
@@ -111,7 +113,7 @@ public sealed class MonitorDrillTest : BunitContext
         AngleSharp.Dom.IElement why = page.Find("section.cluster .why a.leaf");
 
         Assert.Equal(ScopeLink.Monitor(Leaf), why.GetAttribute("href"));
-        Assert.Equal($"node/{Sender}/send/tcp/json", why.TextContent);
+        Assert.Equal($"node/{Sender}/SendPort/tcp/json", why.TextContent);
 
         // The leaf's mood says what it means as its tooltip, the runtime's
         // words (observe::Health::meaning).
@@ -181,7 +183,7 @@ public sealed class MonitorDrillTest : BunitContext
         // only its fine identity step, and the cause was gone.
         using TestFolder folder = new("own");
         string path = folder.Inside("own.xmip");
-        string location = $"{Names.Scope}/node/{Sender}/send/dns/regex";
+        string location = $"{Names.Scope}/node/{Sender}/SendPort/dns/regex";
         File.WriteAllText(path, $"""
             node = "{Names.Scope}"
             [[records]]

@@ -127,7 +127,7 @@ public sealed class ClusterTopologyTest : BunitContext
 
         // An endpoint has nothing beneath it: it ends at its configuration.
         Assert.Contains(
-            ScopeLink.Configuration($"{Nodes}/{Receiver}/receive/tcp"), Hrefs(stage));
+            ScopeLink.Configuration($"{Nodes}/{Receiver}/ReceiveLocation/tcp"), Hrefs(stage));
     }
 
     [Fact]
@@ -256,7 +256,7 @@ public sealed class ClusterTopologyTest : BunitContext
         Assert.Contains(
             party.FindAll(".topology-transports a"),
             link => link.GetAttribute("href")
-                == ScopeLink.Monitor($"{Nodes}/{Sender}/send/tcp"));
+                == ScopeLink.Monitor($"{Nodes}/{Sender}/SendPort/tcp"));
     }
 
     /// <summary>

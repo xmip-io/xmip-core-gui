@@ -151,7 +151,7 @@ public sealed class ActionBarTest : BunitContext
     public void AFineSendPortOffersPauseAndGreysResumeAsNotPaused()
     {
         ScopeObject port = new(
-            ObjectTypeNumber.SendPort, Sending, $"{Sending}/send/invoices", "fine");
+            ObjectTypeNumber.SendPort, Sending, $"{Sending}/SendPort/invoices", "fine");
         IRenderedComponent<ActionBar> bar = On(Role.Operator, port);
 
         Assert.Equal(["Pause", "Resume"], Bar.Actions(bar, "send-port"));
@@ -171,8 +171,8 @@ public sealed class ActionBarTest : BunitContext
     public void ASendPortOrReceiveLocationTheTopologyDrawsIsAnObjectOfTheBar()
     {
         Services.AddSingleton(new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
-        string send = $"{Sending}/{ScopeTree.Stages[^1]}";
-        string receive = $"{Sending}/{ScopeTree.Stages[0]}";
+        string send = $"{Sending}/SendPort";
+        string receive = $"{Sending}/ReceiveLocation";
         TopologyNode stage = Drawn("n/send", "n", "Send", TopologyNodeKind.Stage, send);
         TopologyNode port = Drawn(
             "n/send/invoices", "n/send", "invoices", TopologyNodeKind.Endpoint, $"{send}/invoices");

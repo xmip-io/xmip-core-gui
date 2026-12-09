@@ -50,7 +50,8 @@
         <ActionBar Surface="Surface" Objects="Picked.Of(Shown)" Acted="Read" />
 
         <DeadMessageTable Records="Shown" Query="Asking" Carried="@Carried" Picked="Picked"
-                          PickedChanged="StateHasChanged" PathOf="Surface.FromTo" />
+                          PickedChanged="StateHasChanged" PathOf="Surface.FromTo"
+                          Index="Surface.Index()" />
     }
 </section>
 

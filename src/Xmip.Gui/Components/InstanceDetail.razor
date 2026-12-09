@@ -1,21 +1,25 @@
 @using System.Globalization
 
-@* One Instance of a Work Process, opened (runtime-model.md section 22;
-   ADR-0066, amendment 2026-11-25), under its heading — its kind, its Work
-   Process's name, then its identifier, its tooltip saying each (amendment
-   2026-12-08): where it stands — running, waiting for a
+@* One Instance of a Work Process, a Receive Location or a Send Location, opened
+   (runtime-model.md section 22; ADR-0066, amendments 2026-11-25 and
+   2026-12-09), under its complete Xmip URI — the cluster, the node that runs
+   its Definition, a Location's Port, the Definition by its kind and name,
+   then its identifier, each step a link to what lies at and beneath it, its
+   tooltip saying what the step is (amendment 2026-12-09): where it stands —
+   running, waiting for a
    Message of its key until its deadline, failed with its code and why,
    dismissed or completed — when it started and how long it ran (amendment
    2026-12-08), each Correlation it holds a key in, its own
-   values, and its history of Messages in the order handled, each with the
-   Journey of its turn. Where it failed, the Journey whose turn failed it is
-   shown to the action bar as every failed Journey is (ADR-0052, amendment
-   2026-12-09): Resume takes that turn again from where the Instance stood,
-   Dismiss ends the Instance. *@
+   values, its path — each step its Messages took, in words, by the node
+   that took it, a link to the Definition that took it on that node
+   (amendment 2026-12-09) — and its history of Messages in the order
+   handled, each with the Journey of its turn. Where it failed, the Journey
+   whose turn failed it is shown to the action bar as every failed Journey
+   is (ADR-0052, amendment 2026-12-09): Resume takes that turn again from
+   where the Instance stood, Dismiss ends the Instance. *@
 <article class="subs-detail instance-detail">
-    <h2 title="@Instance.HeadingTitle">@Instance.Heading</h2>
+    <h2><XmipUri Steps="Instance.UriSteps" At="Drilled" /></h2>
     <dl class="subs-fields">
-        <dt>node</dt><dd>@Instance.Node</dd>
         <dt>state</dt><dd class="instance-state">@Instance.State</dd>
         <dt>started</dt>
         <dd class="instance-started">@(Instance.Started.ToString("u", CultureInfo.InvariantCulture))</dd>
@@ -34,7 +38,8 @@
         {
             <dt>threw</dt><dd class="instance-threw">@Instance.Code: @Instance.Reason</dd>
         }
-        <dt>turns</dt><dd>@English.Figure(Instance.Turns)</dd>
+        <dt title="@InstanceTable.PathSaid">path</dt>
+        <dd class="instance-path" title="@Instance.PathTitle">@Instance.PathShown</dd>
         <dt>written</dt><dd>@English.Age(Instance.Updated)</dd>
     </dl>
     <h3>values</h3>
@@ -50,6 +55,27 @@
                 <dt>@name</dt><dd>@value</dd>
             }
         </dl>
+    }
+    <h3 title="@InstanceTable.PathSaid">path</h3>
+    @if (Instance.Path.Count == 0)
+    {
+        <p class="empty">@Instance.PathTitle</p>
+    }
+    else
+    {
+        <table class="subs-table instance-steps">
+            <thead><tr><th>at</th><th>step</th><th>message</th></tr></thead>
+            <tbody>
+                @foreach (InstanceHopRecord step in Instance.Path)
+                {
+                    <tr>
+                        <td>@step.At.ToString("o", CultureInfo.InvariantCulture)</td>
+                        <td><a href="@At(step.Uri)" title="@HopSaid">@step.Said</a></td>
+                        <td>@step.Message</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     }
     <h3>history of Messages</h3>
     @if (Instance.Earlier > 0)
@@ -81,9 +107,24 @@
 </article>
 
 @code {
+    /// <summary>What a step of the path links to, as its tooltip says.</summary>
+    public const string HopSaid =
+        "The Definition that took this step, on the node that took it: every Instance of it "
+        + "there.";
+
     /// <summary>The Instance opened.</summary>
     [Parameter, EditorRequired]
     public WorkProcessInstanceRecord Instance { get; set; } = default!;
+
+    /// <summary>Where a step of its URI goes: this Instance for its last
+    /// step, the view standing at any other.</summary>
+    [Parameter, EditorRequired]
+    public Func<UriStepRecord, string> Drilled { get; set; } = _ => string.Empty;
+
+    /// <summary>The view standing at a URI: every Instance at or beneath
+    /// it.</summary>
+    [Parameter, EditorRequired]
+    public Func<string, string> At { get; set; } = _ => string.Empty;
 
     /// <summary>The surface the view reads and acts through.</summary>
     [Parameter, EditorRequired]

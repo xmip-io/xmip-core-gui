@@ -44,7 +44,8 @@
                     @entry.ReceiveLocation
                     @* From where its Location takes its work, to no Subscription:
                        the runtime's words (ADR-0052, amendment 2026-11-11). *@
-                    @if (PathOf?.Invoke(LocationScope(entry)) is { Said: true } path)
+                    @if (LocationScope(entry) is { } location
+                         && PathOf?.Invoke(location) is { Said: true } path)
                     {
                         <small class="from-to" title="@path.Path">
                             from @path.From → to @path.Unrouted
@@ -103,13 +104,40 @@
     [Parameter]
     public Func<string, FromTo>? PathOf { get; set; }
 
+    /// <summary>The publication's tree, where the Receive Location an entry
+    /// arrived at is found; none where the view has no surface to ask.</summary>
+    [Parameter]
+    public ScopeIndex? Index { get; set; }
+
+    // The Receive Locations of the index last asked, by node and name.
+    private ScopeIndex? _located;
+    private Dictionary<(string Node, string Name), string> _locations = new();
+
     // The rows drawn, which the head's selection selects.
     private IEnumerable<DeadMessageRecord> Drawn => Records.Take(Shown);
 
     // The Receive Location an entry was taken at, as the node publishes it:
-    // beneath the node's first stage, receive.
-    private static string LocationScope(DeadMessageRecord entry) =>
-        ScopeTree.Join([.. ScopeTree.Parts(entry.Node), ScopeTree.Stages[0], entry.ReceiveLocation]);
+    // the scope of the kind the first stage configures on the entry's node
+    // whose name reads as the entry's — beneath a Receive Port or not, its
+    // name encoded in the scope (ADR-0027, amendment 2026-12-09). None where
+    // the publication has no such Location.
+    private string? LocationScope(DeadMessageRecord entry)
+    {
+        if (Index is null)
+        {
+            return null;
+        }
+
+        if (!ReferenceEquals(_located, Index))
+        {
+            _locations = Index.Configured(ScopeTree.Stages[0])
+                .GroupBy(scope => (ScopeTree.NodeScope(scope), Index.Label(scope)))
+                .ToDictionary(group => group.Key, group => group.First());
+            _located = Index;
+        }
+
+        return _locations.GetValueOrDefault((entry.Node, entry.ReceiveLocation));
+    }
 
     // The columns shown and what each is headed, by DeadMessageQuery's words.
     private static readonly (string Column, string Heading)[] Columns =

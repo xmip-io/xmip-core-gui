@@ -10,14 +10,19 @@ namespace Xmip.Gui.Test;
 /// <summary>
 /// The Instances view (runtime-model.md section 22; ADR-0066, amendment
 /// 2026-11-25): over a publication of the test cluster whose work processing node
-/// runs Order in parts — one Instance waiting for the rest of its order, one
-/// failed by a Message that waits in its queue — and whose receiving node
-/// runs Returns. Each Work Process with its Instances and the Messages that
-/// failed in its queue; the drill to a node and to one Instance with its
-/// values and history of Messages; a failed Journey's Resume and Dismiss on
-/// the one action bar, declined by the snapshot, which is never acted on
-/// (ADR-0014, amendment 2026-11-13), each in the host's audit as
-/// <c>journey.resume</c> or <c>journey.dismiss</c>; greyed for an Observer.
+/// runs Order in parts — one Instance waiting for the rest of its order, its
+/// Message received at OrdersIn on the receiving node, one failed by a
+/// Message that waits in its queue — and whose receiving node runs Returns;
+/// and over one whose sending node runs the Send Location BillingHttps of the
+/// Send Port Billing (ADR-0066, amendment 2026-12-09). Each Work Process
+/// with its Instances and the Messages that failed in its queue, each
+/// Instance named by its complete Xmip URI, every step a link; the drill
+/// to a node, to a Port and a Definition by a step of a URI, and to one
+/// Instance with its values and history of Messages; a failed Journey's
+/// Resume and Dismiss on the one action bar, declined by the snapshot,
+/// which is never acted on (ADR-0014, amendment 2026-11-13), each in the
+/// host's audit as <c>journey.resume</c> or <c>journey.dismiss</c>; greyed
+/// for an Observer.
 /// </summary>
 public sealed class InstancesViewTest : BunitContext
 {
@@ -45,6 +50,8 @@ public sealed class InstancesViewTest : BunitContext
                 + "started_unix_nanos = 1000000000\n")
             + "[[work_process_instances.instances.history]]\nat_unix_nanos = 1000000000\n"
             + "what = \"started\"\nmessage = \"m-1\"\njourney = \"j-0\"\n"
+            + Hop("received", Receiver, "OrdersIn", 900000000, "Orders")
+            + Hop("work-processed", Processor, "Order in parts", 1000000000)
             + Instance("i-2", "state = \"failed\"\ncode = \"offline\"\n"
                 + "reason = \"the unit cannot reach its stock\"\nfailed_by = \"j-1\"\n"
                 + "started_unix_nanos = 3000000000\nstopped_unix_nanos = 4000000000\n")
@@ -63,7 +70,17 @@ public sealed class InstancesViewTest : BunitContext
     private static string Instance(string id, string rest)
     {
         return $"[[work_process_instances.instances]]\ninstance = \"{id}\"\n{rest}"
-            + "turns = 2\nupdated_unix_nanos = 5000000000\n";
+            + "updated_unix_nanos = 5000000000\n";
+    }
+
+    // One step of the Instance written last: what, on which node, by which
+    // Definition — a Location's for its Port, `port` — when.
+    private static string Hop(
+        string step, string node, string definition, long at, string port = "")
+    {
+        return $"[[work_process_instances.instances.path]]\nstep = \"{step}\"\n"
+            + $"node = \"{Names.Scope}/node/{node}\"\ndefinition = \"{definition}\"\n"
+            + $"port = \"{port}\"\nmessage = \"m-1\"\nat_unix_nanos = {at}\n";
     }
 
     /// <inheritdoc />
@@ -85,6 +102,23 @@ public sealed class InstancesViewTest : BunitContext
         return [.. page.FindAll(css).Select(element => element.GetAttribute(name) ?? string.Empty)];
     }
 
+    // The steps of the URI that names `instance` in its row, as each is shown.
+    private static string[] Steps(IRenderedComponent<Instances> page, string instance)
+    {
+        return
+        [
+            .. page.FindAll($"tr.instance-row[data-instance='{instance}'] a.uri-step")
+                .Select(step => step.TextContent),
+        ];
+    }
+
+    // The view a link goes to.
+    private IRenderedComponent<Instances> Followed(string? link)
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(link ?? string.Empty);
+        return Render<Instances>();
+    }
+
     [Fact]
     public void EachWorkProcessListsItsInstancesAndTheMessagesThatFailedInItsQueue()
     {
@@ -94,19 +128,23 @@ public sealed class InstancesViewTest : BunitContext
             ["Order in parts", "Returns"],
             Attribute(page, "section.work-process", "data-work-process"));
         Assert.Equal(["i-2", "i-3", "i-1"], Attribute(page, "tr.instance-row", "data-instance"));
-        // Headed by its kind, its Work Process and its identifier, the tooltip
-        // saying each (ADR-0066, amendment 2026-12-08).
+        // Named by its complete Xmip URI, each step a link with what it is as
+        // its tooltip (ADR-0066, amendment 2026-12-09).
         Assert.Equal(
-            [
-                "Work Process Order in parts · i-2",
-                "Work Process Returns · i-3",
-                "Work Process Order in parts · i-1",
-            ],
-            page.FindAll("tr.instance-row .instance-heading a")
-                .Select(link => link.TextContent.Trim()));
+            [Names.Name, $"node/{Processor}", "WorkProcess/Order in parts", "Instance/i-2"],
+            Steps(page, "i-2"));
+        Assert.Equal(
+            [Names.Name, $"node/{Receiver}", "WorkProcess/Returns", "Instance/i-3"],
+            Steps(page, "i-3"));
         Assert.All(
-            Attribute(page, "tr.instance-row .instance-heading a", "title"),
-            title => Assert.Equal(3, title.Split(" · ").Length));
+            Attribute(page, "tr.instance-row a.uri-step", "title"),
+            title => Assert.NotEqual(string.Empty, title));
+        Assert.Equal(
+            XmipUri.SchemeSaid, page.Find("tr.instance-row .uri-scheme").GetAttribute("title"));
+        Assert.Equal(
+            [Names.Name, $"node/{Processor}", "WorkProcess/Order in parts"],
+            page.FindAll("section.work-process h2 a.uri-step").Take(3)
+                .Select(step => step.TextContent));
         Assert.Equal(
             InstanceTable.InstanceSaid, page.Find("table.instance-table th").GetAttribute("title"));
         Assert.Equal(
@@ -172,9 +210,11 @@ public sealed class InstancesViewTest : BunitContext
             $"/instances?location={AtProcessor}&instance=i-1");
         IRenderedComponent<Instances> one = Render<Instances>();
         Assert.Equal(
-            "Work Process Order in parts · i-1", one.Find(".instance-detail h2").TextContent);
+            [Names.Name, $"node/{Processor}", "WorkProcess/Order in parts", "Instance/i-1"],
+            one.FindAll(".instance-detail h2 a.uri-step").Select(step => step.TextContent));
         Assert.StartsWith(
-            "Work Process: ", one.Find(".instance-detail h2").GetAttribute("title"),
+            "The Instance i-1: its identifier",
+            one.FindAll(".instance-detail h2 a.uri-step")[^1].GetAttribute("title"),
             StringComparison.Ordinal);
         Assert.Equal(
             ["Ordered", "3", "Delivered", "1"],
@@ -184,16 +224,96 @@ public sealed class InstancesViewTest : BunitContext
             "started", one.Find("table.instance-history tbody").TextContent,
             StringComparison.Ordinal);
         Assert.Equal(
-            [
-                "instances",
-                $"cluster {Names.Name}",
-                $"node {Processor}",
-                "Work Process Order in parts · i-1",
-            ],
-            one.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
+            ($"{Receiver} › {Processor}", $"received at OrdersIn on {Receiver}"),
+            (one.Find(".instance-detail dd.instance-path").TextContent,
+                one.Find("table.instance-steps tbody td:nth-child(2)").TextContent));
+        string[] crumbs =
+        [
+            "instances",
+            $"cluster {Names.Name}",
+            $"node/{Processor}",
+            "WorkProcess/Order in parts",
+            "Instance/i-1",
+        ];
         Assert.Equal(
-            one.Find(".instance-detail h2").GetAttribute("title"),
+            crumbs, one.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
+        Assert.Equal(
+            one.FindAll(".instance-detail h2 a.uri-step")[^1].GetAttribute("title"),
             one.FindAll(".crumbs .crumb-btn")[^1].GetAttribute("title"));
+
+        // Each hop of the path a link to the Definition that took it, on its
+        // node: the Receive Location beneath its Port.
+        string receiveLocation =
+            $"{Names.Scope}/node/{Receiver}/ReceivePort/Orders/ReceiveLocation/OrdersIn";
+        Assert.Equal(
+            ($"location={Uri.EscapeDataString(receiveLocation)}", InstanceDetail.HopSaid),
+            (one.Find("table.instance-steps tbody td:nth-child(2) a").GetAttribute("href")?
+                    .Split('?', '&').ElementAtOrDefault(1),
+                one.Find("table.instance-steps tbody td:nth-child(2) a").GetAttribute("title")));
+
+        // A Definition's step stands the view at it: its Instances only, and
+        // the crumbs down to it.
+        IRenderedComponent<Instances> definition =
+            Followed(one.FindAll(".instance-detail h2 a.uri-step")[2].GetAttribute("href"));
+        Assert.Equal(["i-2", "i-1"], Attribute(definition, "tr.instance-row", "data-instance"));
+        Assert.Equal(
+            crumbs[..^1],
+            definition.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void EachInstanceSaysItsPathAndTheKindOfASectionChoosesItsKind()
+    {
+        string sent = _place.Inside("sent.xmip");
+        string sender = Names.WithRole("sending");
+        const string SendLocation = "send-location";
+        File.WriteAllText(
+            sent,
+            $"node = \"{Names.Scope}\"\n"
+            + $"[[work_process_instances]]\nnode = \"{Names.Scope}/node/{sender}\"\n"
+            + $"kind = \"{SendLocation}\"\nwork_process = \"BillingHttps\"\nport = \"Billing\"\n"
+            + Instance("j-5", "state = \"completed\"\nstarted_unix_nanos = 7000000000\n")
+            + Hop("sent", sender, "BillingHttps", 7000000000, "Billing")
+            + $"[[work_process_instances]]\nnode = \"{Names.Scope}/node/{Processor}\"\n"
+            + "work_process = \"Order in parts\"\n"
+            + Instance("i-1", "state = \"waiting\"\nstarted_unix_nanos = 1000000000\n"));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(sent)));
+        IRenderedComponent<Instances> page = At("/instances", Role.Observer);
+
+        Assert.Equal(
+            [
+                Names.Name,
+                $"node/{sender}",
+                "SendPort/Billing",
+                "SendLocation/BillingHttps",
+                "Instance/j-5",
+            ],
+            Steps(page, "j-5"));
+        Assert.Equal(
+            (sender, $"sent by Billing through BillingHttps on {sender}"),
+            (page.Find("tr.instance-row .instance-path").TextContent,
+                page.Find("tr.instance-row .instance-path").GetAttribute("title")));
+        Assert.Contains(
+            InstanceTable.PathSaid, Attribute(page, "table.instance-table th", "title"));
+        Assert.Equal(
+            [SendLocation, "work-process"],
+            Attribute(page, "section.work-process", "data-kind"));
+        Assert.Equal(
+            ["Send Location", "Work Process"],
+            page.FindAll("section.work-process .instance-kind").Select(kind => kind.TextContent));
+
+        // The Port's step stands the view at that Port: its Location's
+        // Instances only. Read last of this view, which it navigates away.
+        string chosen = page.Find("section.work-process .instance-kind").GetAttribute("href") ?? "";
+        Assert.Equal(
+            ["j-5"],
+            Attribute(
+                Followed(page.FindAll("tr.instance-row a.uri-step")[2].GetAttribute("href")),
+                "tr.instance-row",
+                "data-instance"));
+        Assert.Contains($"kind={SendLocation}", chosen, StringComparison.Ordinal);
+        Services.GetRequiredService<NavigationManager>().NavigateTo(chosen);
+        Assert.Equal(["j-5"], Attribute(Render<Instances>(), "tr.instance-row", "data-instance"));
     }
 
     [Fact]
