@@ -396,6 +396,34 @@ public sealed partial class ReportsViewTest : BunitContext
             StringComparison.Ordinal);
     }
 
+    // Every Report the runtime opens with no parameter to choose — those
+    // reading the cluster's file whole among them (ADR-0072, amendment
+    // 2026-12-09) — opens as its address names it: the tally, and a row at
+    // least, headed by its own word for a row.
+    [Fact]
+    public void EveryReportOpenedWithNoChoiceShowsItsRowsOnTheClusterFile()
+    {
+        Hosting(desktop: true, node: Configured.WithRole("storage"));
+        ReportEntry[] plain =
+        [
+            .. ReportCatalog.List(Audit).Entries
+                .Where(entry => entry is { Opens: true, Parameter: null }),
+        ];
+        Assert.NotEmpty(plain);
+
+        foreach (ReportEntry entry in plain)
+        {
+            IRenderedComponent<Reports> page = At(ScopeLink.Reports(report: entry.Name));
+
+            Assert.NotNull(page.Find(".report-tally"));
+            Assert.NotEmpty(page.FindAll(".report-rows a.report-row-name"));
+            Assert.Equal(
+                entry.Row,
+                page.FindAll(".report-rows .subs-head span").Skip(1).First()
+                    .TextContent.Trim());
+        }
+    }
+
     [Fact]
     public void ARuntimeThatCarriesNoReportsIsSaidInItsWords()
     {

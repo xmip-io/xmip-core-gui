@@ -426,7 +426,13 @@ address names (`&node=<node>`; each node of the file is offered as a link),
 and shows whether it was read or probed, the tally, each state in the
 runtime's words with its count, and a row per item with its state and
 detail, each column headed by the runtime's word; `&row=<name>` shows one in
-full, what was found, what is behind it and the actions that close it. What
+full, what was found, what is behind it and the actions that close it. A
+Report taking no parameter opens at `/reports?report=<name>` itself: the
+Security Report, a row per node with its identity contexts and ADR-0022's
+clauses 3 and 4, the Resilience Report, a row per part with its single
+points of failure, and the Dependency Report, a row per Xmip Application
+with what it connects and every gap in it, each reading the host's
+`cluster.xmip` whole (amendment 2026-12-09). What
 a Report does not answer is left out, never shown as nothing found. Opening
 reads and changes nothing, so every role may list and open, an Observer
 included; the runtime records each in this host's audit, a probe as
