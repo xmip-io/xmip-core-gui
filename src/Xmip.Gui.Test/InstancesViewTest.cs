@@ -220,11 +220,12 @@ public sealed class InstancesViewTest : BunitContext
     {
         string sent = _place.Inside("sent.xmip");
         string sender = Names.WithRole("sending");
+        const string SendLocation = "send-location";
         File.WriteAllText(
             sent,
             $"node = \"{Names.Scope}\"\n"
             + $"[[work_process_instances]]\nnode = \"{Names.Scope}/node/{sender}\"\n"
-            + "kind = \"send-location\"\nwork_process = \"BillingHttps\"\n"
+            + $"kind = \"{SendLocation}\"\nwork_process = \"BillingHttps\"\n"
             + Instance("j-5", "state = \"completed\"\nstarted_unix_nanos = 7000000000\n")
             + Hop("sent", sender, "BillingHttps", 7000000000, "Billing")
             + $"[[work_process_instances]]\nnode = \"{Names.Scope}/node/{Processor}\"\n"
@@ -244,14 +245,14 @@ public sealed class InstancesViewTest : BunitContext
         Assert.Contains(
             InstanceTable.PathSaid, Attribute(page, "table.instance-table th", "title"));
         Assert.Equal(
-            ["send-location", "work-process"],
+            [SendLocation, "work-process"],
             Attribute(page, "section.work-process", "data-kind"));
         Assert.Equal(
             ["Send Location", "Work Process"],
             page.FindAll("section.work-process .instance-kind").Select(kind => kind.TextContent));
 
         string chosen = page.Find("section.work-process .instance-kind").GetAttribute("href") ?? "";
-        Assert.Contains("kind=send-location", chosen, StringComparison.Ordinal);
+        Assert.Contains($"kind={SendLocation}", chosen, StringComparison.Ordinal);
         Services.GetRequiredService<NavigationManager>().NavigateTo(chosen);
         Assert.Equal(["j-5"], Attribute(Render<Instances>(), "tr.instance-row", "data-instance"));
     }
