@@ -140,10 +140,10 @@ public sealed partial class PortFailuresViewTest : BunitContext
         Pick(page, 1, true);
         page.Find(".action-bar button[data-action=dismiss]").Click();
         // Dismiss is for good: its preview names the Journey before anything
-        // is asked.
+        // more is asked — only the Resume taken above, so far.
         IElement preview = page.Find(".action-preview");
         Assert.Contains(Second, preview.TextContent, StringComparison.Ordinal);
-        Assert.Empty(ActsAsked.Of(Audited, Sender, "journey"));
+        Assert.Equal([$"journey.resume {First}"], ActsAsked.Of(Audited, Sender, "journey"));
         page.Find(".action-preview .action-confirm").Click();
 
         Assert.Equal(
