@@ -5,7 +5,7 @@
    drills: the view's top, then the steps that are no scope — the Reports
    view's Report, its probe and one row (ADR-0072, amendment 2026-11-10) —
    then the cluster and the node the address stands at — or, where the view
-   gives them, the steps of an Xmip URI beneath the cluster, each with its
+   gives them, the steps of a Xmip URI beneath the cluster, each with its
    tooltip (ADR-0066, amendment 2026-12-09) — then the one opened — each a
    link that reproduces the view there — and the Monitor at the same scope. *@
 <nav class="crumbs" aria-label="@($"{Top} drill-down")">
@@ -54,7 +54,7 @@
     [Parameter]
     public IReadOnlyList<(string Label, string Href)> Steps { get; set; } = [];
 
-    /// <summary>The steps of an Xmip URI beneath its cluster down to where the
+    /// <summary>The steps of a Xmip URI beneath its cluster down to where the
     /// drill stands — the node, a Port, a Definition — each as its crumb says
     /// it, links to it and its tooltip says what it is; where given, they
     /// stand in place of the location's node (ADR-0066, amendment

@@ -477,7 +477,7 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
 .crumbs .crumb-btn:hover { color: var(--accent-deep); background: var(--accent-tint); }
 .crumbs .sep { color: var(--line); }
 
-/* An Xmip URI, every step a link: it wraps at any character, as a long one must. */
+/* A Xmip URI, every step a link: it wraps at any character, as a long one must. */
 .xmip-uri { overflow-wrap: anywhere; }
 .xmip-uri .uri-scheme, .xmip-uri .uri-sep { color: var(--muted); }
 .branches { display: grid; gap: 0.4rem; }
