@@ -143,8 +143,10 @@ columns by their links; opened, a Party is drawn where it stands, selected,
 and the inspector lists every transport it uses with its state. A Send Port
 or a Receive Location, opened or ticked in the inspector's list, is an
 object the action bar takes (ADR-0052, amendment 2026-12-09): its Pause and
-Resume are shown, greyed as not yet available, since a node takes no pause
-of a scope at its door. The Monitor counts and lists the nodes
+Resume are its type's own, taken at the door of the node that runs it, which
+holds it so it takes no new work (ADR-0014, amendment 2026-12-09); Pause is
+greyed where it is paused already, Resume where it is not paused. The
+Monitor counts and lists the nodes
 the publisher draws as nodes (`IOperatorSurface.NodeScopes`), and its crumb at
 the root leads to the tree from its top. What a topology kind, origin or
 pattern is called — its word, which styles it, and its name, which a person
