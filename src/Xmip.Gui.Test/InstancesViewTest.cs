@@ -169,7 +169,8 @@ public sealed class InstancesViewTest : BunitContext
             Attribute(shown, "tr.instance-row", "data-instance");
         IRenderedComponent<Instances> Clicked(IRenderedComponent<Instances> shown, string column)
         {
-            string link = shown.Find($"th[data-column='{column}'] a").GetAttribute("href") ?? string.Empty;
+            string link =
+                shown.Find($"th[data-column='{column}'] a").GetAttribute("href") ?? string.Empty;
             Services.GetRequiredService<NavigationManager>().NavigateTo(link);
             return Render<Instances>();
         }
@@ -304,7 +305,8 @@ public sealed class InstancesViewTest : BunitContext
 
         // The Port's step stands the view at that Port: its Location's
         // Instances only. Read last of this view, which it navigates away.
-        string chosen = page.Find("section.work-process .instance-kind").GetAttribute("href") ?? string.Empty;
+        string chosen =
+            page.Find("section.work-process .instance-kind").GetAttribute("href") ?? string.Empty;
         Assert.Equal(
             ["j-5"],
             Attribute(

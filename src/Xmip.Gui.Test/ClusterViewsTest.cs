@@ -72,7 +72,8 @@ public sealed class ClusterViewsTest : BunitContext
         Assert.Equal("node", KindOf(tree, $"{s_nodes}/{s_receiver}"));
         Assert.Equal("stage", KindOf(tree, $"{s_nodes}/{s_receiver}/ReceiveLocation"));
         Assert.Equal("endpoint", KindOf(tree, $"{s_nodes}/{s_receiver}/ReceiveLocation/tcp"));
-        Assert.Equal("technology", KindOf(tree, $"{s_nodes}/{s_receiver}/ReceiveLocation/tcp/json"));
+        Assert.Equal(
+            "technology", KindOf(tree, $"{s_nodes}/{s_receiver}/ReceiveLocation/tcp/json"));
     }
 
     /// <summary>
