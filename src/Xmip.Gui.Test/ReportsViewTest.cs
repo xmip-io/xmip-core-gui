@@ -21,7 +21,8 @@ namespace Xmip.Gui.Test;
 /// by what it holds, never by its name, and every word compared is the
 /// runtime's, read through <see cref="ReportCatalog"/>; each choice,
 /// <c>ReportsViewTest.Choices.cs</c>; each host and what it says where it
-/// cannot open one, <c>ReportsViewTest.Hosting.cs</c>.
+/// cannot open one, <c>ReportsViewTest.Hosting.cs</c>; each Quest taking no
+/// choice opened, <c>ReportsViewTest.Opened.cs</c>.
 /// </summary>
 public sealed partial class ReportsViewTest : BunitContext
 {
