@@ -22,39 +22,37 @@ public sealed partial class AccentStylesheetTest
 {
     private const double Readable = 4.5D;
 
-    // The sheet without its comments, so a rule is read by its selector.
-    private static readonly string Sheet = Comment().Replace(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixture", "xmip.css")),
-        string.Empty);
+    private static readonly IReadOnlyList<CssRule> s_rules = Stylesheet.Gui.Rules;
 
-    private static readonly IEnumerable<Match> Rules = Rule().Matches(Sheet);
+    // The root's own tokens: every rule written for :root alone.
+    private static readonly CssRule[] s_root =
+        [.. s_rules.Where(rule => rule.Selectors.SequenceEqual([":root"]))];
 
     [Fact]
     public void TheLogoIsTheBrandsGreenWhateverAccentIsChosen()
     {
         // The brand is declared once, on the root, and no rule sets it again,
         // an accent's least of all.
-        Assert.Equal(
-            "#75c93b",
-            Assert.Single(Rules, rule => Declares(rule, "brand")).Groups["body"].Value
-                .Split(';').Select(part => part.Trim())
-                .Single(part => part.StartsWith("--brand:", StringComparison.Ordinal))
-                ["--brand:".Length..].Trim());
-        Assert.Equal(":root", Selector(Assert.Single(Rules, rule => Declares(rule, "brand"))));
+        CssRule brand = Assert.Single(s_rules, rule => rule.Declares("--brand"));
+        Assert.Equal("#75c93b", brand.Value("--brand"), ignoreCase: true);
+        Assert.Equal([":root"], brand.Selectors);
 
         // The logo is an image in that green, and no rule paints it: none
         // gives it a color, a filter, a mask or a token.
-        Match[] logo =
+        CssRule[] logo =
         [
-            .. Rules.Where(rule => Selector(rule).Contains(".logo", StringComparison.Ordinal)),
+            .. s_rules.Where(rule => rule.Selectors.Any(selector =>
+                selector.Contains(".logo", StringComparison.Ordinal))),
         ];
         Assert.NotEmpty(logo);
         Assert.All(logo, rule =>
         {
-            string body = rule.Groups["body"].Value;
-
-            Assert.DoesNotContain("var(--", body, StringComparison.Ordinal);
-            Assert.DoesNotMatch("(^|[;\\s])(color|background|filter|mask|fill|opacity)\\s*:", body);
+            Assert.DoesNotContain(
+                rule.Values, value => value.Contains("var(--", StringComparison.Ordinal));
+            Assert.DoesNotContain(
+                rule.Declarations,
+                declared => declared.Property
+                    is "color" or "background" or "filter" or "mask" or "fill" or "opacity");
         });
     }
 
@@ -62,36 +60,37 @@ public sealed partial class AccentStylesheetTest
     public void EveryColorOfferedIsPaintedAndReadsAtAaInBothThemes()
     {
         // Ink is one color in either theme: the bar's ground.
-        (string ink, _) = Token(Root(), "ink");
-        (string textLight, string textDark) = Token(Root(), "text");
-        (string paperLight, string paperDark) = Token(Root(), "paper");
-        (string groundLight, string groundDark) = Token(Root(), "ground");
+        (string ink, _) = Token(s_root, "ink");
+        (string textLight, string textDark) = Token(s_root, "text");
+        (string paperLight, string paperDark) = Token(s_root, "paper");
+        (string groundLight, string groundDark) = Token(s_root, "ground");
 
         // The bar's accent and the text on the accent follow each accent by
         // one rule, and an accent that sets its own comes after it.
-        Match following = Assert.Single(Rules, rule => Selector(rule) == ":root, [data-accent]");
-        Assert.Equal(("var(--accent)", "var(--accent)"), Token(Body(following), "accent-bar"));
-        Assert.Equal(("var(--ink)", "var(--ink)"), Token(Body(following), "on-accent"));
+        CssRule following = Assert.Single(
+            s_rules, rule => rule.Selectors.SequenceEqual([":root", "[data-accent]"]));
+        Assert.Equal(("var(--accent)", "var(--accent)"), Token([following], "accent-bar"));
+        Assert.Equal(("var(--ink)", "var(--ink)"), Token([following], "on-accent"));
 
         foreach (Offered offer in Choices.Accent.Offers)
         {
-            Match rule = Accent(offer.Word);
-            string body = Body(rule);
-            (string accentLight, string accentDark) = Token(body, "accent");
-            (string deepLight, string deepDark) = Token(body, "accent-deep");
-            (string tintLight, string tintDark) = Token(body, "accent-tint");
-            bool ownBar = Declares(rule, "accent-bar");
-            bool ownText = Declares(rule, "on-accent");
-            (string onLight, string onDark) = ownText ? Token(body, "on-accent") : (ink, ink);
+            CssRule rule = Assert.Single(
+                s_rules, rule => rule.Selects($"[data-accent=\"{offer.Word}\"]"));
+            (string accentLight, string accentDark) = Token([rule], "accent");
+            (string deepLight, string deepDark) = Token([rule], "accent-deep");
+            (string tintLight, string tintDark) = Token([rule], "accent-tint");
+            bool ownBar = rule.Declares("--accent-bar");
+            bool ownText = rule.Declares("--on-accent");
+            (string onLight, string onDark) = ownText ? Token([rule], "on-accent") : (ink, ink);
             Assert.True(
-                !(ownBar || ownText) || rule.Index > following.Index,
+                !(ownBar || ownText) || rule.At > following.At,
                 $"{offer.Word} sets its own after the rule it overrides");
 
             // The bar's accent is a ground for ink and ink's ground holds it:
             // the chosen view on the bar, its hover, the cog and the bar's
             // edge. Contrast reads both ways, so this is the chosen view's
             // ink on it too.
-            string bar = ownBar ? Token(body, "accent-bar").Light : accentLight;
+            string bar = ownBar ? Token([rule], "accent-bar").Light : accentLight;
             Assert.True(Contrast(Resolved(bar), ink) >= Readable, $"{offer.Word} on the ink bar");
 
             foreach (bool dark in (bool[])[false, true])
@@ -130,15 +129,15 @@ public sealed partial class AccentStylesheetTest
     {
         // Every rule that paints by the accent reads its tokens and never
         // writes a color of its own beside them; the moods keep theirs.
-        foreach (Match rule in Rules.Where(rule =>
-            rule.Groups["body"].Value.Contains("var(--accent", StringComparison.Ordinal)))
+        foreach (CssRule rule in s_rules.Where(rule => Names(rule, "var(--accent")))
         {
-            Assert.DoesNotMatch("#[0-9a-fA-F]{3,8}\\b", rule.Groups["body"].Value);
+            Assert.DoesNotContain(rule.Values, value => Hex().IsMatch(value));
         }
 
-        Assert.DoesNotContain(Rules, rule =>
-            Selector(rule).Contains(".status.ok", StringComparison.Ordinal)
-            && rule.Groups["body"].Value.Contains("--accent", StringComparison.Ordinal));
+        Assert.DoesNotContain(s_rules, rule =>
+            rule.Selectors.Any(selector =>
+                selector.Contains(".status.ok", StringComparison.Ordinal))
+            && Names(rule, "--accent"));
     }
 
     [Fact]
@@ -148,76 +147,51 @@ public sealed partial class AccentStylesheetTest
         // ink on a color and white on Monochrome's black; on the bar the
         // bar's accent is the ground and ink the text, which the bar's check
         // holds (EveryColorOfferedIsPaintedAndReadsAtAaInBothThemes).
-        Match[] grounds =
+        CssRule[] grounds =
         [
-            .. Rules.Where(rule => Ground().IsMatch(Body(rule)) && Text().IsMatch(Body(rule))),
+            .. s_rules.Where(rule =>
+                (rule.Says("background", "var(--accent)")
+                    || rule.Says("background", "var(--accent-bar)"))
+                && rule.Declares("color")),
         ];
-        Assert.Contains(grounds, rule => Selector(rule) == ".cfg button.primary");
-        Assert.Contains(grounds, rule => Selector(rule) == ".topnav-link.active");
-        Assert.All(grounds, rule => Assert.Matches(
-            Body(rule).Contains("var(--accent-bar)", StringComparison.Ordinal)
-                ? @"(^|[;\s])color:\s*var\(--ink\)"
-                : @"(^|[;\s])color:\s*var\(--on-accent\)",
-            Body(rule)));
+        Assert.Contains(grounds, rule => rule.Selects(".cfg button.primary"));
+        Assert.Contains(grounds, rule => rule.Selects(".topnav-link.active"));
+        Assert.All(grounds, rule => Assert.Equal(
+            Names(rule, "var(--accent-bar)") ? "var(--ink)" : "var(--on-accent)",
+            rule.Value("color")));
 
         // Every rule on the ink bar that reads an accent reads the bar's:
         // the chosen view, its hover, the ‹ and ›, the cog and the bar's
         // edge. Monochrome's page accent is black in the light theme, which
         // the ink bar would swallow.
-        Match[] bar =
+        CssRule[] bar =
         [
-            .. Rules.Where(rule =>
-                Body(rule).Contains("var(--accent", StringComparison.Ordinal)
-                && Selector(rule).Split(',').Any(part =>
-                    part.Trim().StartsWith(".topnav", StringComparison.Ordinal)
-                    || part.Trim().StartsWith(".settings-cog", StringComparison.Ordinal))),
+            .. s_rules.Where(rule =>
+                Names(rule, "var(--accent")
+                && rule.Selectors.Any(selector =>
+                    selector.StartsWith(".topnav", StringComparison.Ordinal)
+                    || selector.StartsWith(".settings-cog", StringComparison.Ordinal))),
         ];
-        Assert.Contains(bar, rule => Selector(rule) == ".topnav");
-        Assert.Contains(bar, rule => Selector(rule) == ".settings-cog[aria-expanded=\"true\"]");
-        Assert.All(bar, rule => Assert.DoesNotMatch(@"var\(--accent(-deep|-tint)?\)", Body(rule)));
+        Assert.Contains(bar, rule => rule.Selects(".topnav"));
+        Assert.Contains(bar, rule => rule.Selects(".settings-cog[aria-expanded=\"true\"]"));
+        Assert.All(bar, rule =>
+            Assert.DoesNotContain(rule.Values, value => PageAccent().IsMatch(value)));
     }
 
-    // Whether `rule` declares the token `name`.
-    private static bool Declares(Match rule, string name)
+    // Whether any value `rule` declares names `text`.
+    private static bool Names(CssRule rule, string text)
     {
-        return Regex.IsMatch(rule.Groups["body"].Value, $@"(^|[;\s])--{name}\s*:");
+        return rule.Values.Any(value => value.Contains(text, StringComparison.Ordinal));
     }
 
-    private static string Selector(Match rule)
+    // A token's light value and its dark one, from the first of `rules` that
+    // declares it; one value where it has one.
+    private static (string Light, string Dark) Token(IEnumerable<CssRule> rules, string name)
     {
-        return rule.Groups["selector"].Value.Trim();
-    }
-
-    private static string Body(Match rule)
-    {
-        return rule.Groups["body"].Value;
-    }
-
-    // The root's own tokens, every rule on :root alone.
-    private static string Root()
-    {
-        IEnumerable<Match> root = Rules.Where(rule => Selector(rule) == ":root");
-
-        return string.Join(';', root.Select(rule => rule.Groups["body"].Value));
-    }
-
-    // The rule that paints the accent `word`.
-    private static Match Accent(string word)
-    {
-        return Assert.Single(Rules, rule =>
-            Selector(rule).Split(',').Select(part => part.Trim())
-                .Contains($"[data-accent=\"{word}\"]"));
-    }
-
-    // A token's light value and its dark one; one value where it has one.
-    private static (string Light, string Dark) Token(string body, string name)
-    {
-        Match declared = Regex.Match(body, $@"(^|[;\s])--{name}\s*:\s*(?<value>[^;]+);?");
-        Assert.True(declared.Success, $"--{name} is declared");
-        string value = declared.Groups["value"].Value.Trim();
-        Match both = Regex.Match(
-            value,
-            @"^light-dark\(\s*(?<light>#[0-9a-fA-F]{6})\s*,\s*(?<dark>#[0-9a-fA-F]{6})\s*\)$");
+        string? value =
+            rules.Select(rule => rule.Value($"--{name}")).OfType<string>().FirstOrDefault();
+        Assert.True(value is not null, $"--{name} is declared");
+        Match both = LightDark().Match(value);
 
         return both.Success
             ? (both.Groups["light"].Value, both.Groups["dark"].Value)
@@ -234,7 +208,7 @@ public sealed partial class AccentStylesheetTest
             return value;
         }
 
-        (string light, _) = Token(Root(), named.Groups["name"].Value);
+        (string light, _) = Token(s_root, named.Groups["name"].Value);
 
         return light;
     }
@@ -262,17 +236,15 @@ public sealed partial class AccentStylesheetTest
         return (0.2126D * Channel(1)) + (0.7152D * Channel(3)) + (0.0722D * Channel(5));
     }
 
-    [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
-    private static partial Regex Comment();
+    [GeneratedRegex("#[0-9a-fA-F]{3,8}\\b")]
+    private static partial Regex Hex();
 
-    [GeneratedRegex(@"(?<selector>[^{}]+)\{(?<body>[^{}]*)\}")]
-    private static partial Regex Rule();
+    // A token written for both themes, light-dark(#rrggbb, #rrggbb), its
+    // whitespace already collapsed.
+    [GeneratedRegex(@"^light-dark\( ?(?<light>#[0-9a-fA-F]{6}) ?, ?(?<dark>#[0-9a-fA-F]{6}) ?\)$")]
+    private static partial Regex LightDark();
 
-    // A ground of the accent itself, on the page or on the bar.
-    [GeneratedRegex(@"(^|[;\s])background:\s*var\(--accent(-bar)?\)")]
-    private static partial Regex Ground();
-
-    // Text drawn in the rule's own color.
-    [GeneratedRegex(@"(^|[;\s])color:")]
-    private static partial Regex Text();
+    // The page's accent, its deep cut or its tint: never on the ink bar.
+    [GeneratedRegex(@"var\(--accent(-deep|-tint)?\)")]
+    private static partial Regex PageAccent();
 }

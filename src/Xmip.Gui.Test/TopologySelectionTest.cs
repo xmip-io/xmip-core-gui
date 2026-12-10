@@ -26,7 +26,7 @@ public sealed class TopologySelectionTest : BunitContext
         _snapshot = _place.Inside("cluster.xmip");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip"), _snapshot);
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(_snapshot)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
     }
 
     /// <inheritdoc />

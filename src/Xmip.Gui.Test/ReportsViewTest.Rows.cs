@@ -19,12 +19,12 @@ public sealed partial class ReportsViewTest
     [Fact]
     public void AQuestTakingNoParameterIsOpenedAtOnceEachRowLinkingToItselfInFull()
     {
-        string node = Configured.WithRole("receiving");
+        string node = s_configured.WithRole("receiving");
         using SnapshotOperator followed = new(Fixture("cluster.xmip"));
         Hosting(desktop: true, node: node, followed: followed);
         ReportEntry quest = Parameterless();
         ReportProbed probed = ReportCatalog.Open(
-            new ReportProbe(quest.Name, Configured.Path)
+            new ReportProbe(quest.Name, s_configured.Path)
             {
                 Node = node,
                 Publication = followed.Published(),
@@ -53,7 +53,7 @@ public sealed partial class ReportsViewTest
     [Fact]
     public void AProbeIsGivenThePublicationTheViewFollowsAskedOnceAndNeverOnATick()
     {
-        string node = Configured.WithRole("receiving");
+        string node = s_configured.WithRole("receiving");
         ScriptedSurface followed = new()
         {
             Publication = File.ReadAllText(Fixture("cluster.xmip")),
@@ -61,7 +61,7 @@ public sealed partial class ReportsViewTest
         Hosting(desktop: true, node: node, followed: followed);
         ReportEntry quest = Parameterless();
         ReportProbed counted = ReportCatalog.Open(
-            new ReportProbe(quest.Name, Configured.Path)
+            new ReportProbe(quest.Name, s_configured.Path)
             {
                 Node = node,
                 Publication = followed.Publication,

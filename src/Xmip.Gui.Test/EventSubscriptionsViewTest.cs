@@ -15,33 +15,33 @@ namespace Xmip.Gui.Test;
 /// receiving and sending nodes hold three Event subscriptions: the list, the
 /// drill, the order, the actions of the selected on the one action bar —
 /// Pause, Resume and Remove, declined by the snapshot, which is never acted
-/// on (ADR-0014, amendment 2026-11-13) — every action greyed for an
+/// on (ADR-0014, amendment 2026-11-13) — every action grayed for an
 /// Observer, and every action in the host's audit by its type's word and
 /// its own (ADR-0052, amendment 2026-12-09).
 /// </summary>
 public sealed class EventSubscriptionsViewTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("work-processing");
-    private static readonly string Sender = Names.WithRole("sending");
-    private static readonly string Nodes = $"{Names.Scope}/node";
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_processor = s_names.WithRole("work-processing");
+    private static readonly string s_sender = s_names.WithRole("sending");
+    private static readonly string s_nodes = $"{s_names.Scope}/node";
 
     /// <summary>The receiving node's address, escaped for a query.</summary>
-    private static readonly string AtReceiver = Uri.EscapeDataString($"{Nodes}/{Receiver}");
+    private static readonly string s_atReceiver = Uri.EscapeDataString($"{s_nodes}/{s_receiver}");
 
     private readonly TestFolder _place = new("gui-event-subscriptions");
 
     public EventSubscriptionsViewTest()
     {
-        string snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
+        string snapshot = _place.Inside($"{s_names.Name}-snapshot.xmip");
         File.WriteAllText(
             snapshot,
-            $"node = \"{Names.Scope}\"\n"
-            + Entry(Receiver, 1, "every Event", "active", 3)
-            + Entry(Receiver, 2, "every Event ending failure", "paused", 9)
-            + Entry(Sender, 1, "every Event", "active", 0)
-            + $"[[unheard]]\nby = \"{Nodes}/{Receiver}\"\nnode = \"{Nodes}/{Processor}\"\n"
+            $"node = \"{s_names.Scope}\"\n"
+            + Entry(s_receiver, 1, "every Event", "active", 3)
+            + Entry(s_receiver, 2, "every Event ending failure", "paused", 9)
+            + Entry(s_sender, 1, "every Event", "active", 0)
+            + $"[[unheard]]\nby = \"{s_nodes}/{s_receiver}\"\nnode = \"{s_nodes}/{s_processor}\"\n"
             + "since_unix_nanos = 1790000000000000000\nwhy = \"connection refused\"\n");
         Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
@@ -51,10 +51,10 @@ public sealed class EventSubscriptionsViewTest : BunitContext
 
     private static string Entry(string node, int id, string action, string state, int queued)
     {
-        return $"[[event_subscriptions]]\nnode = \"{Nodes}/{node}\"\nid = {id}\n"
+        return $"[[event_subscriptions]]\nnode = \"{s_nodes}/{node}\"\nid = {id}\n"
             + $"subscriber = \"{(id == 1 ? "operations" : "on-call")}\"\n"
             + $"party = \"0199a0a0-0000-7000-8000-00000000000{id}\"\n"
-            + $"action = \"{action}\"\nscope = \"{Nodes}/{node}\"\n"
+            + $"action = \"{action}\"\nscope = \"{s_nodes}/{node}\"\n"
             + $"state = \"{state}\"\nqueued = {queued}\ncapacity = 64\n";
     }
 
@@ -67,7 +67,7 @@ public sealed class EventSubscriptionsViewTest : BunitContext
 
     private IRenderedComponent<EventSubscriptions> At(string address, Role role)
     {
-        Services.AddSingleton(new RoleContext(role, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(role, RoleAssignment.ProcessCaller()));
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
         return Render<EventSubscriptions>();
     }
@@ -88,7 +88,7 @@ public sealed class EventSubscriptionsViewTest : BunitContext
 
         string said = Assert.Single(page.FindAll("ul.unheard li")).TextContent.Trim();
         Assert.Equal(
-            $"{Receiver}: not hearing {Nodes}/{Processor} since 2026-09-21T14:13:20Z: "
+            $"{s_receiver}: not hearing {s_nodes}/{s_processor} since 2026-09-21T14:13:20Z: "
             + "connection refused",
             said);
         Assert.Empty(page.FindAll("ul.unheard button"));
@@ -98,7 +98,7 @@ public sealed class EventSubscriptionsViewTest : BunitContext
     public void ANodeThatHearsEveryMemberSaysNothingUnheard()
     {
         IRenderedComponent<EventSubscriptions> page =
-            At($"/event-subscriptions?location={Nodes}/{Sender}", Role.Operator);
+            At($"/event-subscriptions?location={s_nodes}/{s_sender}", Role.Operator);
 
         Assert.Empty(page.FindAll("ul.unheard li"));
     }
@@ -108,29 +108,29 @@ public sealed class EventSubscriptionsViewTest : BunitContext
     {
         IRenderedComponent<EventSubscriptions> page = At("/event-subscriptions", Role.Observer);
 
-        Assert.Equal([Names.Name, Names.Name, Names.Name], Column(page, "subs-cluster"));
+        Assert.Equal([s_names.Name, s_names.Name, s_names.Name], Column(page, "subs-cluster"));
         // By subscriber, the first column — the name its Party was declared
         // with, never its identifier — and then by node and number.
         Assert.Equal(["on-call", "operations", "operations"], Column(page, "event-subscriber"));
-        Assert.Equal([Receiver, Receiver, Sender], Column(page, "subs-node"));
+        Assert.Equal([s_receiver, s_receiver, s_sender], Column(page, "subs-node"));
         Assert.Equal(
             ["every Event ending failure", "every Event", "every Event"],
             Column(page, "event-action"));
         Assert.Equal(["paused", "active", "active"], Column(page, "subs-state"));
         Assert.Equal(
-            [Receiver, Sender],
+            [s_receiver, s_sender],
             page.FindAll("a.subs-group .label").Select(label => label.TextContent.Trim()));
         Assert.Contains("1 paused", page.Find(".subs-count").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AnObserverIsShownEveryActionGreyed()
+    public void AnObserverIsShownEveryActionGrayed()
     {
         IRenderedComponent<EventSubscriptions> page =
-            At($"/event-subscriptions?location={AtReceiver}&id=2", Role.Observer);
+            At($"/event-subscriptions?location={s_atReceiver}&id=2", Role.Observer);
 
         Assert.Contains(
-            $"Event subscription 2 on {Receiver}", page.Find(".subs-detail h2").TextContent,
+            $"Event subscription 2 on {s_receiver}", page.Find(".subs-detail h2").TextContent,
             StringComparison.Ordinal);
         string detail = page.Find(".subs-fields").TextContent;
         Assert.Contains("on-call", detail, StringComparison.Ordinal);
@@ -142,7 +142,7 @@ public sealed class EventSubscriptionsViewTest : BunitContext
             Assert.Equal("true", button.GetAttribute("aria-disabled"));
             Assert.StartsWith("REFUSED:", button.GetAttribute("title"), StringComparison.Ordinal);
         });
-        Assert.Empty(ActsAsked.Of(Audited, Receiver, Type.Word));
+        Assert.Empty(ActsAsked.Of(Audited, s_receiver, Type.Word));
     }
 
     [Fact]
@@ -171,8 +171,8 @@ public sealed class EventSubscriptionsViewTest : BunitContext
 
         Assert.Equal(
             [$"{Type.Audited}.pause 1", $"{Type.Audited}.resume 2"],
-            ActsAsked.Of(Audited, Receiver, Type.Word));
-        Assert.Equal([$"{Type.Audited}.remove 1"], ActsAsked.Of(Audited, Sender, Type.Word));
+            ActsAsked.Of(Audited, s_receiver, Type.Word));
+        Assert.Equal([$"{Type.Audited}.remove 1"], ActsAsked.Of(Audited, s_sender, Type.Word));
         Assert.Contains(
             SnapshotOperator.NotActed, page.Find(".action-result .action-said").TextContent,
             StringComparison.Ordinal);
@@ -200,12 +200,12 @@ public sealed class EventSubscriptionsViewTest : BunitContext
     public void TheDrillStandsAtANode()
     {
         IRenderedComponent<EventSubscriptions> node =
-            At($"/event-subscriptions?location={AtReceiver}", Role.Observer);
+            At($"/event-subscriptions?location={s_atReceiver}", Role.Observer);
 
-        Assert.Equal([Receiver, Receiver], Column(node, "subs-node"));
+        Assert.Equal([s_receiver, s_receiver], Column(node, "subs-node"));
         Assert.Empty(node.FindAll("a.subs-group"));
         Assert.Equal(
-            ["event subscriptions", $"cluster {Names.Name}", $"node {Receiver}"],
+            ["event subscriptions", $"cluster {s_names.Name}", $"node {s_receiver}"],
             node.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
     }
 

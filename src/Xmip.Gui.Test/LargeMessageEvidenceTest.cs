@@ -24,10 +24,10 @@ public sealed class LargeMessageEvidenceTest : BunitContext
     private const string Large = "started at /in; takes large Messages";
     private const string Small = "started at /out";
 
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Node = $"{Names.Scope}/node/{Receiver}";
-    private static readonly string Drawn = $"node/{Receiver}/receive/In";
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_node = $"{s_names.Scope}/node/{s_receiver}";
+    private static readonly string s_drawn = $"node/{s_receiver}/receive/In";
 
     private readonly TestFolder _place = new("gui-large");
 
@@ -36,17 +36,17 @@ public sealed class LargeMessageEvidenceTest : BunitContext
     public LargeMessageEvidenceTest()
     {
         _published = $"""
-            node = "{Names.Scope}"
+            node = "{s_names.Scope}"
 
             [[records]]
-            scope = "{Node}/ReceiveLocation/In"
+            scope = "{s_node}/ReceiveLocation/In"
             state = "fine"
             severity = 0
             evidence = "{Large}"
             observed_unix_nanos = 1789111688000000000
 
             [[records]]
-            scope = "{Node}/SendPort/Out"
+            scope = "{s_node}/SendPort/Out"
             state = "fine"
             severity = 0
             evidence = "{Small}"
@@ -56,18 +56,18 @@ public sealed class LargeMessageEvidenceTest : BunitContext
             observed_unix_nanos = 5
 
             [[topology.nodes]]
-            id = "{Drawn}"
+            id = "{s_drawn}"
             kind = "endpoint"
             label = "In"
-            scope = "{Node}/ReceiveLocation/In"
+            scope = "{s_node}/ReceiveLocation/In"
             state = "fine"
             evidence = "{Large}"
 
             """;
-        string snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
+        string snapshot = _place.Inside($"{s_names.Name}-snapshot.xmip");
         File.WriteAllText(snapshot, _published);
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
     }
 
@@ -76,22 +76,25 @@ public sealed class LargeMessageEvidenceTest : BunitContext
     {
         IRenderedComponent<Configuration> tree = Render<Configuration>();
 
-        Assert.Equal(Large, Evidence(tree, $"{Node}/ReceiveLocation/In"));
-        Assert.Equal(Small, Evidence(tree, $"{Node}/SendPort/Out"));
+        Assert.Equal(Large, Evidence(tree, $"{s_node}/ReceiveLocation/In"));
+        Assert.Equal(Small, Evidence(tree, $"{s_node}/SendPort/Out"));
     }
 
     [Fact]
     public void TheTopologySaysItOfTheEndpointInItsInspectorAndOnItsBox()
     {
-        Services.GetRequiredService<NavigationManager>().NavigateTo(ScopeLink.TopologyAt(Drawn));
+        Services.GetRequiredService<NavigationManager>().NavigateTo(ScopeLink.TopologyAt(s_drawn));
 
         Assert.Contains(
             Render<Topology>().FindAll(".topology-inspector dd"),
             said => said.TextContent == Large);
 
-        TopologySnapshot drawing =
-            RuntimeLibrary.Rules.Publications.Read(_published, out string refusal)?.Topology
-            ?? throw new InvalidOperationException(refusal);
+        Assert.True(
+            RuntimeLibrary.Rules.Publications.TryRead(
+                _published, out Publication? published, out string? refusal),
+            refusal);
+        Assert.NotNull(published.Topology);
+        TopologySnapshot drawing = published.Topology;
         IRenderedComponent<TopologyGraph> canvas = Render<TopologyGraph>(parameters => parameters
             .Add(graph => graph.Snapshot, drawing)
             .Add(graph => graph.FocusId, "cluster"));

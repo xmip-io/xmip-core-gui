@@ -19,17 +19,17 @@ public sealed class PreferenceFile(string path) : IPreferenceStore
     /// <summary>The file's name in the app's data folder.</summary>
     public const string Name = "preferences.toml";
 
-    private readonly Lock guard = new();
+    private readonly Lock _guard = new();
 
     /// <inheritdoc />
-    public event Action? Changed;
+    public event EventHandler? Changed;
 
     /// <inheritdoc />
     public IReadOnlyList<BarTab> Order
     {
         get
         {
-            lock (guard)
+            lock (_guard)
             {
                 return BarOrder.Read(Kept("bar", "order"));
             }
@@ -47,7 +47,7 @@ public sealed class PreferenceFile(string path) : IPreferenceStore
     {
         ArgumentNullException.ThrowIfNull(choice);
 
-        lock (guard)
+        lock (_guard)
         {
             return Kept(choice.Key, "choice");
         }
@@ -65,25 +65,29 @@ public sealed class PreferenceFile(string path) : IPreferenceStore
     // written; then whatever draws it is told.
     private void Write(string table, string key, string? value)
     {
-        lock (guard)
+        lock (_guard)
         {
+            // A file that is not TOML is started over. The tables and keys
+            // are this class's own, so an empty file refusing them is a
+            // defect here, not an outcome.
             string text = File.Exists(path) ? File.ReadAllText(path) : string.Empty;
-            string written;
-
-            try
+            if (!TomlDocument.TrySet(text, [table], key, value, out string? written, out _)
+                && !TomlDocument.TrySet(
+                    string.Empty, [table], key, value, out written, out string? refused))
             {
-                written = TomlDocument.Set(text, [table], key, value);
-            }
-            catch (FormatException)
-            {
-                written = TomlDocument.Set(string.Empty, [table], key, value);
+                throw new InvalidOperationException(refused);
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+            // A path with no folder above it is a root, which is there.
+            if (Path.GetDirectoryName(Path.GetFullPath(path)) is string folder)
+            {
+                Directory.CreateDirectory(folder);
+            }
+
             File.WriteAllText(path, written);
         }
 
-        Changed?.Invoke();
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     // What one key of one table holds; null where the file, the table or

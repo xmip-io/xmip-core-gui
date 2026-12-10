@@ -1,8 +1,9 @@
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
-using Xmip.Operations.Test.Components.Pages;
+using Xmip.Operations.Components.Pages;
 
 namespace Xmip.Operations.Test;
 
@@ -25,29 +26,32 @@ public sealed class ConfigurePageTest : BunitContext
     public ConfigurePageTest()
     {
         _path = Estate.Written(_directory.Path).Path;
-        Services.AddSingleton(new RuntimeCommands(
+        Services.AddSingleton(_ => new RuntimeCommands(
             Estate.Library(),
             new ProgramAudit("xmip-operations", _directory.Inside("audit")),
             new SliceDelivery(
                 _path, _directory.Inside("slices"), Estate.Cluster.Nodes[0],
                 _directory.Inside("kept"))));
-        Services.AddSingleton(new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
     }
+
+    // The test's own token, cancelled when the run is.
+    private static CancellationToken Stop => Xunit.TestContext.Current.CancellationToken;
 
     private NavigationManager Nav => Services.GetRequiredService<NavigationManager>();
 
     [Fact]
-    public void LeavingWithEditsNotSavedIsHeldAndStayKeepsThem()
+    public async Task LeavingWithEditsNotSavedIsHeldAndStayKeepsThem()
     {
         IRenderedComponent<Configure> page = Edited();
 
-        Leave(page);
+        await Leave(page);
 
         Assert.NotEqual(Elsewhere, Nav.Uri);
         IElement asked = page.Find(".leaving");
         Assert.Contains("not saved", asked.TextContent, StringComparison.Ordinal);
 
-        page.Find(".leaving button.stay").Click();
+        await page.Find(".leaving button.stay").ClickAsync(new MouseEventArgs());
 
         Assert.Empty(page.FindAll(".leaving"));
         Assert.NotEmpty(page.FindAll(".changed"));
@@ -55,36 +59,40 @@ public sealed class ConfigurePageTest : BunitContext
     }
 
     [Fact]
-    public void DiscardAndLeaveDropsTheEditsAndGoes()
+    public async Task DiscardAndLeaveDropsTheEditsAndGoes()
     {
-        string before = File.ReadAllText(_path);
+        string before = await File.ReadAllTextAsync(_path, Stop);
         IRenderedComponent<Configure> page = Edited();
 
-        Leave(page);
-        page.Find(".leaving button.discard").Click();
+        await Leave(page);
+        await page.Find(".leaving button.discard").ClickAsync(new MouseEventArgs());
 
         Assert.Equal(Elsewhere, Nav.Uri);
-        Assert.Equal(before, File.ReadAllText(_path));
+        Assert.Equal(
+            before, await File.ReadAllTextAsync(_path, Stop));
     }
 
     [Fact]
-    public void SaveAndLeaveWritesTheEditsAndGoes()
+    public async Task SaveAndLeaveWritesTheEditsAndGoes()
     {
         IRenderedComponent<Configure> page = Edited();
 
-        Leave(page);
-        page.Find(".leaving button.primary").Click();
+        await Leave(page);
+        await page.Find(".leaving button.primary").ClickAsync(new MouseEventArgs());
 
         Assert.Equal(Elsewhere, Nav.Uri);
-        Assert.Contains("edited-here", File.ReadAllText(_path), StringComparison.Ordinal);
+        Assert.Contains(
+            "edited-here",
+            await File.ReadAllTextAsync(_path, Stop),
+            StringComparison.Ordinal);
     }
 
     [Fact]
-    public void LeavingWithNothingChangedIsNotHeld()
+    public async Task LeavingWithNothingChangedIsNotHeld()
     {
         IRenderedComponent<Configure> page = Render<Configure>();
 
-        Leave(page);
+        await Leave(page);
 
         Assert.Equal(Elsewhere, Nav.Uri);
         Assert.Empty(page.FindAll(".leaving"));
@@ -176,8 +184,9 @@ public sealed class ConfigurePageTest : BunitContext
     public void EveryKeyCarriesWhatItMeansWrittenOrOffered()
     {
         ClusterConfiguration cluster = Estate.Large(_directory.Path);
-        ArtifactEntry tuning = cluster.Views.Of("cluster")!.Entries
-            .Single(entry => entry.Name == "tuning");
+        ArtifactView? shared = cluster.Views.Of("cluster");
+        Assert.NotNull(shared);
+        ArtifactEntry tuning = shared.Entries.Single(entry => entry.Name == "tuning");
         string chunks = tuning.Offered.Single(key => key.Key == "large_chunks_per_thread").Meaning;
         Assert.NotEmpty(chunks);
 
@@ -198,14 +207,19 @@ public sealed class ConfigurePageTest : BunitContext
             "large lane",
             Key(Writing(page, "large_threads"), "large_threads").GetAttribute("title"),
             StringComparison.Ordinal);
-        Writing(page, "large_threads").QuerySelector("input[aria-label='New key']")!
-            .Input("large_chunks_per_thread");
+        NewKey(page).Input("large_chunks_per_thread");
 
         Assert.Equal(chunks, page.Find(".cfg p.meaning").TextContent);
-        Assert.Equal(
-            chunks,
-            Writing(page, "large_threads").QuerySelector("input[aria-label='New key']")!
-                .GetAttribute("title"));
+        Assert.Equal(chunks, NewKey(page).GetAttribute("title"));
+    }
+
+    // The key being added to the cluster's [tuning], as drawn now.
+    private static IElement NewKey(IRenderedComponent<Configure> page)
+    {
+        IElement? adding =
+            Writing(page, "large_threads").QuerySelector("input[aria-label='New key']");
+        Assert.NotNull(adding);
+        return adding;
     }
 
     // The editor of the entry that writes `key`.
@@ -230,9 +244,9 @@ public sealed class ConfigurePageTest : BunitContext
         return page;
     }
 
-    private void Leave(IRenderedComponent<Configure> page)
+    private Task Leave(IRenderedComponent<Configure> page)
     {
-        page.InvokeAsync(() => Nav.NavigateTo(Elsewhere)).GetAwaiter().GetResult();
+        return page.InvokeAsync(() => Nav.NavigateTo(Elsewhere));
     }
 
     /// <inheritdoc />

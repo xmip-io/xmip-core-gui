@@ -20,22 +20,23 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class ClusterViewsTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("work-processing");
-    private static readonly string Sender = Names.WithRole("sending");
-    private static readonly string Nodes = $"{Names.Scope}/node";
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_processor = s_names.WithRole("work-processing");
+    private static readonly string s_sender = s_names.WithRole("sending");
+    private static readonly string s_nodes = $"{s_names.Scope}/node";
 
     /// <summary>The fixture's three nodes as every view lists them: by name.</summary>
-    private static readonly string[] Listed =
-        [.. new[] { Receiver, Processor, Sender }.Order(StringComparer.Ordinal)];
+    private static readonly string[] s_listed =
+        [.. new[] { s_receiver, s_processor, s_sender }.Order(StringComparer.Ordinal)];
 
     public ClusterViewsTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 
     [Fact]
@@ -46,13 +47,13 @@ public sealed class ClusterViewsTest : BunitContext
         IElement cluster = Assert.Single(
             tree.FindAll(".tree-row"),
             row => row.QuerySelector(".kind")?.TextContent == "cluster");
-        Assert.Equal(ScopeLink.Anchor(Names.Scope), cluster.Id);
+        Assert.Equal(ScopeLink.Anchor(s_names.Scope), cluster.Id);
         Assert.Empty(tree.FindAll(".tree > .tree-row"));
 
         // What the row above the tree carried is on the cluster's own row:
         // the way to the worst leaf, and to the topology.
         Assert.Equal(
-            ScopeLink.Configuration($"{Nodes}/{Sender}/SendPort/tcp/json"),
+            ScopeLink.Configuration($"{s_nodes}/{s_sender}/SendPort/tcp/json"),
             cluster.QuerySelector("a.tree-link.problem")?.GetAttribute("href"));
         Assert.Contains(
             cluster.QuerySelectorAll("a.tree-link"),
@@ -67,11 +68,11 @@ public sealed class ClusterViewsTest : BunitContext
         // receive location. The publisher's topology says what each is.
         IRenderedComponent<Configuration> tree = Render<Configuration>();
 
-        Assert.Equal("scope", KindOf(tree, Nodes));
-        Assert.Equal("node", KindOf(tree, $"{Nodes}/{Receiver}"));
-        Assert.Equal("stage", KindOf(tree, $"{Nodes}/{Receiver}/ReceiveLocation"));
-        Assert.Equal("endpoint", KindOf(tree, $"{Nodes}/{Receiver}/ReceiveLocation/tcp"));
-        Assert.Equal("technology", KindOf(tree, $"{Nodes}/{Receiver}/ReceiveLocation/tcp/json"));
+        Assert.Equal("scope", KindOf(tree, s_nodes));
+        Assert.Equal("node", KindOf(tree, $"{s_nodes}/{s_receiver}"));
+        Assert.Equal("stage", KindOf(tree, $"{s_nodes}/{s_receiver}/ReceiveLocation"));
+        Assert.Equal("endpoint", KindOf(tree, $"{s_nodes}/{s_receiver}/ReceiveLocation/tcp"));
+        Assert.Equal("technology", KindOf(tree, $"{s_nodes}/{s_receiver}/ReceiveLocation/tcp/json"));
     }
 
     /// <summary>
@@ -89,7 +90,7 @@ public sealed class ClusterViewsTest : BunitContext
             page.Find("section.cluster .detail").TextContent,
             StringComparison.Ordinal);
         Assert.Equal(
-            Listed,
+            s_listed,
             page.FindAll("section.nodes .row .scope").Select(scope => scope.TextContent));
     }
 
@@ -104,7 +105,7 @@ public sealed class ClusterViewsTest : BunitContext
     [Fact]
     public void ANodesDeclaredCapabilityIsVisibleWhereAnOperatorLooksAtThatNode()
     {
-        Address(ScopeLink.TopologyAt($"node/{Processor}"));
+        Address(ScopeLink.TopologyAt($"node/{s_processor}"));
         IElement declared = Render<Topology>().Find(".topology-inspector dd.capability");
         Assert.Equal("work-processing+sending", declared.TextContent.Split('·')[0].Trim());
         Assert.Contains("published by the node", declared.TextContent, StringComparison.Ordinal);
@@ -113,20 +114,20 @@ public sealed class ClusterViewsTest : BunitContext
             declared.GetAttribute("title") ?? string.Empty,
             StringComparison.Ordinal);
 
-        Address(ScopeLink.TopologyAt($"node/{Receiver}"));
+        Address(ScopeLink.TopologyAt($"node/{s_receiver}"));
         Assert.Contains(
             "receiving · online",
             Render<Topology>().Find(".topology-inspector dd.capability").TextContent,
             StringComparison.Ordinal);
 
         // A stage is not something that declares, so nothing is said of one.
-        Address(ScopeLink.TopologyAt($"node/{Receiver}/receive"));
+        Address(ScopeLink.TopologyAt($"node/{s_receiver}/receive"));
         Assert.Empty(Render<Topology>().FindAll(".topology-inspector dd.capability"));
 
         // The configuration tree carries the node's own words, whole, at a row
         // of its own beneath the node.
         IRenderedComponent<Configuration> tree = Render<Configuration>();
-        IElement row = tree.Find($"#{ScopeLink.Anchor($"{Nodes}/{Sender}/capability")}");
+        IElement row = tree.Find($"#{ScopeLink.Anchor($"{s_nodes}/{s_sender}/capability")}");
         Assert.Equal("capability", row.QuerySelector(".kind")?.TextContent);
         Assert.Equal(
             "declares sending; no Node capability; authentication and runtime capability "
@@ -137,25 +138,25 @@ public sealed class ClusterViewsTest : BunitContext
     [Fact]
     public void EveryLevelDrillsToTheSameScopeInTheOtherTwoViews()
     {
-        AssertDrill(Render<Topology>(), Names.Scope);
+        AssertDrill(Render<Topology>(), s_names.Scope);
 
-        Address(ScopeLink.TopologyAt($"node/{Sender}"));
-        AssertDrill(Render<Topology>(), $"{Nodes}/{Sender}");
+        Address(ScopeLink.TopologyAt($"node/{s_sender}"));
+        AssertDrill(Render<Topology>(), $"{s_nodes}/{s_sender}");
 
-        Address(ScopeLink.TopologyAt($"node/{Sender}/send"));
+        Address(ScopeLink.TopologyAt($"node/{s_sender}/send"));
         IRenderedComponent<Topology> send = Render<Topology>();
-        AssertDrill(send, $"{Nodes}/{Sender}/SendPort");
+        AssertDrill(send, $"{s_nodes}/{s_sender}/SendPort");
 
         IElement tcp = send.FindAll(".topology-beneath li").Single(item =>
             item.QuerySelector(".beneath-open")?.TextContent == "tcp");
         Assert.Contains(
             tcp.QuerySelectorAll("a"),
             link => link.GetAttribute("href")
-                == ScopeLink.Monitor($"{Nodes}/{Sender}/SendPort/tcp"));
+                == ScopeLink.Monitor($"{s_nodes}/{s_sender}/SendPort/tcp"));
 
         // The scopes the topology drills to are rows of the configuration.
         IRenderedComponent<Configuration> tree = Render<Configuration>();
-        Assert.NotNull(tree.Find($"#{ScopeLink.Anchor($"{Nodes}/{Sender}/SendPort/tcp")}"));
+        Assert.NotNull(tree.Find($"#{ScopeLink.Anchor($"{s_nodes}/{s_sender}/SendPort/tcp")}"));
     }
 
     private void Address(string uri)

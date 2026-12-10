@@ -37,14 +37,14 @@ public sealed class TopNavTest : BunitContext
         + "Configure</a>";
 
     // Made here; the store's own folder beneath it is the store's to make.
-    private readonly TestFolder folder = new("bar");
+    private readonly TestFolder _folder = new("bar");
 
-    private readonly PreferenceFile store;
+    private readonly PreferenceFile _store;
 
     public TopNavTest()
     {
-        store = new PreferenceFile(Kept);
-        Services.AddSingleton<IPreferenceStore>(store);
+        _store = new PreferenceFile(Kept);
+        Services.AddSingleton<IPreferenceStore>(_store);
     }
 
     [Fact]
@@ -291,10 +291,10 @@ public sealed class TopNavTest : BunitContext
     protected override async ValueTask DisposeAsyncCore()
     {
         await base.DisposeAsyncCore();
-        folder.Dispose();
+        _folder.Dispose();
     }
 
-    private string Kept => Path.Combine(folder.Path, "desktop", PreferenceFile.Name);
+    private string Kept => Path.Combine(_folder.Path, "desktop", PreferenceFile.Name);
 
     // The themes Settings offers, by the names the rule gives them.
     private static string[] Themes => [.. Choices.Theme.Offers.Select(offer => offer.Name)];

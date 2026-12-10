@@ -23,8 +23,6 @@
          project names its own, per platform, so the one is cleared. -->
     <TargetFramework></TargetFramework>
     <TargetFrameworks>net11.0-android</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);net11.0-ios</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">net11.0-windows10.0.19041.0;$(TargetFrameworks)</TargetFrameworks>
 
     <OutputType>Exe</OutputType>
     <RootNamespace>Xmip.Operations</RootNamespace>
@@ -35,15 +33,10 @@
     <AssemblyTitle>Xmip Operations Desktop</AssemblyTitle>
     <UseMaui>true</UseMaui>
     <SingleProject>true</SingleProject>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <EnableDefaultCssItems>false</EnableDefaultCssItems>
 
     <!-- Reaches the runtime through Xmip.Surface, an adapter over Xmip.Abi in
          xmip-core-abi. Nothing here is unsafe. -->
-
-    <!-- Razor-generated code carries no XML documentation. -->
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
 
     <ApplicationTitle>Xmip Operations</ApplicationTitle>
     <ApplicationId>se.consid.xmip.operations</ApplicationId>
@@ -52,10 +45,20 @@
     <WindowsPackageType>None</WindowsPackageType>
   </PropertyGroup>
 
+  <!-- Each framework written out, as Dotnet.Target.Test.ps1 reads it: iOS
+       added on macOS, and Windows first on Windows. -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('osx'))">
+    <TargetFrameworks>$(TargetFrameworks);net11.0-ios</TargetFrameworks>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('windows'))">
+    <TargetFrameworks>net11.0-windows10.0.19041.0;$(TargetFrameworks)</TargetFrameworks>
+  </PropertyGroup>
+
   <!-- Which platform this build is for, said once and read below. -->
   <PropertyGroup>
     <XmipPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</XmipPlatform>
-    <XmipPhone Condition="'$(XmipPlatform)' == 'android' Or '$(XmipPlatform)' == 'ios'">true</XmipPhone>
+    <XmipPhone Condition="'$(XmipPlatform)' == 'android'">true</XmipPhone>
+    <XmipPhone Condition="'$(XmipPlatform)' == 'ios'">true</XmipPhone>
   </PropertyGroup>
 
   <!-- The oldest each platform runs: the MAUI template's floors for .NET 11. -->
@@ -84,8 +87,10 @@
          Windows, where it is a process among Xmip's, the X carries the
          desktop's badge, Sync-XmipEstate -Brand's copy (ADR-0053, amendment
          2026-12-06); a phone's launcher shows the X alone. -->
-    <MauiIcon Include="Resources\AppIcon\appicon.png" Color="#FFFFFF" Condition="'$(XmipPlatform)' != 'windows'" />
-    <MauiIcon Include="Resources\AppIcon\Windows\appicon.png" Color="#FFFFFF" Condition="'$(XmipPlatform)' == 'windows'" />
+    <MauiIcon Include="Resources\AppIcon\appicon.png" Color="#FFFFFF"
+              Condition="'$(XmipPlatform)' != 'windows'" />
+    <MauiIcon Include="Resources\AppIcon\Windows\appicon.png" Color="#FFFFFF"
+              Condition="'$(XmipPlatform)' == 'windows'" />
     <MauiSplashScreen Include="Resources\AppIcon\appicon.png" Color="#FFFFFF" BaseSize="128,128" />
     <MauiImage Include="Resources\Images\*" />
     <MauiFont Include="Resources\Fonts\*" />
@@ -101,21 +106,27 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
   </ItemGroup>
 
   <!-- What each build leaves out, by the SDK's own default globs. The phone
-       observes and nothing else: no Configure or Authority page, no editing components,
-       no desktop start-up and no desktop document; its own is shipped inside
-       the app (Resources/Raw/gui.toml). The desktop leaves out the
-       phone's start-up and document. -->
+       observes and nothing else: no Configure or Authority page or their
+       code, no editing components, no desktop start-up and no desktop
+       document; its own is shipped inside the app (Resources/Raw/gui.toml).
+       The desktop leaves out the phone's start-up and document. -->
   <PropertyGroup Condition="'$(XmipPhone)' == 'true'">
-    <DefaultItemExcludes>$(DefaultItemExcludes);MauiProgram.Desktop.cs;Components\Pages\Configure.razor;Components\Pages\Authority.razor;Components\Editing\**;gui.toml</DefaultItemExcludes>
+    <XmipPages>Components\Pages</XmipPages>
+    <DefaultItemExcludes>$(DefaultItemExcludes);MauiProgram.Desktop.cs</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);gui.toml</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(XmipPages)\Configure.razor*</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(XmipPages)\Authority.razor*</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Components\Editing\**</DefaultItemExcludes>
   </PropertyGroup>
   <PropertyGroup Condition="'$(XmipPhone)' != 'true'">
-    <DefaultItemExcludes>$(DefaultItemExcludes);MauiProgram.Phone.cs;Resources\Raw\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);MauiProgram.Phone.cs</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Resources\Raw\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(XmipPhone)' != 'true'">
@@ -128,7 +139,8 @@
   <ItemGroup Condition="'$(XmipPhone)' == 'true'">
     <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     <MauiAsset Remove="Resources\Raw\gui.toml" Condition="'$(XmipPhoneDocument)' != ''" />
-    <MauiAsset Include="$(XmipPhoneDocument)" LogicalName="gui.toml" Condition="'$(XmipPhoneDocument)' != ''" />
+    <MauiAsset Include="$(XmipPhoneDocument)" LogicalName="gui.toml"
+               Condition="'$(XmipPhoneDocument)' != ''" />
   </ItemGroup>
 
   <!-- The runtime's native library for each platform, from xmip-core-operate,

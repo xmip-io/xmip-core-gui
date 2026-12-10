@@ -23,16 +23,16 @@ public sealed class SecretsViewTest : BunitContext
 {
     private const string Value = "a-value-never-shown-4711";
 
-    private static readonly DateTimeOffset Then = new(2026, 10, 30, 12, 5, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset s_then = new(2026, 10, 30, 12, 5, 0, TimeSpan.Zero);
 
     // The caller the runtime proved, this process's account: who sets.
-    private static readonly string Tester = RoleAssignment.ProcessCaller()?.Name ?? "nobody";
+    private static readonly string s_tester = RoleAssignment.ProcessCaller()?.Name ?? "nobody";
 
     private readonly TestFolder _place = new("gui-secrets");
 
     private readonly ScriptedSurface _surface = new()
     {
-        Kept = [new SecretRecord("partner-x-sftp", "key", Then, "CN=operator")],
+        Kept = [new SecretRecord("partner-x-sftp", "key", s_then, "CN=operator")],
     };
 
     public SecretsViewTest()
@@ -52,7 +52,7 @@ public sealed class SecretsViewTest : BunitContext
 
     private IRenderedComponent<Secrets> At(string address, Role role)
     {
-        Services.AddSingleton(new RoleContext(role, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(role, RoleAssignment.ProcessCaller()));
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
         return Render<Secrets>();
     }
@@ -74,7 +74,7 @@ public sealed class SecretsViewTest : BunitContext
         Assert.Equal(["partner-x-sftp"], Column(page, "name"));
         Assert.Equal(["key"], Column(page, "kind"));
         Assert.Equal(["CN=operator"], Column(page, "by"));
-        Assert.Equal([PersonTime.Said(Then)], Column(page, "at"));
+        Assert.Equal([PersonTime.Said(s_then)], Column(page, "at"));
         Assert.Equal("2026-10-30 12:05:00Z", page.Find(".secret-at").GetAttribute("title"));
         Assert.Equal(
             ["name", "kind", "set", "set by"],
@@ -91,10 +91,10 @@ public sealed class SecretsViewTest : BunitContext
 
         Assert.Equal(
             "10/30/2026 14:05:00 UTC+02:00",
-            PersonTime.Said(Then, east, CultureInfo.InvariantCulture));
+            PersonTime.Said(s_then, east, CultureInfo.InvariantCulture));
         Assert.Equal(
             "10/30/2026 12:05:00 UTC",
-            PersonTime.Said(Then, TimeZoneInfo.Utc, CultureInfo.InvariantCulture));
+            PersonTime.Said(s_then, TimeZoneInfo.Utc, CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class SecretsViewTest : BunitContext
         page.Find("input.secret-set-value").Input(Value);
         page.Find(".secret-set button").Click();
 
-        Assert.Equal([$" partner-x-https password {Value} {Tester}"], _surface.SecretsSet);
+        Assert.Equal([$" partner-x-https password {Value} {s_tester}"], _surface.SecretsSet);
         Assert.Equal(["partner-x-https", "partner-x-sftp"], Column(page, "name").Order());
         Assert.Contains(
             "the secret 'partner-x-https', a password, is set",
@@ -141,7 +141,7 @@ public sealed class SecretsViewTest : BunitContext
             InputFileContent.CreateFromText(Pem, "partner-x.key"));
         page.Find(".secret-set button").Click();
 
-        Assert.Equal([$" partner-x-sftp password {Pem} {Tester}"], _surface.SecretsSet);
+        Assert.Equal([$" partner-x-sftp password {Pem} {s_tester}"], _surface.SecretsSet);
         Assert.DoesNotContain("BEGIN OPENSSH", page.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("BEGIN OPENSSH", Audit, StringComparison.Ordinal);
         Assert.True(page.Find(".secret-set button").HasAttribute("disabled"));

@@ -19,21 +19,22 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class ScopeFilterViewTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Sender = Names.WithRole("sending");
-    private static readonly string Nodes = $"{Names.Scope}/node";
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_sender = s_names.WithRole("sending");
+    private static readonly string s_nodes = $"{s_names.Scope}/node";
 
     /// <summary>A pattern that names nothing: every node's name run together,
     /// which no one node's name begins with.</summary>
-    private static readonly string Nowhere = $"{Nodes}/{string.Concat(Names.Nodes)}*";
+    private static readonly string s_nowhere = $"{s_nodes}/{string.Concat(s_names.Nodes)}*";
 
     public ScopeFilterViewTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 
     [Fact]
@@ -60,13 +61,13 @@ public sealed class ScopeFilterViewTest : BunitContext
         string banner = page.Find("section.cluster .state").TextContent;
         int before = page.FindAll("section.list .row").Count;
 
-        page.Find("#filter-monitor").Change($"*/{Sender}*");
+        page.Find("#filter-monitor").Change($"*/{s_sender}*");
 
         IReadOnlyList<IElement> rows = page.FindAll("section.list .row");
         Assert.NotEmpty(rows);
         Assert.True(rows.Count < before, "the filter narrowed nothing");
         Assert.All(
-            rows, row => Assert.Contains(Sender, row.TextContent, StringComparison.Ordinal));
+            rows, row => Assert.Contains(s_sender, row.TextContent, StringComparison.Ordinal));
         Assert.Equal(banner, page.Find("section.cluster .state").TextContent);
         Assert.Contains("of ", page.Find(".scope-filter-said").TextContent,
             StringComparison.Ordinal);
@@ -86,13 +87,13 @@ public sealed class ScopeFilterViewTest : BunitContext
     {
         IRenderedComponent<Configuration> page = Render<Configuration>();
 
-        string receiver = $"{Nodes}/{Receiver}";
-        string sender = $"{Nodes}/{Sender}";
+        string receiver = $"{s_nodes}/{s_receiver}";
+        string sender = $"{s_nodes}/{s_sender}";
         Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor(receiver)}"));
 
-        page.Find("#filter-configuration").Change($"*/{Sender}/SendPort/tcp");
+        page.Find("#filter-configuration").Change($"*/{s_sender}/SendPort/tcp");
 
-        Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor(Nodes)}"));
+        Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor(s_nodes)}"));
         Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor(sender)}"));
         Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor($"{sender}/SendPort/tcp")}"));
 
@@ -113,9 +114,9 @@ public sealed class ScopeFilterViewTest : BunitContext
         IRenderedComponent<Topology> page = Render<Topology>();
 
         // The cluster stands open by itself, filtered or not (2026-09-25).
-        page.Find("#filter-topology").Change($"*/{Receiver}");
+        page.Find("#filter-topology").Change($"*/{s_receiver}");
 
-        Assert.Equal([Receiver], Labels(page));
+        Assert.Equal([s_receiver], Labels(page));
         Assert.Empty(page.FindAll("g.topology-link"));
     }
 
@@ -133,7 +134,7 @@ public sealed class ScopeFilterViewTest : BunitContext
         Assert.All(said, one =>
         {
             Assert.StartsWith("REFUSED", one.TextContent, StringComparison.Ordinal);
-            Assert.Contains(Nowhere, one.TextContent, StringComparison.Ordinal);
+            Assert.Contains(s_nowhere, one.TextContent, StringComparison.Ordinal);
             Assert.Contains("scope(s) published", one.TextContent, StringComparison.Ordinal);
         });
     }
@@ -147,10 +148,10 @@ public sealed class ScopeFilterViewTest : BunitContext
     {
         IRenderedComponent<Topology> page = Render<Topology>();
 
-        page.Find("#filter-topology").Change(Nowhere);
+        page.Find("#filter-topology").Change(s_nowhere);
 
         IElement empty = page.Find("section.topology-empty h1");
-        Assert.Equal($"Nothing matches {Nowhere}", empty.TextContent);
+        Assert.Equal($"Nothing matches {s_nowhere}", empty.TextContent);
         Assert.Empty(page.FindAll("g.topology-node"));
     }
 
@@ -162,9 +163,9 @@ public sealed class ScopeFilterViewTest : BunitContext
         IRenderedComponent<Configuration> tree = Render<Configuration>();
         IRenderedComponent<Topology> topology = Render<Topology>();
 
-        monitor.Find("#filter-monitor").Change(Nowhere);
-        tree.Find("#filter-configuration").Change(Nowhere);
-        topology.Find("#filter-topology").Change(Nowhere);
+        monitor.Find("#filter-monitor").Change(s_nowhere);
+        tree.Find("#filter-configuration").Change(s_nowhere);
+        topology.Find("#filter-topology").Change(s_nowhere);
 
         return
         [

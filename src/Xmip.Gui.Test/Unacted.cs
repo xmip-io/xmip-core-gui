@@ -9,16 +9,18 @@ namespace Xmip.Gui.Test;
 /// nothing there. The folder it is named in is the assembly's: xUnit makes
 /// this fixture before the first test and disposes it after the last.
 /// </summary>
+#pragma warning disable CA1812 // Made by xUnit: the assembly fixture attribute above names it.
 internal sealed class Unacted : IDisposable
+#pragma warning restore CA1812
 {
-    private static readonly TestFolder Folder = new("gui-unacted");
+    private static readonly TestFolder s_folder = new("gui-unacted");
 
     /// <summary>A directory no act of these tests writes into.</summary>
-    public static string Audit { get; } = Folder.Inside("audit");
+    public static string Audit { get; } = s_folder.Inside("audit");
 
     /// <inheritdoc />
     public void Dispose()
     {
-        Folder.Dispose();
+        s_folder.Dispose();
     }
 }

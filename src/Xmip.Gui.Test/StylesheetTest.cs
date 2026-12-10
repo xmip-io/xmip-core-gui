@@ -12,11 +12,7 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed partial class StylesheetTest
 {
-    private static readonly string Sheet =
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixture", "xmip.css"));
-
-    // Every rule of the sheet, each of a media query's on its own.
-    private static readonly IReadOnlyList<Match> Rules = Rule().Matches(Sheet);
+    private static readonly Stylesheet s_sheet = Stylesheet.Gui;
 
     [Fact]
     public void EveryColorTheRuntimeNamesIsPaintedByItsOwnToken()
@@ -27,7 +23,9 @@ public sealed partial class StylesheetTest
 
             // The rule, however Format Document lays it out (ADR-0021,
             // amendment 2026-12-09).
-            Assert.True(Says($".{color}", $"--mood: var(--{color});"), color);
+            Assert.True(
+                s_sheet.Says($".{color}", "--mood", $"var(--{color})"),
+                $".{color} paints --mood by --{color}");
         }
     }
 
@@ -35,26 +33,17 @@ public sealed partial class StylesheetTest
     public void NoRuleGivesAMoodAColorToken()
     {
         string[] colors = [.. Enum.GetValues<HealthState>().Select(English.Color).Distinct()];
+        string[] moods = [.. Enum.GetValues<HealthState>().Select(English.Mood)];
 
-        foreach (Match rule in Rule().Matches(Sheet))
+        foreach (CssRule rule in s_sheet.Rules)
         {
-            string selector = rule.Groups["selector"].Value;
-            string body = rule.Groups["body"].Value;
-            string[] moods =
-            [
-                .. Enum.GetValues<HealthState>()
-                    .Select(English.Mood)
-                    .Where(word => Regex.IsMatch(selector, $@"\.{word}\b")),
-            ];
-
-            if (moods.Length == 0)
+            if (!rule.Selectors.Any(selector =>
+                moods.Any(word => Regex.IsMatch(selector, $@"\.{word}\b"))))
             {
                 continue;
             }
 
-            Assert.DoesNotContain(
-                colors,
-                color => body.Contains($"var(--{color})", StringComparison.Ordinal));
+            Assert.DoesNotContain(colors, color => Names(rule, $"var(--{color})"));
         }
     }
 
@@ -75,35 +64,32 @@ public sealed partial class StylesheetTest
         // color, the brand or a mood's color. The icon's paint is every
         // icon's, the one .icon rule (ADR-0052, amendment 2026-11-25).
         string[] colors = [.. Enum.GetValues<HealthState>().Select(English.Color).Distinct()];
-        Match[] reports =
+        CssRule[] reports =
         [
-            .. Rule().Matches(Sheet).Where(rule =>
-                rule.Groups["selector"].Value.Contains(".report-", StringComparison.Ordinal)
-                || rule.Groups["selector"].Value.Trim() == ".icon"),
+            .. s_sheet.Rules.Where(rule =>
+                rule.Selects(".icon")
+                || rule.Selectors.Any(selector =>
+                    selector.Contains(".report-", StringComparison.Ordinal))),
         ];
 
         Assert.Contains(reports, rule =>
-            rule.Groups["selector"].Value.Trim() == ".report-kind"
-            && rule.Groups["body"].Value.Contains("var(--muted)", StringComparison.Ordinal));
+            rule.Selects(".report-kind") && Names(rule, "var(--muted)"));
         Assert.Contains(reports, rule =>
-            rule.Groups["selector"].Value.Trim() == ".icon"
-            && rule.Groups["body"].Value.Contains("stroke: currentColor", StringComparison.Ordinal)
-            && rule.Groups["body"].Value.Contains("fill: none", StringComparison.Ordinal));
+            rule.Selects(".icon")
+            && rule.Says("stroke", "currentColor")
+            && rule.Says("fill", "none"));
         Assert.All(reports, rule =>
         {
-            string body = rule.Groups["body"].Value;
-            string selector = rule.Groups["selector"].Value;
+            Assert.DoesNotContain(rule.Values, value => Hex().IsMatch(value));
+            Assert.DoesNotContain(colors, color => Names(rule, $"var(--{color})"));
 
-            Assert.DoesNotMatch(Hex(), body);
-            Assert.DoesNotContain(
-                colors, color => body.Contains($"var(--{color})", StringComparison.Ordinal));
-
-            if (selector.Contains("report-kind", StringComparison.Ordinal)
-                || selector.Contains("report-icon", StringComparison.Ordinal)
-                || selector.Trim() == ".icon")
+            if (rule.Selects(".icon")
+                || rule.Selectors.Any(selector =>
+                    selector.Contains("report-kind", StringComparison.Ordinal)
+                    || selector.Contains("report-icon", StringComparison.Ordinal)))
             {
-                Assert.DoesNotContain("--brand", body, StringComparison.Ordinal);
-                Assert.DoesNotContain("--accent", body, StringComparison.Ordinal);
+                Assert.False(Names(rule, "--brand"));
+                Assert.False(Names(rule, "--accent"));
             }
         });
     }
@@ -116,10 +102,10 @@ public sealed partial class StylesheetTest
         // and where its line is a line of its own, a stage card's last and a
         // narrow screen's top line's, the line is there and one line high
         // while there is no why to show (MonitorDrillTest).
-        Assert.True(Says(".why-line .why", "flex-wrap: nowrap"));
-        Assert.True(Says(".why-line .why", "white-space: nowrap"));
-        Assert.True(Says(".stage .why-line", "height: 1lh"));
-        Assert.True(Says(".cluster .why-line", "height: 1lh"));
+        Assert.True(s_sheet.Says(".why-line .why", "flex-wrap", "nowrap"));
+        Assert.True(s_sheet.Says(".why-line .why", "white-space", "nowrap"));
+        Assert.True(s_sheet.Says(".stage .why-line", "height", "1lh"));
+        Assert.True(s_sheet.Says(".cluster .why-line", "height", "1lh"));
     }
 
     [Fact]
@@ -132,21 +118,23 @@ public sealed partial class StylesheetTest
         // in one strip that wraps onto further rows, whole links moving
         // down, the cog and its panel outside it and never clipped
         // (TopNavTest); the status bar's one line scrolls as it did.
-        Assert.True(Says(".topnav-link", "white-space: nowrap"));
-        Assert.True(Says(".topnav-tab", "flex: none"));
-        Assert.True(Says(".topnav .logo, .settings", "flex: none"));
-        Assert.True(Says(".topnav-views", "flex-wrap: wrap"));
-        Assert.True(Says(".topnav-views", "min-width: 0"));
-        Assert.True(Says(".settings", "align-self: stretch"));
-        Assert.True(Says(".status-bar", "white-space: nowrap"));
-        Assert.True(Says(".status-bar", "overflow-x: auto"));
+        Assert.True(s_sheet.Says(".topnav-link", "white-space", "nowrap"));
+        Assert.True(s_sheet.Says(".topnav-tab", "flex", "none"));
+        Assert.True(s_sheet.Says(".topnav .logo", "flex", "none"));
+        Assert.True(s_sheet.Says(".settings", "flex", "none"));
+        Assert.True(s_sheet.Says(".topnav-views", "flex-wrap", "wrap"));
+        Assert.True(s_sheet.Says(".topnav-views", "min-width", "0"));
+        Assert.True(s_sheet.Says(".settings", "align-self", "stretch"));
+        Assert.True(s_sheet.Says(".status-bar", "white-space", "nowrap"));
+        Assert.True(s_sheet.Says(".status-bar", "overflow-x", "auto"));
 
         // Neither the bar nor its strip scrolls sideways: the strip wraps
         // instead, and a scroller round the bar would clip the panel
         // standing beneath the cog.
-        Assert.DoesNotContain(Rules, rule =>
-            Selector(rule) is ".topnav" or ".topnav-views"
-            && rule.Groups["body"].Value.Contains("overflow", StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            s_sheet.For(".topnav").Concat(s_sheet.For(".topnav-views")),
+            rule => rule.Declarations.Any(declared =>
+                declared.Property.StartsWith("overflow", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -159,17 +147,17 @@ public sealed partial class StylesheetTest
         // Wide, the view fills the window above the bar: the drawing takes
         // the room left above the legend, so the legend never stands over a
         // node, and the inspector scrolls on its own.
-        const string Foot = "bottom: calc(var(--status-bar) + env(safe-area-inset-bottom))";
-        Assert.True(Says(".topology-legend", "position: sticky"));
-        Assert.True(Says(".topology-legend", Foot));
-        Assert.True(Says(".topology-legend", "background: var(--paper)"));
-        Assert.True(Says(".topology-canvas", "overflow: clip"));
-        Assert.False(Says(".topology-canvas", "overflow: hidden"));
-        Assert.True(Says(".themed:has(> .topology-layout)", "height: 100dvh"));
-        Assert.True(Says(".themed > .topology-layout", "min-height: 0"));
-        Assert.True(Says(".topology-canvas svg", "flex: 1 1 0"));
-        Assert.True(Says(".topology-legend", "flex: none"));
-        Assert.True(Says(".topology-inspector", "overflow-y: auto"));
+        const string Foot = "calc(var(--status-bar) + env(safe-area-inset-bottom))";
+        Assert.True(s_sheet.Says(".topology-legend", "position", "sticky"));
+        Assert.True(s_sheet.Says(".topology-legend", "bottom", Foot));
+        Assert.True(s_sheet.Says(".topology-legend", "background", "var(--paper)"));
+        Assert.True(s_sheet.Says(".topology-canvas", "overflow", "clip"));
+        Assert.False(s_sheet.Says(".topology-canvas", "overflow", "hidden"));
+        Assert.True(s_sheet.Says(".themed:has(> .topology-layout)", "height", "100dvh"));
+        Assert.True(s_sheet.Says(".themed > .topology-layout", "min-height", "0"));
+        Assert.True(s_sheet.Says(".topology-canvas svg", "flex", "1 1 0"));
+        Assert.True(s_sheet.Says(".topology-legend", "flex", "none"));
+        Assert.True(s_sheet.Says(".topology-inspector", "overflow-y", "auto"));
     }
 
     [Fact]
@@ -185,44 +173,25 @@ public sealed partial class StylesheetTest
         Assert.Equal(act, LastTrack(".nodes .row"));
     }
 
-    // The last track of the grid a rule written for exactly that selector
-    // lays out.
+    // The last track of the first grid a rule for `selector` lays out.
     private static string LastTrack(string selector)
     {
-        Match grid = Rules
-            .Where(rule => Selector(rule) == selector)
-            .Select(rule => GridColumns().Match(rule.Groups["body"].Value))
-            .First(found => found.Success);
+        string tracks = s_sheet.For(selector)
+            .Select(rule => rule.Value("grid-template-columns"))
+            .OfType<string>()
+            .First();
 
-        return grid.Groups["tracks"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)[^1];
+        return tracks.Split(' ', StringSplitOptions.RemoveEmptyEntries)[^1];
     }
 
-    // A rule's selector, its comments taken out.
-    private static string Selector(Match rule)
+    // Whether anything `rule` declares, a property or its value, names `text`.
+    private static bool Names(CssRule rule, string text)
     {
-        return Comment().Replace(rule.Groups["selector"].Value, string.Empty).Trim();
+        return rule.Declarations.Any(declared =>
+            declared.Property.Contains(text, StringComparison.Ordinal)
+            || declared.Value.Contains(text, StringComparison.Ordinal));
     }
-
-    // Whether a rule written for exactly that selector says the declaration.
-    private static bool Says(string selector, string declaration)
-    {
-        return Rules.Any(rule =>
-            Selector(rule) == selector
-            && rule.Groups["body"].Value.Contains(declaration, StringComparison.Ordinal));
-    }
-
-    [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
-    private static partial Regex Comment();
-
-    // A rule's body holds no brace, so a media query's opening is never read
-    // as a selector with its first rule in its body: each rule inside it is
-    // read on its own.
-    [GeneratedRegex(@"(?<selector>[^{}]+)\{(?<body>[^{}]*)\}")]
-    private static partial Regex Rule();
 
     [GeneratedRegex("#[0-9a-fA-F]{3,8}\\b")]
     private static partial Regex Hex();
-
-    [GeneratedRegex(@"grid-template-columns:\s*(?<tracks>[^;]+);")]
-    private static partial Regex GridColumns();
 }

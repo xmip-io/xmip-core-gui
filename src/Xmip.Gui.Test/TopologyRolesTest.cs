@@ -23,19 +23,21 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class TopologyRolesTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Sender = Names.WithRole("sending");
-    private static readonly string Operator = Names.WithRole("operational");
-    private static readonly string Primary = Names.WithRole("storage");
-    private static readonly string Standby = Names.Nodes.Last(node => Declared(node) == "storage");
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_sender = s_names.WithRole("sending");
+    private static readonly string s_operator = s_names.WithRole("operational");
+    private static readonly string s_primary = s_names.WithRole("storage");
+    private static readonly string s_standby =
+        s_names.Nodes.Last(node => Declared(node) == "storage");
 
     public TopologyRolesTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 
     [Fact]
@@ -43,7 +45,7 @@ public sealed class TopologyRolesTest : BunitContext
     {
         IRenderedComponent<TopologyGraph> canvas = Drawn(Mapped(busy: false));
 
-        foreach (string node in (string[])[Receiver, Primary, Standby, Sender, Operator])
+        foreach (string node in (string[])[s_receiver, s_primary, s_standby, s_sender, s_operator])
         {
             string title = Node(canvas, node).QuerySelector("title")!.TextContent;
 
@@ -52,12 +54,12 @@ public sealed class TopologyRolesTest : BunitContext
         }
 
         // Operational and monitoring: a role a line.
-        Assert.Equal(2, English.Purpose(Declared(Operator)).Split('\n').Length);
+        Assert.Equal(2, English.Purpose(Declared(s_operator)).Split('\n').Length);
 
-        string staging = $"node/{Names.Nodes[0]}/receive";
+        string staging = $"node/{s_names.Nodes[0]}/receive";
         TopologyNode stage = new(
             staging, null, "receive", TopologyNodeKind.Stage,
-            $"{Names.Scope}/node/{Names.Nodes[0]}/ReceivePort", HealthState.Fine,
+            $"{s_names.Scope}/node/{s_names.Nodes[0]}/ReceivePort", HealthState.Fine,
             TopologyOrigin.Both, 0D, 0D,
             "said");
         string staged = Node(Drawn(new TopologySnapshot(
@@ -85,11 +87,11 @@ public sealed class TopologyRolesTest : BunitContext
         // amendment 2026-12-05): the operation band on top, receiving left of
         // sending on the path, Xmip Storage beneath it, the standby right of
         // its primary.
-        Assert.True(Down(canvas, Operator) < Down(canvas, Receiver));
-        Assert.True(Across(canvas, Receiver) < Across(canvas, Sender));
-        Assert.True(Down(canvas, Receiver) < Down(canvas, Primary));
-        Assert.Equal(Down(canvas, Primary), Down(canvas, Standby));
-        Assert.True(Across(canvas, Primary) < Across(canvas, Standby));
+        Assert.True(Down(canvas, s_operator) < Down(canvas, s_receiver));
+        Assert.True(Across(canvas, s_receiver) < Across(canvas, s_sender));
+        Assert.True(Down(canvas, s_receiver) < Down(canvas, s_primary));
+        Assert.Equal(Down(canvas, s_primary), Down(canvas, s_standby));
+        Assert.True(Across(canvas, s_primary) < Across(canvas, s_standby));
 
         // Traffic changes nothing: the same map drawn busy, every line used
         // and a line no relation explains observed beside them.
@@ -104,14 +106,14 @@ public sealed class TopologyRolesTest : BunitContext
     public void AThingTheSnapshotGivesNoPlaceStandsInTheBottomRowInSnapshotOrder()
     {
         static TopologyNode Thing(string name) => new(
-            $"node/{name}", "cluster", name, TopologyNodeKind.Node, $"{Names.Scope}/node/{name}",
+            $"node/{name}", "cluster", name, TopologyNodeKind.Node, $"{s_names.Scope}/node/{name}",
             HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "said", Declared(name));
 
         TopologySnapshot drawn = new(
             [
-                new("cluster", null, Names.Name, TopologyNodeKind.Cluster, Names.Scope,
+                new("cluster", null, s_names.Name, TopologyNodeKind.Cluster, s_names.Scope,
                     HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "said"),
-                Thing(Sender), Thing(Receiver), Thing(Operator),
+                Thing(s_sender), Thing(s_receiver), Thing(s_operator),
             ],
             [],
             DateTimeOffset.UnixEpoch,
@@ -120,19 +122,19 @@ public sealed class TopologyRolesTest : BunitContext
             {
                 ["cluster"] =
                 [
-                    new($"node/{Receiver}", 0D, 1D, TopologyBand.Path, TopologyColumn.TxParty),
-                    new($"node/{Operator}", 0.5D, 0.25D, TopologyBand.Operation,
+                    new($"node/{s_receiver}", 0D, 1D, TopologyBand.Path, TopologyColumn.TxParty),
+                    new($"node/{s_operator}", 0.5D, 0.25D, TopologyBand.Operation,
                         TopologyColumn.Spanning),
                 ],
             });
         IRenderedComponent<TopologyGraph> canvas = Drawn(drawn);
 
-        Assert.Equal(Scaled(0D, 1D), Node(canvas, Receiver).GetAttribute("transform"));
-        Assert.Equal(Scaled(0.5D, 0.25D), Node(canvas, Operator).GetAttribute("transform"));
+        Assert.Equal(Scaled(0D, 1D), Node(canvas, s_receiver).GetAttribute("transform"));
+        Assert.Equal(Scaled(0.5D, 0.25D), Node(canvas, s_operator).GetAttribute("transform"));
         // The one thing laid out nowhere, centered in the frame's bottom row.
-        Assert.Equal("translate(500 815)", Node(canvas, Sender).GetAttribute("transform"));
+        Assert.Equal("translate(500 815)", Node(canvas, s_sender).GetAttribute("transform"));
         Assert.Equal(
-            [Sender, Receiver, Operator],
+            [s_sender, s_receiver, s_operator],
             canvas.FindAll("g.topology-node .node-label").Select(label => label.TextContent));
     }
 
@@ -165,10 +167,10 @@ public sealed class TopologyRolesTest : BunitContext
                 .Add(shown => shown.Snapshot, drawn)
                 .Add(shown => shown.FocusNode, drawn.Nodes.Single(node => node.Id == "cluster")));
         IElement copies = inspector.FindAll(".topology-traffic li").Single(item =>
-            item.QuerySelector(".ends")!.TextContent == $"{Primary} → {Standby}");
+            item.QuerySelector(".ends")!.TextContent == $"{s_primary} → {s_standby}");
         Assert.Equal(
             (English.Name(TopologyRelation.CopiesTo), "48,213 · 310/s",
-                English.Name(TopologyOrigin.Both), $"copies {Primary}"),
+                English.Name(TopologyOrigin.Both), $"copies {s_primary}"),
             (copies.QuerySelector(".relation")!.TextContent,
                 copies.QuerySelector(".figure")!.TextContent,
                 copies.QuerySelector(".origin")!.TextContent,
@@ -180,7 +182,7 @@ public sealed class TopologyRolesTest : BunitContext
     {
         IRenderedComponent<Cluster> page = Render<Cluster>();
         IElement row = page.FindAll("section.nodes .row").Single(item =>
-            item.QuerySelector("a.scope")!.TextContent.Trim() == Receiver);
+            item.QuerySelector("a.scope")!.TextContent.Trim() == s_receiver);
 
         // The fixture's receiving node publishes that it declares receiving.
         Assert.Equal(English.Purpose("receiving"), row.GetAttribute("title"));
@@ -200,17 +202,17 @@ public sealed class TopologyRolesTest : BunitContext
     [Fact]
     public void AStorageNodesBoxSaysWhereItStandsAsItReportsAndThePrimaryStandsFirst()
     {
-        TopologySnapshot reported = Mapped(busy: false, standing: (Primary, Standby));
+        TopologySnapshot reported = Mapped(busy: false, standing: (s_primary, s_standby));
         IRenderedComponent<TopologyGraph> canvas = Drawn(reported);
 
-        Assert.Equal("Storage, primary", Kind(canvas, Primary));
-        Assert.Equal("Storage, standby", Kind(canvas, Standby));
-        Assert.Equal(English.Name(TopologyNodeKind.Node), Kind(canvas, Receiver));
+        Assert.Equal("Storage, primary", Kind(canvas, s_primary));
+        Assert.Equal("Storage, standby", Kind(canvas, s_standby));
+        Assert.Equal(English.Name(TopologyNodeKind.Node), Kind(canvas, s_receiver));
         Assert.StartsWith(
-            $"{Standby}: Storage, standby, ",
-            Node(canvas, Standby).QuerySelector("title")!.TextContent,
+            $"{s_standby}: Storage, standby, ",
+            Node(canvas, s_standby).QuerySelector("title")!.TextContent,
             StringComparison.Ordinal);
-        Assert.True(Across(canvas, Primary) < Across(canvas, Standby));
+        Assert.True(Across(canvas, s_primary) < Across(canvas, s_standby));
         TopologyNode cluster = reported.Nodes.Single(node => node.Id == "cluster");
         IRenderedComponent<TopologyInspector> inspector = Render<TopologyInspector>(
             parameters => parameters
@@ -219,17 +221,17 @@ public sealed class TopologyRolesTest : BunitContext
         Assert.Equal(
             "Storage, standby",
             inspector.FindAll(".topology-beneath li")
-                .Single(item => item.QuerySelector(".beneath-open")!.TextContent == Standby)
+                .Single(item => item.QuerySelector(".beneath-open")!.TextContent == s_standby)
                 .QuerySelector(".kind")!.TextContent);
 
         // The one listed second reports itself the primary: it stands first,
         // and the one listed first right of it.
         IRenderedComponent<TopologyGraph> switched =
-            Drawn(Mapped(busy: false, standing: (Standby, Primary)));
-        Assert.Equal("Storage, primary", Kind(switched, Standby));
-        Assert.Equal("Storage, standby", Kind(switched, Primary));
-        Assert.True(Across(switched, Standby) < Across(switched, Primary));
-        Assert.Equal(Across(canvas, Primary), Across(switched, Standby));
+            Drawn(Mapped(busy: false, standing: (s_standby, s_primary)));
+        Assert.Equal("Storage, primary", Kind(switched, s_standby));
+        Assert.Equal("Storage, standby", Kind(switched, s_primary));
+        Assert.True(Across(switched, s_standby) < Across(switched, s_primary));
+        Assert.Equal(Across(canvas, s_primary), Across(switched, s_standby));
     }
 
     // The test cluster's map, read through the runtime as a surface reads a
@@ -247,27 +249,38 @@ public sealed class TopologyRolesTest : BunitContext
             standing is { } said
                 ? name == said.Primary ? "primary" : name == said.Standby ? "standby" : null
                 : null;
-        string text = $"node = \"{Names.Scope}\"\n[topology]\nsource = \"drawn for the test\"\n"
+        string text = $"node = \"{s_names.Scope}\"\n[topology]\nsource = \"drawn for the test\"\n"
             + "[[topology.nodes]]\nid = \"cluster\"\nkind = \"cluster\"\n"
-            + $"label = \"{Names.Name}\"\nscope = \"{Names.Scope}\"\n"
-            + Thing(Receiver, null) + Thing(Primary, 0, Stands(Primary))
-            + Thing(Standby, 1, Stands(Standby))
-            + Thing(Sender, null) + Thing(Operator, null)
-            + Link("hands", Receiver, Sender, TopologyRelation.HandsWorkTo, origin, busy)
-            + Link("copies", Primary, Standby, TopologyRelation.CopiesTo, origin, busy)
+            + $"label = \"{s_names.Name}\"\nscope = \"{s_names.Scope}\"\n"
+            + Thing(s_receiver, null) + Thing(s_primary, 0, Stands(s_primary))
+            + Thing(s_standby, 1, Stands(s_standby))
+            + Thing(s_sender, null) + Thing(s_operator, null)
+            + Link("hands", s_receiver, s_sender, TopologyRelation.HandsWorkTo, origin, busy)
+            + Link("copies", s_primary, s_standby, TopologyRelation.CopiesTo, origin, busy)
             + Link(
-                "operates", Operator, Receiver, TopologyRelation.OperatesAndMonitors, origin, busy)
+                "operates",
+                s_operator,
+                s_receiver,
+                TopologyRelation.OperatesAndMonitors,
+                origin,
+                busy)
             + (busy
-                ? Link("seen", Receiver, Sender, TopologyRelation.Traffic, "observed", busy)
+                ? Link("seen", s_receiver, s_sender, TopologyRelation.Traffic, "observed", busy)
                 : string.Empty);
 
-        return RuntimeLibrary.Rules.Publications.Read(text, out string refusal)?.Topology
-            ?? throw new InvalidOperationException(refusal);
+        Assert.True(
+            RuntimeLibrary.Rules.Publications.TryRead(
+                text, out Publication? published, out string? refusal),
+            refusal);
+        Assert.NotNull(published.Topology);
+
+        return published.Topology;
     }
 
     private static string Thing(string name, int? place, string? standing = null) =>
         $"[[topology.nodes]]\nid = \"node/{name}\"\nparent = \"cluster\"\nlabel = \"{name}\"\n"
-        + $"kind = \"node\"\nscope = \"{Names.Scope}/node/{name}\"\nroles = \"{Declared(name)}\"\n"
+        + $"kind = \"node\"\nscope = \"{s_names.Scope}/node/{name}\"\n"
+        + $"roles = \"{Declared(name)}\"\n"
         + (place is { } at ? $"place = {at}\n" : string.Empty)
         + (standing is { } stands ? $"standing = \"{stands}\"\n" : string.Empty);
 
@@ -279,7 +292,8 @@ public sealed class TopologyRolesTest : BunitContext
         + $"evidence = \"{id} {from}\"\n";
 
     // What the test cluster says a node declares.
-    private static string Declared(string node) => Names.Roles[Names.Nodes.ToList().IndexOf(node)];
+    private static string Declared(string node) =>
+        s_names.Roles[s_names.Nodes.ToList().IndexOf(node)];
 
     // Where a place in the unit square stands on the canvas, as the canvas
     // scales it: across from 78 to 922, down from 110 to 760.

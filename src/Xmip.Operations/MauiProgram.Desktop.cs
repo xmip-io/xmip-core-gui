@@ -87,8 +87,10 @@ public static partial class MauiProgram
         // Validate, Save and Plan on the Configure page have no node behind
         // them: the runtime found by the one rule, the library that read
         // gui.toml, is loaded for them alone (ADR-0014, amendment 2026-10-13).
+        // Made by the container, which disposes what it makes, never an
+        // instance it is handed.
         builder.Services.AddSingleton(
-            new RuntimeCommands(RuntimeLibrary.Rules.Source, audit, delivery));
+            _ => new RuntimeCommands(RuntimeLibrary.Rules.Source, audit, delivery));
 
         return audit;
     }

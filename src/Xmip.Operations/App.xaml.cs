@@ -3,7 +3,7 @@ using Xmip.Abi.Operate;
 
 namespace Xmip.Operations;
 
-public partial class App : Application
+public sealed partial class App : Application
 {
     private readonly ProgramAudit _audit;
 

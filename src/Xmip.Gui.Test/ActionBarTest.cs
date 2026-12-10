@@ -14,10 +14,10 @@ namespace Xmip.Gui.Test;
 /// owner: <i>An Action can be done to an item that can be handled, regardless
 /// how it is found</i>): the selected grouped by type, mixed types a group
 /// each under its type's name, every action each type declares shown, one
-/// that does not apply greyed with the runtime's reason as its tooltip — a
+/// that does not apply grayed with the runtime's reason as its tooltip — a
 /// Replay on a Message that has a Journey, a Pause on a Subscription already
 /// paused, a Send Port's Resume while it is not paused — and an Observer seeing
-/// every one greyed; an action chosen shows its preview, each object with
+/// every one grayed; an action chosen shows its preview, each object with
 /// whether it applies, is taken only once confirmed, on those it applies to,
 /// and says what came of each object. Rendered over a surface the test
 /// composes (<see cref="ScriptedSurface"/>), which takes every act and
@@ -25,10 +25,11 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class ActionBarTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Sending = $"{Names.Scope}/node/{Names.WithRole("sending")}";
-    private static readonly string Receiving =
-        $"{Names.Scope}/node/{Names.WithRole("receiving")}";
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_sending =
+        $"{s_names.Scope}/node/{s_names.WithRole("sending")}";
+    private static readonly string s_receiving =
+        $"{s_names.Scope}/node/{s_names.WithRole("receiving")}";
 
     private readonly TestFolder _place = new("gui-action-bar");
 
@@ -48,7 +49,7 @@ public sealed class ActionBarTest : BunitContext
 
     private IRenderedComponent<ActionBar> On(Role role, params IActionable[] objects)
     {
-        Services.AddSingleton(new RoleContext(role, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(role, RoleAssignment.ProcessCaller()));
 
         return Render<ActionBar>(parameters => parameters
             .Add(bar => bar.Surface, _surface)
@@ -64,7 +65,7 @@ public sealed class ActionBarTest : BunitContext
         return view.Find($".action-group[data-type={type}] button[data-action={word}]");
     }
 
-    // What the runtime's preview says of `action` on `one`, which a greyed
+    // What the runtime's preview says of `action` on `one`, which a grayed
     // button carries as its tooltip.
     private static string Said(ushort type, string action, IActionable one)
     {
@@ -83,19 +84,19 @@ public sealed class ActionBarTest : BunitContext
     }
 
     [Fact]
-    public void ReplayIsGreyedOnAMessageThatHasAJourneyWithWhy()
+    public void ReplayIsGrayedOnAMessageThatHasAJourneyWithWhy()
     {
-        ScopeObject journeyed = new(ObjectTypeNumber.Message, Receiving, "m-1", "has Journeys");
+        ScopeObject journeyed = new(ObjectTypeNumber.Message, s_receiving, "m-1", "has Journeys");
         IRenderedComponent<ActionBar> bar = On(Role.Operator, journeyed);
 
         IElement replay = Button(bar, "message", "replay");
         Assert.Equal("true", replay.GetAttribute("aria-disabled"));
-        Assert.Contains("greyed", replay.ClassList);
+        Assert.Contains("grayed", replay.ClassList);
         Assert.Equal(
             Said(ObjectTypeNumber.Message, "replay", journeyed), replay.GetAttribute("title"));
         Assert.NotEmpty(replay.GetAttribute("title")!);
 
-        // Greyed, it asks nothing.
+        // Grayed, it asks nothing.
         replay.Click();
         Assert.Empty(bar.FindAll(".action-preview"));
         Assert.Empty(_surface.Acts);
@@ -105,7 +106,7 @@ public sealed class ActionBarTest : BunitContext
     public void AFailedJourneyOffersResumeAndDismiss()
     {
         IRenderedComponent<ActionBar> bar = On(
-            Role.Operator, new FailedMessageRecord(Sending, "invoices", "j-1", 3, "refused"));
+            Role.Operator, new FailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"));
 
         Assert.Equal(["Resume", "Dismiss"], Bar.Actions(bar, "journey"));
         Assert.All(
@@ -119,9 +120,9 @@ public sealed class ActionBarTest : BunitContext
     }
 
     [Fact]
-    public void PauseIsGreyedOnASubscriptionAlreadyPausedWithItsReason()
+    public void PauseIsGrayedOnASubscriptionAlreadyPausedWithItsReason()
     {
-        ScopeObject paused = new(ObjectTypeNumber.Subscription, Receiving, "edi", "paused");
+        ScopeObject paused = new(ObjectTypeNumber.Subscription, s_receiving, "edi", "paused");
         IRenderedComponent<ActionBar> bar = On(Role.Operator, paused);
 
         IElement pause = Button(bar, "subscription", "pause");
@@ -137,7 +138,7 @@ public sealed class ActionBarTest : BunitContext
     {
         IRenderedComponent<ActionBar> bar = On(
             Role.Operator,
-            new ScopeObject(ObjectTypeNumber.EventSubscription, Receiving, "1", "active"));
+            new ScopeObject(ObjectTypeNumber.EventSubscription, s_receiving, "1", "active"));
 
         Assert.Equal(["Pause", "Resume", "Remove"], Bar.Actions(bar, "event-subscription"));
         Button(bar, "event-subscription", "remove").Click();
@@ -148,10 +149,10 @@ public sealed class ActionBarTest : BunitContext
     }
 
     [Fact]
-    public void AFineSendPortOffersPauseAndGreysResumeAsNotPaused()
+    public void AFineSendPortOffersPauseAndGraysResumeAsNotPaused()
     {
         ScopeObject port = new(
-            ObjectTypeNumber.SendPort, Sending, $"{Sending}/SendPort/invoices", "fine");
+            ObjectTypeNumber.SendPort, s_sending, $"{s_sending}/SendPort/invoices", "fine");
         IRenderedComponent<ActionBar> bar = On(Role.Operator, port);
 
         Assert.Equal(["Pause", "Resume"], Bar.Actions(bar, "send-port"));
@@ -170,15 +171,15 @@ public sealed class ActionBarTest : BunitContext
     [Fact]
     public void ASendPortOrReceiveLocationTheTopologyDrawsIsAnObjectOfTheBar()
     {
-        Services.AddSingleton(new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
-        string send = $"{Sending}/SendPort";
-        string receive = $"{Sending}/ReceiveLocation";
+        Services.AddSingleton(_ => new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
+        string send = $"{s_sending}/SendPort";
+        string receive = $"{s_sending}/ReceiveLocation";
         TopologyNode stage = Drawn("n/send", "n", "Send", TopologyNodeKind.Stage, send);
         TopologyNode port = Drawn(
             "n/send/invoices", "n/send", "invoices", TopologyNodeKind.Endpoint, $"{send}/invoices");
         TopologySnapshot drawn = new(
             [
-                Drawn("n", null, "sending", TopologyNodeKind.Node, Sending),
+                Drawn("n", null, "sending", TopologyNodeKind.Node, s_sending),
                 stage,
                 port,
                 Drawn("n/receive", "n", "Receive", TopologyNodeKind.Stage, receive),
@@ -192,7 +193,7 @@ public sealed class ActionBarTest : BunitContext
 
         // A stage opened: its Send Port listed with a checkbox, selected into
         // the bar as a Send Port, found fine: its Pause offered, its Resume
-        // greyed as not paused.
+        // grayed as not paused.
         IRenderedComponent<TopologyInspector> inspector = Render<TopologyInspector>(
             parameters => parameters
                 .Add(shown => shown.Snapshot, drawn)
@@ -229,14 +230,14 @@ public sealed class ActionBarTest : BunitContext
     {
         IRenderedComponent<ActionBar> bar = On(
             Role.Operator,
-            new ScopeObject(ObjectTypeNumber.Message, Receiving, "m-1", ObjectState.NoJourney),
-            new FailedMessageRecord(Sending, "invoices", "j-1", 3, "refused"),
-            new ScopeObject(ObjectTypeNumber.Subscription, Receiving, "edi", "active"),
-            new ScopeObject(ObjectTypeNumber.Message, Receiving, "m-2", ObjectState.NoJourney));
+            new ScopeObject(ObjectTypeNumber.Message, s_receiving, "m-1", ObjectState.NoJourney),
+            new FailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"),
+            new ScopeObject(ObjectTypeNumber.Subscription, s_receiving, "edi", "active"),
+            new ScopeObject(ObjectTypeNumber.Message, s_receiving, "m-2", ObjectState.NoJourney));
 
         Assert.Equal(
             ["message", "journey", "subscription"],
-            bar.FindAll(".action-group").Select(group => group.GetAttribute("data-type")!));
+            bar.FindAll(".action-group").Select(group => group.GetAttribute("data-type")));
         Assert.Equal(
             ["Message · 2", "Journey · 1", "Subscription · 1"],
             bar.FindAll(".action-type").Select(type => type.TextContent.Trim()));
@@ -251,10 +252,10 @@ public sealed class ActionBarTest : BunitContext
     [Fact]
     public void APreviewListsEveryObjectThenAConfirmationTakesThoseItAppliesToAndSaysEach()
     {
-        ScopeObject dismissed = new(ObjectTypeNumber.Journey, Sending, "j-2", "Dismissed");
+        ScopeObject dismissed = new(ObjectTypeNumber.Journey, s_sending, "j-2", "Dismissed");
         IRenderedComponent<ActionBar> bar = On(
             Role.Operator,
-            new FailedMessageRecord(Sending, "invoices", "j-1", 3, "refused"),
+            new FailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"),
             dismissed);
 
         IElement resume = Button(bar, "journey", "resume");
@@ -265,15 +266,15 @@ public sealed class ActionBarTest : BunitContext
         resume.Click();
 
         // The preview: what it asks, and every object — the one it does not
-        // apply to greyed with why. Nothing asked yet.
+        // apply to grayed with why. Nothing asked yet.
         IElement preview = bar.Find(".action-preview");
         Assert.False(string.IsNullOrEmpty(preview.QuerySelector(".action-asks")!.TextContent));
         Assert.Equal(
-            ["applies", "greyed"],
+            ["applies", "grayed"],
             bar.FindAll(".action-objects li").Select(one => one.ClassName ?? string.Empty));
         Assert.Contains(
             Said(ObjectTypeNumber.Journey, "resume", dismissed),
-            bar.Find(".action-objects li.greyed").TextContent,
+            bar.Find(".action-objects li.grayed").TextContent,
             StringComparison.Ordinal);
         Assert.Empty(_surface.Acts);
 
@@ -284,7 +285,7 @@ public sealed class ActionBarTest : BunitContext
         IReadOnlyList<IElement> results = [.. bar.FindAll(".action-result")];
         Assert.Equal(2, results.Count);
         Assert.Equal(
-            [ActOutcome.Taken.Word(), ActOutcome.Refused.Word()],
+            [Acted.Taken.Word(), Acted.Refused.Word()],
             results.Select(one => one.QuerySelector(".action-outcome")!.TextContent.Trim()));
         Assert.Contains("j-1", results[0].TextContent, StringComparison.Ordinal);
         Assert.Contains("not asked", results[1].TextContent, StringComparison.Ordinal);
@@ -295,7 +296,7 @@ public sealed class ActionBarTest : BunitContext
     public void ACancelledPreviewAsksNothing()
     {
         IRenderedComponent<ActionBar> bar = On(
-            Role.Operator, new FailedMessageRecord(Sending, "invoices", "j-1", 3, "refused"));
+            Role.Operator, new FailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"));
 
         Button(bar, "journey", "dismiss").Click();
         bar.Find(".action-preview .action-keep").Click();
@@ -306,13 +307,13 @@ public sealed class ActionBarTest : BunitContext
     }
 
     [Fact]
-    public void AnObserverSeesEveryActionGreyedWithTheRefusal()
+    public void AnObserverSeesEveryActionGrayedWithTheRefusal()
     {
         IRenderedComponent<ActionBar> bar = On(
             Role.Observer,
-            new FailedMessageRecord(Sending, "invoices", "j-1", 3, "refused"),
-            new ScopeObject(ObjectTypeNumber.Subscription, Receiving, "edi", "active"),
-            new ScopeObject(ObjectTypeNumber.EventSubscription, Receiving, "1", "active"));
+            new FailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"),
+            new ScopeObject(ObjectTypeNumber.Subscription, s_receiving, "edi", "active"),
+            new ScopeObject(ObjectTypeNumber.EventSubscription, s_receiving, "1", "active"));
 
         Assert.Equal(7, bar.FindAll("button.action").Count);
         Assert.All(bar.FindAll("button.action"), button =>

@@ -20,7 +20,7 @@ public sealed class PreferenceCookie(NavigationManager navigation) : IPreference
     public const string Address = "preferences";
 
     /// <inheritdoc />
-    public event Action? Changed;
+    public event EventHandler? Changed;
 
     /// <summary>What the bar's cookie held when the page was asked for;
     /// null where it held nothing.</summary>
@@ -41,10 +41,17 @@ public sealed class PreferenceCookie(NavigationManager navigation) : IPreference
     {
         ArgumentNullException.ThrowIfNull(cookie);
 
-        return Choices.All
-            .Select(choice => (choice.Cookie, Held: cookie(choice.Cookie)))
-            .Where(each => each.Held is not null)
-            .ToDictionary(each => each.Cookie, each => each.Held!, StringComparer.Ordinal);
+        Dictionary<string, string> held = [with(StringComparer.Ordinal)];
+
+        foreach (IChoice choice in Choices.All)
+        {
+            if (cookie(choice.Cookie) is string said)
+            {
+                held.Add(choice.Cookie, said);
+            }
+        }
+
+        return held;
     }
 
     /// <summary>Where the host sends a browser back to once it kept a
@@ -52,13 +59,13 @@ public sealed class PreferenceCookie(NavigationManager navigation) : IPreference
     /// bare address otherwise, never another host's address.</summary>
     public static string Back(string? back)
     {
-        bool local = back is { Length: > 0 }
+        return back is { Length: > 0 }
             && back[0] == '/'
             && !back.StartsWith("//", StringComparison.Ordinal)
             && !back.StartsWith("/\\", StringComparison.Ordinal)
-            && !back.Contains("://", StringComparison.Ordinal);
-
-        return local ? back! : "/";
+            && !back.Contains("://", StringComparison.Ordinal)
+            ? back
+            : "/";
     }
 
     /// <inheritdoc />
@@ -88,7 +95,7 @@ public sealed class PreferenceCookie(NavigationManager navigation) : IPreference
     {
         string back = "/" + navigation.ToBaseRelativePath(navigation.Uri);
 
-        Changed?.Invoke();
+        Changed?.Invoke(this, EventArgs.Empty);
         navigation.NavigateTo(
             $"{Address}?{what}={Uri.EscapeDataString(said)}&back={Uri.EscapeDataString(back)}",
             forceLoad: true);

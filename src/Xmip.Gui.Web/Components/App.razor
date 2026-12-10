@@ -41,15 +41,3 @@
 </body>
 
 </html>
-
-@code {
-    // The request this page renders for: its nonce is the policy's.
-    [CascadingParameter]
-    private HttpContext HttpContext { get; set; } = default!;
-
-    // What the request's cookie of that name holds; null where none.
-    private string? Cookie(string name)
-    {
-        return HttpContext.Request.Cookies[name];
-    }
-}

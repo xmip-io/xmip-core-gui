@@ -26,14 +26,14 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed partial class ReportsViewTest : BunitContext
 {
-    private static readonly TestCluster Configured = TestCluster.Read();
+    private static readonly TestCluster s_configured = TestCluster.Read();
 
     private readonly TestFolder _place = new("gui-reports");
 
     public ReportsViewTest()
     {
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", _place.Path));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
     }
 
     /// <inheritdoc />
@@ -56,15 +56,21 @@ public sealed partial class ReportsViewTest : BunitContext
     private void Hosting(
         bool desktop, string? node = null, bool two = false, IOperatorSurface? followed = null)
     {
-        IOperatorSurface first = followed ?? new SnapshotOperator(Fixture("cluster.xmip"));
-        Services.AddSingleton(two
-            ? ClusterSurfaces.Over([first, new SnapshotOperator(Fixture("cluster-cl2.xmip"))])
-            : ClusterSurfaces.Over(first));
+        // The container owns the set, and the set its operators.
+#pragma warning disable CA2000 // ClusterSurfaces disposes the operators it is given.
+        Services.AddSingleton(_ =>
+        {
+            IOperatorSurface first = followed ?? new SnapshotOperator(Fixture("cluster.xmip"));
+            return two
+                ? ClusterSurfaces.Over([first, new SnapshotOperator(Fixture("cluster-cl2.xmip"))])
+                : ClusterSurfaces.Over(first);
+        });
+#pragma warning restore CA2000
 
         if (desktop)
         {
             ReportHosting.Add(Services, new SliceDelivery(
-                Configured.Path, _place.Inside("slices"), node, _place.Inside("kept")));
+                s_configured.Path, _place.Inside("slices"), node, _place.Inside("kept")));
         }
     }
 
@@ -101,7 +107,7 @@ public sealed partial class ReportsViewTest : BunitContext
     [Fact]
     public void AQuickReportTheRuntimeReadsOpensHereAndSaysItWasRead()
     {
-        Hosting(desktop: true, node: Configured.WithRole("storage"));
+        Hosting(desktop: true, node: s_configured.WithRole("storage"));
 
         // With no parameter to choose, each is read at once: one of what a
         // running node publishes is refused in why, the test cluster's node
@@ -111,7 +117,8 @@ public sealed partial class ReportsViewTest : BunitContext
         ReportEntry read = Reading(ReportCatalog.List(Audit)).First(entry =>
         {
             page = At(ScopeLink.Reports(report: entry.Name));
-            IElement? refused = page.FindAll("p.subs-said.refused").FirstOrDefault();
+            IElement? refused =
+                page.FindAll("p.subs-said.refused") is [IElement first, ..] ? first : null;
 
             if (refused is null)
             {
@@ -211,7 +218,8 @@ public sealed partial class ReportsViewTest : BunitContext
     public void AQuickEntryOpensAtTheViewThatPresentsItOnTheClusterInView()
     {
         Hosting(desktop: false, two: true);
-        string second = ClusterSurfaces.NameOf(new SnapshotOperator(Fixture("cluster-cl2.xmip")));
+        using SnapshotOperator named = new(Fixture("cluster-cl2.xmip"));
+        string second = ClusterSurfaces.NameOf(named);
         ReportListing listing = ReportCatalog.List(Audit);
         ReportEntry audit = listing.Entries.Single(
             entry => entry.ReadBy == OperateAbi.AuditReadEntrypoint);
@@ -237,7 +245,7 @@ public sealed partial class ReportsViewTest : BunitContext
     [Fact]
     public void AQuestSaysHowLongItsLastProbeTookOnceProbed()
     {
-        Hosting(desktop: true, node: Configured.WithRole("storage"));
+        Hosting(desktop: true, node: s_configured.WithRole("storage"));
         ReportEntry before = Probing(ReportCatalog.List(Audit));
         int place = ReportCatalog.List(Audit).Entries.ToList().FindIndex(
             entry => entry.Name == before.Name);
@@ -261,7 +269,7 @@ public sealed partial class ReportsViewTest : BunitContext
     [Fact]
     public void AnObserverOpensAQuestsThreeLevelsEachInTheAddress()
     {
-        Hosting(desktop: true, node: Configured.WithRole("storage"));
+        Hosting(desktop: true, node: s_configured.WithRole("storage"));
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
 
         // The list links the Report.
@@ -304,7 +312,7 @@ public sealed partial class ReportsViewTest : BunitContext
     [Fact]
     public void ARenderAtTheSameAddressProbesNothingAgainAndAMoveProbesOnce()
     {
-        Hosting(desktop: true, node: Configured.WithRole("storage"));
+        Hosting(desktop: true, node: s_configured.WithRole("storage"));
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
         string choice = quest.Parameter!.Choices[0];
 
@@ -347,10 +355,10 @@ public sealed partial class ReportsViewTest : BunitContext
             StringComparison.Ordinal);
         IElement[] nodes = [.. refused.FindAll("nav.report-nodes a.report-choice")];
         Assert.Equal(
-            Configured.Nodes,
+            s_configured.Nodes,
             nodes.Select(node => node.TextContent.Trim()).Order(StringComparer.Ordinal));
 
-        string storage = Configured.WithRole("storage");
+        string storage = s_configured.WithRole("storage");
         IRenderedComponent<Reports> onIt = At(
             nodes.Single(node => node.TextContent.Trim() == storage).GetAttribute("href")!);
         Assert.NotNull(onIt.Find(".report-tally"));
@@ -361,11 +369,11 @@ public sealed partial class ReportsViewTest : BunitContext
     [Fact]
     public void TheTallyAndTheRowsAreHeadedInTheRuntimesWords()
     {
-        string node = Configured.WithRole("storage");
+        string node = s_configured.WithRole("storage");
         Hosting(desktop: true, node: node);
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
         string choice = quest.Parameter!.Choices[0];
-        ReportProbe probe = new(quest.Name, Configured.Path) { Parameter = choice, Node = node };
+        ReportProbe probe = new(quest.Name, s_configured.Path) { Parameter = choice, Node = node };
         ReportProbed probed = ReportCatalog.Open(probe, Audit);
 
         IRenderedComponent<Reports> page = At(

@@ -20,7 +20,7 @@ public sealed partial class ReportsViewTest
     [Fact]
     public void EveryQuestOpenedWithNoChoiceShowsItsRowsOnTheClusterFile()
     {
-        Hosting(desktop: true, node: Configured.WithRole("storage"));
+        Hosting(desktop: true, node: s_configured.WithRole("storage"));
         ReportEntry[] plain =
         [
             .. ReportCatalog.List(Audit).Entries.Where(

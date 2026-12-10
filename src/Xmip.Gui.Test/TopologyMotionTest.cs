@@ -19,10 +19,10 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class TopologyMotionTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("work-processing");
-    private static readonly string Sender = Names.WithRole("sending");
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_processor = s_names.WithRole("work-processing");
+    private static readonly string s_sender = s_names.WithRole("sending");
 
     [Fact]
     public void ALineThatCarriedTrafficRunsPulsesFromItsSenderAndOneThatCarriedNoneIsStill()
@@ -41,7 +41,7 @@ public sealed class TopologyMotionTest : BunitContext
 
         // From its sender: the line it rides starts where the receiving node
         // stands.
-        string from = NodeAt(canvas, Receiver);
+        string from = NodeAt(canvas, s_receiver);
         Assert.StartsWith($"M {from} Q ", line.GetAttribute("d"), StringComparison.Ordinal);
     }
 
@@ -89,11 +89,11 @@ public sealed class TopologyMotionTest : BunitContext
                 ? (motion.GetAttribute("dur"), motion.GetAttribute("begin"))
                 : (null, null);
         (string?, string?) before = Timing();
-        string[] ring = [.. Node(canvas, Receiver).ClassList];
+        string[] ring = [.. Node(canvas, s_receiver).ClassList];
 
         canvas.Render(parameters => parameters.Add(graph => graph.Snapshot, Drawing(1.02D, 7.1D)));
 
-        string[] after = [.. Node(canvas, Receiver).ClassList];
+        string[] after = [.. Node(canvas, s_receiver).ClassList];
         Assert.Equal(before, Timing());
         Assert.Equal(ring, after);
         // Drawn afresh, each is in a band of its own.
@@ -101,7 +101,7 @@ public sealed class TopologyMotionTest : BunitContext
         Assert.NotEqual(
             before.Item1,
             Line(fresh, "used").QuerySelector(".pulses-moving animateMotion")!.GetAttribute("dur"));
-        Assert.Contains("activity-4", Node(fresh, Receiver).ClassList);
+        Assert.Contains("activity-4", Node(fresh, s_receiver).ClassList);
         Assert.Contains("activity-3", ring);
     }
 
@@ -154,8 +154,8 @@ public sealed class TopologyMotionTest : BunitContext
     {
         IRenderedComponent<TopologyGraph> canvas = Drawn(Drawing(), paused: false);
 
-        string[] busy = [.. Node(canvas, Receiver).ClassList];
-        string[] idle = [.. Node(canvas, Processor).ClassList];
+        string[] busy = [.. Node(canvas, s_receiver).ClassList];
+        string[] idle = [.. Node(canvas, s_processor).ClassList];
         Assert.Contains("active", busy);
         Assert.Contains("activity-3", busy);
         Assert.DoesNotContain("active", idle);
@@ -167,8 +167,8 @@ public sealed class TopologyMotionTest : BunitContext
     {
         TopologySnapshot drawing = Drawing();
 
-        Assert.Equal("6/s through it", Activity(drawing, Receiver));
-        Assert.Equal("idle: nothing moved", Activity(drawing, Processor));
+        Assert.Equal("6/s through it", Activity(drawing, s_receiver));
+        Assert.Equal("idle: nothing moved", Activity(drawing, s_processor));
     }
 
     // A cluster of the test cluster's three nodes, the receiving one busy
@@ -180,7 +180,7 @@ public sealed class TopologyMotionTest : BunitContext
     {
         TopologyNode Thing(string id, string? parent, string label, double activity) => new(
             id, parent, label, parent is null ? TopologyNodeKind.Cluster : TopologyNodeKind.Node,
-            $"{Names.Scope}/{id}", HealthState.Fine, TopologyOrigin.Both, 0D, activity, "said");
+            $"{s_names.Scope}/{id}", HealthState.Fine, TopologyOrigin.Both, 0D, activity, "said");
 
         CommunicationLink Between(
             string id, string from, string to, CommunicationPattern pattern, ulong volume,
@@ -191,18 +191,18 @@ public sealed class TopologyMotionTest : BunitContext
 
         return new TopologySnapshot(
             [
-                Thing("cluster", null, Names.Name, busy),
-                Thing($"node/{Receiver}", "cluster", Receiver, busy),
-                Thing($"node/{Processor}", "cluster", Processor, 0D),
-                Thing($"node/{Sender}", "cluster", Sender, 1.5D),
+                Thing("cluster", null, s_names.Name, busy),
+                Thing($"node/{s_receiver}", "cluster", s_receiver, busy),
+                Thing($"node/{s_processor}", "cluster", s_processor, 0D),
+                Thing($"node/{s_sender}", "cluster", s_sender, 1.5D),
             ],
             [
-                Between("used", Receiver, Processor, CommunicationPattern.SendReceive, 6, rate),
-                Between("idle", Processor, Sender, CommunicationPattern.SendReceive, 0, 0D),
-                Between("asked", Receiver, Sender, CommunicationPattern.RequestResponse, 9, 3D),
-                Between("streamed", Sender, Receiver, CommunicationPattern.Streaming, 90, 30D),
+                Between("used", s_receiver, s_processor, CommunicationPattern.SendReceive, 6, rate),
+                Between("idle", s_processor, s_sender, CommunicationPattern.SendReceive, 0, 0D),
+                Between("asked", s_receiver, s_sender, CommunicationPattern.RequestResponse, 9, 3D),
+                Between("streamed", s_sender, s_receiver, CommunicationPattern.Streaming, 90, 30D),
                 Between(
-                    "retried", Sender, Processor, CommunicationPattern.Retry, 4, 0.5D, retried),
+                    "retried", s_sender, s_processor, CommunicationPattern.Retry, 4, 0.5D, retried),
             ],
             DateTimeOffset.UnixEpoch,
             "drawn for the test");

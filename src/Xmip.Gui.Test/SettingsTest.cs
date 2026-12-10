@@ -25,17 +25,17 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class SettingsTest : BunitContext
 {
-    private readonly TestFolder folder = new("settings");
+    private readonly TestFolder _folder = new("settings");
 
-    private readonly PreferenceFile store;
+    private readonly PreferenceFile _store;
 
     public SettingsTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
-        store = new PreferenceFile(folder.Inside(PreferenceFile.Name));
-        Services.AddSingleton<IPreferenceStore>(store);
+        _store = new PreferenceFile(_folder.Inside(PreferenceFile.Name));
+        Services.AddSingleton<IPreferenceStore>(_store);
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
     }
 
@@ -76,7 +76,7 @@ public sealed class SettingsTest : BunitContext
             Assert.Null(logo.GetAttribute("data-accent"));
         }
 
-        Assert.Equal(Accent.Yellow, store.Chosen(Choices.Accent));
+        Assert.Equal(Accent.Yellow, _store.Chosen(Choices.Accent));
         Assert.Equal(
             ["false", "false", "false", "false", "false", "false", "false", "true"],
             Open(page, Choices.Accent).Select(color => color.GetAttribute("aria-pressed")));
@@ -130,8 +130,8 @@ public sealed class SettingsTest : BunitContext
         Assert.Equal(
             "off", page.Find(".themed").GetAttribute("data-visualize-integration"));
         Assert.Null(page.Find(".themed").GetAttribute("data-movement"));
-        Assert.Equal(VisualizeIntegration.Off, store.Chosen(Choices.VisualizeIntegration));
-        string kept = File.ReadAllText(folder.Inside(PreferenceFile.Name));
+        Assert.Equal(VisualizeIntegration.Off, _store.Chosen(Choices.VisualizeIntegration));
+        string kept = File.ReadAllText(_folder.Inside(PreferenceFile.Name));
         Assert.Contains("[visualize-integration]", kept, StringComparison.Ordinal);
         Assert.DoesNotContain("[movement]", kept, StringComparison.Ordinal);
     }
@@ -140,9 +140,9 @@ public sealed class SettingsTest : BunitContext
     public void AValueKeptUnderTheOldMovementKeyIsNotRead()
     {
         File.WriteAllText(
-            folder.Inside(PreferenceFile.Name), "[movement]\nchoice = \"paused\"\n");
+            _folder.Inside(PreferenceFile.Name), "[movement]\nchoice = \"paused\"\n");
 
-        Assert.Equal(VisualizeIntegration.On, store.Chosen(Choices.VisualizeIntegration));
+        Assert.Equal(VisualizeIntegration.On, _store.Chosen(Choices.VisualizeIntegration));
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class SettingsTest : BunitContext
     protected override async ValueTask DisposeAsyncCore()
     {
         await base.DisposeAsyncCore();
-        folder.Dispose();
+        _folder.Dispose();
     }
 
     // The bar in the frame, and beneath it the view that moves.

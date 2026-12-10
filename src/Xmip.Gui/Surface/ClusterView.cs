@@ -27,14 +27,27 @@ public abstract class ClusterView : ComponentBase, IDisposable
     /// <summary>The name the address gives the cluster in view.</summary>
     public const string Query = "cluster";
 
-    private CancellationTokenSource? stop;
+    // How the view awaits a watch: an end by cancellation does not throw, and
+    // what follows runs on the renderer's context, as any lifecycle code.
+    private const ConfigureAwaitOptions OnTheView =
+        ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext;
 
-    private string? watched;
+#pragma warning disable CA2213 // End disposes it, once the watch it stops has drained.
+    private CancellationTokenSource? _stop;
+#pragma warning restore CA2213
+
+    private string? _watched;
 
     // The watch running for the cluster in view; one that ended on its own —
     // a surface that gave up, or a feed that closed — is begun again on the
-    // next parameter change rather than left silent.
-    private Task? watching;
+    // next parameter change rather than left silent. One that was ended is
+    // kept until it has drained: the next watch awaits it, so two never draw
+    // at once.
+    private Task _watching = Task.CompletedTask;
+
+    // The renderer sets an [Inject] property before any lifecycle method
+    // runs, which the compiler cannot see; required cannot say it, because
+    // a protected member may not be required on a public type.
 
     /// <summary>Every cluster this host holds.</summary>
     [Inject]
@@ -95,8 +108,18 @@ public abstract class ClusterView : ComponentBase, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        End();
+        Dispose(disposing: true);
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Ends the watch, which drains after the view is gone; a view
+    /// that holds more of its own ends it here too.</summary>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _watching = End();
+        }
     }
 
     /// <inheritdoc />
@@ -104,43 +127,76 @@ public abstract class ClusterView : ComponentBase, IDisposable
     {
         Read();
 
-        if (stop is not null
-            && watching is { IsCompleted: false }
-            && string.Equals(watched, Cluster, StringComparison.Ordinal))
+        if (_stop is not null
+            && !_watching.IsCompleted
+            && string.Equals(_watched, Cluster, StringComparison.Ordinal))
         {
             return;
         }
 
-        watched = Cluster;
-        End();
-        stop = new CancellationTokenSource();
-        watching = ObserveAsync(Surface, stop.Token);
+        _watched = Cluster;
+        Task left = End();
+        _stop = new CancellationTokenSource();
+        _watching = ObserveAsync(Surface, left, _stop.Token);
     }
 
-    private async Task ObserveAsync(IOperatorSurface surface, CancellationToken ending)
+    // The watch's task is kept, not awaited, so a failure in it would be lost
+    // and the view would freeze; it is handed to the renderer instead, which
+    // reports it as it reports a failure in a lifecycle method. Leaving the
+    // page, or moving to another cluster, cancels the watch: its normal end,
+    // awaited without a throw.
+    private async Task ObserveAsync(
+        IOperatorSurface surface, Task left, CancellationToken cancellationToken)
     {
-        try
+        await left.ConfigureAwait(OnTheView);
+
+        Task followed = FollowAsync(surface, cancellationToken);
+
+        await followed.ConfigureAwait(OnTheView);
+
+        if (followed.IsCompletedSuccessfully
+            || (followed.IsCanceled && cancellationToken.IsCancellationRequested))
         {
-            await foreach (SurfaceChange _ in surface.WatchAsync(ending))
+            return;
+        }
+
+        await DispatchExceptionAsync(
+            followed.Exception?.InnerException ?? new TaskCanceledException(followed));
+    }
+
+    // Each notice from the cluster in view reads the publication again and
+    // draws it.
+    private async Task FollowAsync(IOperatorSurface surface, CancellationToken cancellationToken)
+    {
+        await foreach (SurfaceChange _ in surface.WatchAsync(cancellationToken))
+        {
+            await InvokeAsync(() =>
             {
-                await InvokeAsync(() =>
-                {
-                    Read();
-                    StateHasChanged();
-                });
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Leaving the page, or moving to another cluster, ends the watch.
+                Read();
+                StateHasChanged();
+            });
         }
     }
 
-    private void End()
+    // The watch's token cancelled; what comes back is the watch drained and
+    // its source disposed after it, so nothing reads a disposed token.
+    private Task End()
     {
-        stop?.Cancel();
-        stop?.Dispose();
-        stop = null;
-        watching = null;
+        if (_stop is not { } stop)
+        {
+            return _watching;
+        }
+
+        _stop = null;
+
+        return DrainAsync(stop.CancelAsync(), _watching, stop);
+    }
+
+    private static async Task DrainAsync(
+        Task cancelled, Task watching, CancellationTokenSource stop)
+    {
+        await cancelled.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await watching.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        stop.Dispose();
     }
 }

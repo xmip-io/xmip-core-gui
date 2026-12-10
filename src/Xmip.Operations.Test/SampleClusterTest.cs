@@ -11,8 +11,11 @@ public sealed class SampleClusterTest
     [Fact]
     public void TheSampleOpensAsAClusterAndValidatesInTheRuntime()
     {
+        // The estate's root, the directory holding architecture.toml, found by
+        // the one rule every .NET host and test finds it by.
         string sample = Path.Combine(
-            Root(), "module", "core", "operation", "gui", "samples", "cluster.xmip");
+            TomlDocument.BasePath(AppContext.BaseDirectory),
+            "module", "core", "operation", "gui", "samples", "cluster.xmip");
         ClusterConfiguration cluster = ClusterConfiguration.Open(sample);
 
         Assert.True(cluster.Editable, cluster.Refusal);
@@ -22,20 +25,5 @@ public sealed class SampleClusterTest
         using ConfigurationRuntime runtime = new(Estate.Library());
         ConfigurationVerdict verdict = runtime.Validate(cluster.Path, cluster.Text);
         Assert.True(verdict.Ok, verdict.Said);
-    }
-
-    // The estate's root, above this test's build.
-    private static string Root()
-    {
-        for (DirectoryInfo? at = new(AppContext.BaseDirectory); at is not null; at = at.Parent)
-        {
-            if (Directory.Exists(Path.Combine(at.FullName, "module", "platform", "runtime")))
-            {
-                return at.FullName;
-            }
-        }
-
-        throw new DirectoryNotFoundException(
-            $"{AppContext.BaseDirectory} is not inside the Xmip estate");
     }
 }

@@ -16,9 +16,9 @@ namespace Xmip.Gui.Test;
 /// and sending nodes route by three Subscriptions: the list,
 /// the drill to a node and to one Subscription with its configuration as the
 /// file says it, the actions of the selected on the one action bar — Pause
-/// and Resume, never Remove, one greyed where it does not apply with why —
+/// and Resume, never Remove, one grayed where it does not apply with why —
 /// declined by the snapshot, which is never acted on (ADR-0014, amendment
-/// 2026-11-13), every action greyed for an Observer, and every action in the
+/// 2026-11-13), every action grayed for an Observer, and every action in the
 /// host's audit as <c>subscription.&lt;action&gt;</c>.
 /// </summary>
 public sealed class SubscriptionsViewTest : BunitContext
@@ -26,25 +26,25 @@ public sealed class SubscriptionsViewTest : BunitContext
     private const string Edi = "[[subscriptions]]\nname = \"edi\"\n"
         + "filter = \"MessageType = 'edi'\"\nsend_port = \"RoundTripOut\"";
 
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Sender = Names.WithRole("sending");
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_sender = s_names.WithRole("sending");
 
     /// <summary>The receiving node's address, escaped for a query.</summary>
-    private static readonly string AtReceiver =
-        Uri.EscapeDataString($"{Names.Scope}/node/{Receiver}");
+    private static readonly string s_atReceiver =
+        Uri.EscapeDataString($"{s_names.Scope}/node/{s_receiver}");
 
     private readonly TestFolder _place = new("gui-subscriptions");
 
     public SubscriptionsViewTest()
     {
-        string snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
+        string snapshot = _place.Inside($"{s_names.Name}-snapshot.xmip");
         File.WriteAllText(
             snapshot,
-            $"node = \"{Names.Scope}\"\n"
-            + Entry(Receiver, "structured", "active", 12, 0)
-            + Entry(Receiver, "edi", "paused", 3, 9)
-            + Entry(Sender, "flat", "active", 40, 0));
+            $"node = \"{s_names.Scope}\"\n"
+            + Entry(s_receiver, "structured", "active", 12, 0)
+            + Entry(s_receiver, "edi", "paused", 3, 9)
+            + Entry(s_sender, "flat", "active", 40, 0));
         Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
@@ -57,7 +57,7 @@ public sealed class SubscriptionsViewTest : BunitContext
             ? Edi
             : $"[[subscriptions]]\nname = \"{name}\"";
 
-        return $"[[subscriptions]]\nnode = \"{Names.Scope}/node/{node}\"\nname = \"{name}\"\n"
+        return $"[[subscriptions]]\nnode = \"{s_names.Scope}/node/{node}\"\nname = \"{name}\"\n"
             + "application = \"RoundTrip\"\n"
             + $"filter = \"MessageType = '{name}'\"\n"
             + "destination = \"the Send Port 'RoundTripOut'\"\n"
@@ -76,7 +76,7 @@ public sealed class SubscriptionsViewTest : BunitContext
 
     private IRenderedComponent<Subscriptions> At(string address, Role role)
     {
-        Services.AddSingleton(new RoleContext(role, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(role, RoleAssignment.ProcessCaller()));
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
         return Render<Subscriptions>();
     }
@@ -97,8 +97,8 @@ public sealed class SubscriptionsViewTest : BunitContext
 
         // By its configured name, the first column, then by node.
         Assert.Equal(["edi", "flat", "structured"], Column(page, "name"));
-        Assert.Equal([Names.Name, Names.Name, Names.Name], Column(page, "cluster"));
-        Assert.Equal([Receiver, Sender, Receiver], Column(page, "node"));
+        Assert.Equal([s_names.Name, s_names.Name, s_names.Name], Column(page, "cluster"));
+        Assert.Equal([s_receiver, s_sender, s_receiver], Column(page, "node"));
         Assert.Equal(
             ["MessageType = 'edi'", "MessageType = 'flat'", "MessageType = 'structured'"],
             Column(page, "filter"));
@@ -111,7 +111,7 @@ public sealed class SubscriptionsViewTest : BunitContext
                 "held", "since"],
             page.FindAll("a.subs-sort").Select(head => head.TextContent.Trim()));
         Assert.Equal(
-            [Receiver, Sender],
+            [s_receiver, s_sender],
             page.FindAll("a.subs-group .label").Select(label => label.TextContent.Trim()));
         Assert.Contains("1 paused", page.Find(".subs-count").TextContent, StringComparison.Ordinal);
     }
@@ -120,12 +120,12 @@ public sealed class SubscriptionsViewTest : BunitContext
     public void TheDrillStandsAtANode()
     {
         IRenderedComponent<Subscriptions> node =
-            At($"/subscriptions?location={AtReceiver}", Role.Observer);
+            At($"/subscriptions?location={s_atReceiver}", Role.Observer);
 
         Assert.Equal(["edi", "structured"], Column(node, "name"));
         Assert.Empty(node.FindAll("a.subs-group"));
         Assert.Equal(
-            ["subscriptions", $"cluster {Names.Name}", $"node {Receiver}"],
+            ["subscriptions", $"cluster {s_names.Name}", $"node {s_receiver}"],
             node.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
     }
 
@@ -133,10 +133,10 @@ public sealed class SubscriptionsViewTest : BunitContext
     public void OneSubscriptionShowsItsConfigurationAsTheFileSaysIt()
     {
         IRenderedComponent<Subscriptions> page = At(
-            $"/subscriptions?location={AtReceiver}&name=edi", Role.Observer);
+            $"/subscriptions?location={s_atReceiver}&name=edi", Role.Observer);
 
         Assert.Contains(
-            $"Subscription edi on {Receiver}", page.Find(".subs-detail h2").TextContent,
+            $"Subscription edi on {s_receiver}", page.Find(".subs-detail h2").TextContent,
             StringComparison.Ordinal);
         Assert.Equal(Edi, page.Find("pre.subs-configuration").TextContent.TrimEnd('\n'));
         Assert.Equal("applications/round-trip.xmip", page.Find(".subs-file").TextContent);
@@ -144,12 +144,12 @@ public sealed class SubscriptionsViewTest : BunitContext
         Assert.Contains(
             "RoundTrip", page.Find(".subs-fields").TextContent, StringComparison.Ordinal);
         Assert.Equal(
-            ["subscriptions", $"cluster {Names.Name}", $"node {Receiver}", "subscription edi"],
+            ["subscriptions", $"cluster {s_names.Name}", $"node {s_receiver}", "subscription edi"],
             page.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
     }
 
     [Fact]
-    public void AnObserverIsShownEveryActionGreyedWithTheRefusal()
+    public void AnObserverIsShownEveryActionGrayedWithTheRefusal()
     {
         IRenderedComponent<Subscriptions> list = At("/subscriptions", Role.Observer);
         Assert.Empty(list.FindAll(".action-bar"));
@@ -165,18 +165,18 @@ public sealed class SubscriptionsViewTest : BunitContext
                 StringComparison.Ordinal);
         });
 
-        // A greyed action asks nothing: no preview, no act.
+        // A grayed action asks nothing: no preview, no act.
         list.Find(".action-bar button[data-action=pause]").Click();
         Assert.Empty(list.FindAll(".action-preview"));
 
         Services.GetRequiredService<NavigationManager>().NavigateTo(
-            $"/subscriptions?location={AtReceiver}&name=edi");
+            $"/subscriptions?location={s_atReceiver}&name=edi");
         IRenderedComponent<Subscriptions> one = Render<Subscriptions>();
         Assert.Single(one.FindAll(".subs-detail"));
         Assert.All(
             one.FindAll(".subs-detail .action-bar button.action"),
             button => Assert.Equal("true", button.GetAttribute("aria-disabled")));
-        Assert.Empty(ActsAsked.Of(Audited, Receiver, "subscription"));
+        Assert.Empty(ActsAsked.Of(Audited, s_receiver, "subscription"));
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public sealed class SubscriptionsViewTest : BunitContext
 
         page.FindAll("div.subs-row:not(.subs-head) input.pick")[2].Change(true);
 
-        // structured, active: Pause applies, Resume is greyed with why.
+        // structured, active: Pause applies, Resume is grayed with why.
         Assert.Equal(["Pause", "Resume"], Bar.Actions(page, "subscription"));
         Assert.Equal(
             "false", page.Find("button[data-action=pause]").GetAttribute("aria-disabled"));
@@ -214,7 +214,7 @@ public sealed class SubscriptionsViewTest : BunitContext
 
         Assert.Equal(
             ["subscription.pause structured", "subscription.resume edi"],
-            ActsAsked.Of(Audited, Receiver, "subscription"));
+            ActsAsked.Of(Audited, s_receiver, "subscription"));
         // A snapshot is never acted on: said per object, in its words.
         Assert.Contains(
             SnapshotOperator.NotActed, page.Find(".action-result .action-said").TextContent,
@@ -227,10 +227,10 @@ public sealed class SubscriptionsViewTest : BunitContext
     }
 
     [Fact]
-    public void AnOpenedSubscriptionShowsItsActionsAndPauseGreyedWhilePaused()
+    public void AnOpenedSubscriptionShowsItsActionsAndPauseGrayedWhilePaused()
     {
         IRenderedComponent<Subscriptions> page = At(
-            $"/subscriptions?location={AtReceiver}&name=edi", Role.Operator);
+            $"/subscriptions?location={s_atReceiver}&name=edi", Role.Operator);
 
         IElement pause = page.Find(".subs-detail button[data-action=pause]");
         Assert.Equal("true", pause.GetAttribute("aria-disabled"));
@@ -242,7 +242,7 @@ public sealed class SubscriptionsViewTest : BunitContext
         Bar.Take(page, "resume");
 
         Assert.Equal(
-            ["subscription.resume edi"], ActsAsked.Of(Audited, Receiver, "subscription"));
+            ["subscription.resume edi"], ActsAsked.Of(Audited, s_receiver, "subscription"));
     }
 
     [Fact]

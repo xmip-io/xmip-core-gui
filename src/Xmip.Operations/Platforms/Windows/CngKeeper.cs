@@ -19,7 +19,7 @@ namespace Xmip.Operations;
 /// hardware's load.
 /// </remarks>
 [SupportedOSPlatform("windows")]
-public sealed class CngKeeper : IOperatorKeeper
+internal sealed class CngKeeper : IOperatorKeeper
 {
     private readonly CngProvider[] _providers;
 
@@ -32,13 +32,11 @@ public sealed class CngKeeper : IOperatorKeeper
 
     /// <summary>The providers a key is made by, tried in order, and looked
     /// for in.</summary>
-    public CngKeeper(params CngProvider[] providers)
+    public CngKeeper(params ReadOnlySpan<CngProvider> providers)
     {
-        ArgumentNullException.ThrowIfNull(providers);
-
-        _providers = providers.Length > 0
-            ? providers
-            : throw new ArgumentException("a keeper names a provider", nameof(providers));
+        _providers = providers.IsEmpty
+            ? throw new ArgumentException("a keeper names a provider", nameof(providers))
+            : providers.ToArray();
     }
 
     /// <inheritdoc />
@@ -124,7 +122,8 @@ public sealed class CngKeeper : IOperatorKeeper
     {
         if (Holder(alias) is not null)
         {
-            Open(alias).Delete();
+            using CngKey key = Open(alias);
+            key.Delete();
         }
     }
 

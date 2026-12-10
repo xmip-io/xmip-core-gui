@@ -19,42 +19,42 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class AuditViewTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string First = Names.Name;
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Node = $"{Names.Scope}/node/{Receiver}";
-    private static readonly string NodeProgram = $"xmip-system-test-{First}-node-{Receiver}";
-    private static readonly string RollProgram = $"xmip-system-test-{First}-roll";
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_first = s_names.Name;
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_node = $"{s_names.Scope}/node/{s_receiver}";
+    private static readonly string s_nodeProgram = $"xmip-system-test-{s_first}-node-{s_receiver}";
+    private static readonly string s_rollProgram = $"xmip-system-test-{s_first}-roll";
 
     /// <summary>The second cluster, as its fixture's publication names it.</summary>
-    private static readonly string Second = ClusterSurfaces.NameOf(new SnapshotOperator(
+    private static readonly string s_second = ClusterSurfaces.NameOf(new SnapshotOperator(
         Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster-cl2.xmip")));
 
     /// <summary>The machine the records were written on.</summary>
-    private static readonly string Host = Environment.MachineName.ToLowerInvariant();
+    private static readonly string s_host = Environment.MachineName.ToLowerInvariant();
 
     private readonly TestFolder _directory = new("gui-audit");
 
     public AuditViewTest()
     {
-        string sender = Names.WithRole("sending");
+        string sender = s_names.WithRole("sending");
         File.WriteAllText(
             _directory.Inside("audit.toml"),
-            Record("01", "2026-09-29T10:00:01.000000000Z", RollProgram,
-                Names.Scope, "start", "Begin", "Information", null)
-            + Record("02", "2026-09-29T10:00:02.000000000Z", NodeProgram,
-                Node, "start", "Begin", "Information", null)
-            + Record("03", "2026-09-29T10:00:03.000000000Z", NodeProgram,
-                Node, "publish", "Failure", "Error", "could not write")
+            Record("01", "2026-09-29T10:00:01.000000000Z", s_rollProgram,
+                s_names.Scope, "start", "Begin", "Information", null)
+            + Record("02", "2026-09-29T10:00:02.000000000Z", s_nodeProgram,
+                s_node, "start", "Begin", "Information", null)
+            + Record("03", "2026-09-29T10:00:03.000000000Z", s_nodeProgram,
+                s_node, "publish", "Failure", "Error", "could not write")
             + Record("04", "2026-09-29T10:00:04.000000000Z",
-                $"xmip-system-test-{Second}-node-{sender}",
-                $"{ScopeTree.Root}{Second}/node/{sender}", "start", "Begin", "Information", null)
+                $"xmip-system-test-{s_second}-node-{sender}",
+                $"{ScopeTree.Root}{s_second}/node/{sender}", "start", "Begin", "Information", null)
             + Record("05", "2026-09-29T10:00:05.000000000Z", "Xmip", null,
                 "Start-XmipTest", "Begin", "Warning", null));
 
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", _directory.Path));
     }
 
@@ -64,7 +64,7 @@ public sealed class AuditViewTest : BunitContext
     {
         return "[[record]]\n"
             + $"audit_id = \"{id}\"\nat = \"{at}\"\nprogram = \"{program}\"\n"
-            + $"host = \"{Host}\"\nprocess = \"42\"\n"
+            + $"host = \"{s_host}\"\nprocess = \"42\"\n"
             + (location is null ? string.Empty : $"location = \"{location}\"\n")
             + $"action = \"{action}\"\nphase = \"{phase}\"\nseverity = \"{severity}\"\n"
             + (message is null ? string.Empty : $"message = \"{message}\"\n")
@@ -143,7 +143,7 @@ public sealed class AuditViewTest : BunitContext
     {
         IRenderedComponent<Audit> page = At("/reports/audit");
 
-        Assert.Equal([First, Second, Host], Groups(page));
+        Assert.Equal([s_first, s_second, s_host], Groups(page));
         Assert.Equal(["05", "04", "03", "02", "01"], Ids(page));
         Assert.Contains("5 of 5 record(s)", page.Find(".audit-count").TextContent,
             StringComparison.Ordinal);
@@ -176,18 +176,18 @@ public sealed class AuditViewTest : BunitContext
     public void AClusterDrillsToItsNodesAndANodeToItsPrograms()
     {
         IRenderedComponent<Audit> cluster = At(
-            "/reports/audit?location=" + Uri.EscapeDataString(Names.Scope));
-        Assert.Equal([Receiver, RollProgram], Groups(cluster));
-        Assert.Equal([Receiver, Receiver, "—"], Column(cluster, "node"));
+            "/reports/audit?location=" + Uri.EscapeDataString(s_names.Scope));
+        Assert.Equal([s_receiver, s_rollProgram], Groups(cluster));
+        Assert.Equal([s_receiver, s_receiver, "—"], Column(cluster, "node"));
         Assert.Equal(
-            ScopeLink.Audit(new AuditQuery { Location = Node }),
+            ScopeLink.Audit(new AuditQuery { Location = s_node }),
             cluster.Find("a.audit-group").GetAttribute("href"));
 
         IRenderedComponent<Audit> node =
-            At("/reports/audit?location=" + Uri.EscapeDataString(Node));
-        Assert.Equal([NodeProgram], Groups(node));
+            At("/reports/audit?location=" + Uri.EscapeDataString(s_node));
+        Assert.Equal([s_nodeProgram], Groups(node));
         Assert.Equal(
-            ["reports", "audit", $"cluster {First}", $"node {Receiver}"],
+            ["reports", "audit", $"cluster {s_first}", $"node {s_receiver}"],
             node.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
     }
 
@@ -221,7 +221,7 @@ public sealed class AuditViewTest : BunitContext
 
         IElement detail = page.Find(".audit-detail");
         Assert.Contains("could not write", detail.TextContent, StringComparison.Ordinal);
-        Assert.Contains(Node, detail.TextContent, StringComparison.Ordinal);
+        Assert.Contains(s_node, detail.TextContent, StringComparison.Ordinal);
         Assert.Contains("stress", detail.TextContent, StringComparison.Ordinal);
         Assert.Empty(page.FindAll("a.audit-row"));
     }
@@ -243,7 +243,7 @@ public sealed class AuditViewTest : BunitContext
     public void ThePatternSeverityAndTimeNarrowAndTheAddressReproducesThem()
     {
         IRenderedComponent<Audit> patterned =
-            At($"/reports/audit?pattern={Uri.EscapeDataString($"{First}/node/")}*");
+            At($"/reports/audit?pattern={Uri.EscapeDataString($"{s_first}/node/")}*");
         Assert.Equal(["03", "02"], Ids(patterned));
 
         IRenderedComponent<Audit> severe = At("/reports/audit?severity=error");

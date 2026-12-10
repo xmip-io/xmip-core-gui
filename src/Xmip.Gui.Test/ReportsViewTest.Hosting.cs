@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using Bunit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xmip.Gui.Components;
 using Xmip.Gui.Pages;
 using Xmip.Gui.Surface;
+using Xmip.Operate;
 using Xmip.Surface;
 
 namespace Xmip.Gui.Test;
@@ -21,7 +23,7 @@ public sealed partial class ReportsViewTest
     public void AWebHostOpensItsReportsOnTheClusterFileItsGuiTomlNames()
     {
         Hosting(desktop: false);
-        ReportHosting.Named(Services, Named(Configured.Path), _place.Path);
+        ReportHosting.Named(Services, Named(s_configured.Path), _place.Path);
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
 
         IRenderedComponent<Reports> page = At(
@@ -49,7 +51,7 @@ public sealed partial class ReportsViewTest
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 [SliceDelivery.ClusterKey] = cluster,
-                [SliceDelivery.NodeKey] = Configured.WithRole("storage"),
+                [SliceDelivery.NodeKey] = s_configured.WithRole("storage"),
             })
             .Build();
     }
@@ -81,8 +83,7 @@ public sealed partial class ReportsViewTest
         // The phone: a remote build, which refuses section 25 in words.
         const string Refusal = "REFUSED: this runtime is a remote build, which has no Reports.";
         Hosting(desktop: false);
-        Services.AddSingleton(new ReportHosting(
-            () => throw new InvalidOperationException(Refusal), null));
+        Services.AddSingleton(new ReportHosting(RemoteBuild, null));
 
         IRenderedComponent<Reports> page = At("/reports");
 
@@ -90,12 +91,22 @@ public sealed partial class ReportsViewTest
             $"NATIVE — the Reports cannot be read here: {Refusal}",
             page.Find("p.subs-said").TextContent.Trim());
         Assert.Empty(Rows(page));
+
+        static bool RemoteBuild(
+            [NotNullWhen(true)] out RuntimeReports? reports,
+            [NotNullWhen(false)] out string? refusal)
+        {
+            reports = null;
+            refusal = Refusal;
+
+            return false;
+        }
     }
 
     [Fact]
     public void ARefusalIsSaidInWords()
     {
-        Hosting(desktop: true, node: Configured.WithRole("storage"));
+        Hosting(desktop: true, node: s_configured.WithRole("storage"));
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
 
         foreach (string address in (string[])

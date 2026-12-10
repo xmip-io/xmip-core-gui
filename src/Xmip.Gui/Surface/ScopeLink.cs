@@ -1,3 +1,4 @@
+using System.Text;
 using Xmip.Abi.Operate;
 using Xmip.Surface;
 
@@ -242,6 +243,8 @@ public static class ScopeLink
     /// </summary>
     public static string Cluster(string relative, string cluster)
     {
+        ArgumentNullException.ThrowIfNull(relative);
+
         return Address(PathOf(relative), new Carry(cluster));
     }
 
@@ -249,33 +252,58 @@ public static class ScopeLink
     /// as dashes. What the Configuration tree gives each row.</summary>
     public static string Anchor(string scope)
     {
-        return "s-" + string.Concat(
-            scope.Select(letter => char.IsLetterOrDigit(letter) ? letter : '-'));
+        ArgumentNullException.ThrowIfNull(scope);
+
+        return string.Create(scope.Length + 2, scope, static (anchor, text) =>
+        {
+            anchor[0] = 's';
+            anchor[1] = '-';
+            ElementId.Write(text, anchor[2..]);
+        });
     }
 
     // A view's address: its path and each word that says something, then
     // what the link carries — the cluster it was written on and the box.
     private static string Address(
-        string path, Carry? carry, params (string Key, string? Value)[] words)
+        string path, Carry? carry, params ReadOnlySpan<(string Key, string? Value)> words)
     {
-        IEnumerable<(string Key, string? Value)> carried =
-            carry?.Words().Select(word => (word.Key, (string?)word.Value)) ?? [];
-        string[] said =
-        [
-            .. words
-                .Concat(carried)
-                .Where(word => !string.IsNullOrEmpty(word.Value))
-                .Select(word => word.Key + "=" + Uri.EscapeDataString(word.Value!)),
-        ];
+        StringBuilder address = new(path);
 
-        return said.Length == 0 ? path : path + "?" + string.Join('&', said);
+        foreach ((string key, string? value) in words)
+        {
+            Said(address, path.Length, key, value);
+        }
+
+        foreach ((string key, string value) in carry?.Words() ?? [])
+        {
+            Said(address, path.Length, key, value);
+        }
+
+        return address.ToString();
+    }
+
+    // One word of an address where it says something: after a question
+    // mark where it is the first, after an ampersand where it is not.
+    private static void Said(StringBuilder address, int path, string key, string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return;
+        }
+
+        address
+            .Append(address.Length == path ? '?' : '&')
+            .Append(key)
+            .Append('=')
+            .Append(Uri.EscapeDataString(value));
     }
 
     // The path of a base-relative address, as an absolute one.
     private static string PathOf(string relative)
     {
-        int query = relative.IndexOf('?', StringComparison.Ordinal);
+        ReadOnlySpan<char> path = relative;
+        int query = path.IndexOf('?');
 
-        return "/" + (query < 0 ? relative : relative[..query]).TrimStart('/');
+        return string.Concat("/", (query < 0 ? path : path[..query]).TrimStart('/'));
     }
 }

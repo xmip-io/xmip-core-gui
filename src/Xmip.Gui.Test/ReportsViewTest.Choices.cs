@@ -37,7 +37,7 @@ public sealed partial class ReportsViewTest
     [Fact]
     public void TheDesktopOffersEveryChoiceAndProbesOneByItsNameWithARecordBehindIt()
     {
-        Hosting(desktop: true, node: Configured.WithRole("storage"));
+        Hosting(desktop: true, node: s_configured.WithRole("storage"));
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
 
         IElement[] offered =

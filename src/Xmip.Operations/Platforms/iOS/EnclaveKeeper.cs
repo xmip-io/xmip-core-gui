@@ -22,7 +22,7 @@ namespace Xmip.Operations;
 /// <c>ecdsaSignatureMessageX962SHA256</c>, DER. The simulator has no Secure
 /// Enclave, so there the key cannot be made, and the keeper says so.
 /// </remarks>
-public sealed class EnclaveKeeper : IOperatorKeeper
+internal sealed class EnclaveKeeper : IOperatorKeeper
 {
     /// <inheritdoc />
     public string Name => "the iOS keychain, in the Secure Enclave";

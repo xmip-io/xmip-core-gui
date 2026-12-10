@@ -31,16 +31,17 @@ public sealed class WebHeadTest : BunitContext
     private const string Sections = "Microsoft.AspNetCore.Components.Sections";
 
     // Made here; the audit beneath it is the host's to make.
-    private readonly TestFolder folder = new("gui-web-head");
+    private readonly TestFolder _folder = new("gui-web-head");
 
-    private readonly RoleContext role = new(Role.Observer, RoleAssignment.ProcessCaller());
+    private readonly RoleContext _role = new(Role.Observer, RoleAssignment.ProcessCaller());
 
     public WebHeadTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
-        Services.AddSingleton(role);
+        Services.AddSingleton(_role);
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
         Services.AddScoped<PreferenceCookie>();
         Services.AddScoped<IPreferenceStore>(
             services => services.GetRequiredService<PreferenceCookie>());
@@ -53,23 +54,24 @@ public sealed class WebHeadTest : BunitContext
     [Fact]
     public async Task TheHostRendersTheHeadInteractiveAsItsRoutesAndWarnsOfNoSection()
     {
-        Heard heard = new();
-        await using WebApplicationFactory<Program> host = new WebApplicationFactory<Program>()
+        CancellationToken cancellationToken = Xunit.TestContext.Current.CancellationToken;
+        using Heard heard = new();
+        // The factory disposes the one it derives.
+        await using WebApplicationFactory<Program> factory = new();
+        await using WebApplicationFactory<Program> host = factory
             .WithWebHostBuilder(builder => builder
                 .UseSetting(ProcessDeclaration.PurposeKey, "test")
-                .UseSetting(ProgramAudit.ConfigurationKey, folder.Inside("audit"))
+                .UseSetting(ProgramAudit.ConfigurationKey, _folder.Inside("audit"))
                 .ConfigureServices(services => services.AddSingleton<ILoggerProvider>(heard)));
         using HttpClient browser = host.CreateClient();
 
-        string page = await browser
-            .GetStringAsync(
-                new Uri("monitor", UriKind.Relative),
-                Xunit.TestContext.Current.CancellationToken)
-            .ConfigureAwait(true);
+        string page = await browser.GetStringAsync(
+            new Uri("monitor", UriKind.Relative), cancellationToken);
 
         // The head's content is a component of the circuit, as the routes are:
         // the server's marker stands in the head, before the title it renders.
-        using IDocument document = new HtmlParser().ParseDocument(page);
+        using IDocument document =
+            await new HtmlParser().ParseDocumentAsync(page, cancellationToken);
         IElement head = document.Head ?? throw new InvalidOperationException(page);
         INode[] nodes = [.. head.ChildNodes];
         int title = Array.FindIndex(nodes, node => node is IElement { LocalName: "title" });
@@ -110,18 +112,18 @@ public sealed class WebHeadTest : BunitContext
     protected override async ValueTask DisposeAsyncCore()
     {
         await base.DisposeAsyncCore();
-        role.Dispose();
-        folder.Dispose();
+        _role.Dispose();
+        _folder.Dispose();
     }
 
     // What the host logged at a warning or above, by its category.
     private sealed class Heard : ILoggerProvider
     {
-        private readonly ConcurrentQueue<(string Category, string Said)> warned = new();
+        private readonly ConcurrentQueue<(string Category, string Said)> _warned = new();
 
         public ILogger CreateLogger(string categoryName)
         {
-            return new Logger(categoryName, warned);
+            return new Logger(categoryName, _warned);
         }
 
         public void Dispose()
@@ -133,7 +135,7 @@ public sealed class WebHeadTest : BunitContext
         {
             return
             [
-                .. warned
+                .. _warned
                     .Where(one => one.Category.StartsWith(prefix, StringComparison.Ordinal))
                     .Select(one => $"{one.Category}: {one.Said}"),
             ];

@@ -11,7 +11,9 @@ namespace Xmip.Gui.Web;
 /// this says who was connected when it did.
 /// </summary>
 /// <param name="audit">The host's audit.</param>
+#pragma warning disable CA1812 // Made by dependency injection: Program registers it.
 internal sealed class AuditCircuitHandler(ProgramAudit audit) : CircuitHandler
+#pragma warning restore CA1812
 {
     public override Task OnCircuitOpenedAsync(Circuit circuit, CancellationToken cancellationToken)
     {

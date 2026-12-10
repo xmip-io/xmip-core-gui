@@ -14,21 +14,22 @@ namespace Xmip.Gui.Test;
 /// (StylesheetTest), and the answer dropped, so a press the node refused said
 /// nothing. Each says what it does as its tooltip and what came of it above
 /// the rows of its section, a refusal in red; over the snapshot itself,
-/// which is never acted on, each is greyed in its words, and for an Observer
+/// which is never acted on, each is grayed in its words, and for an Observer
 /// in the gate's, and a press asks nothing. Rendered over the surface
 /// library's cluster fixture, as an Operator unless a test says otherwise.
 /// </summary>
 public sealed class MonitorScopeActTest : BunitContext
 {
-    private static readonly string Fixture =
+    private static readonly string s_fixture =
         Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
 
     private readonly TestFolder _place = new("gui-monitor-acts");
 
     public MonitorScopeActTest()
     {
-        Services.AddSingleton(new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 
     private string Audited => _place.Inside("audit");
@@ -43,7 +44,7 @@ public sealed class MonitorScopeActTest : BunitContext
     [Fact]
     public void ANodesPauseSaysWhatItDoesAndThenWhatTheNodeAnswered()
     {
-        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(Fixture)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(s_fixture)));
         IRenderedComponent<Cluster> page = Render<Cluster>();
         Assert.Empty(page.FindAll(".subs-said"));
 
@@ -67,9 +68,9 @@ public sealed class MonitorScopeActTest : BunitContext
     }
 
     [Fact]
-    public void OverTheSnapshotItselfPauseIsGreyedInItsWordsAndNothingIsAsked()
+    public void OverTheSnapshotItselfPauseIsGrayedInItsWordsAndNothingIsAsked()
     {
-        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(Fixture)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(s_fixture)));
         IRenderedComponent<Cluster> page = Render<Cluster>();
         IReadOnlyList<IElement> acts = NodeActs(page);
 
@@ -77,7 +78,7 @@ public sealed class MonitorScopeActTest : BunitContext
         Assert.All(acts, act =>
         {
             Assert.Equal("true", act.GetAttribute("aria-disabled"));
-            Assert.Contains("greyed", act.ClassList);
+            Assert.Contains("grayed", act.ClassList);
             Assert.Equal(SnapshotOperator.NotActed, act.GetAttribute("title"));
         });
 
@@ -88,13 +89,13 @@ public sealed class MonitorScopeActTest : BunitContext
     }
 
     [Fact]
-    public void AnObserverSeesPauseGreyedInTheGatesWordsAndNothingIsAsked()
+    public void AnObserverSeesPauseGrayedInTheGatesWordsAndNothingIsAsked()
     {
         // Every role sees every act, as on the action bar; an Observer's is
-        // greyed with the gate's refusal, over a surface that would ask.
-        RoleContext observer = new(Role.Observer, RoleAssignment.ProcessCaller());
+        // grayed with the gate's refusal, over a surface that would ask.
+        using RoleContext observer = new(Role.Observer, RoleAssignment.ProcessCaller());
         Services.AddSingleton(observer);
-        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(Fixture)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(s_fixture)));
         IRenderedComponent<Cluster> page = Render<Cluster>();
         IReadOnlyList<IElement> acts = NodeActs(page);
 
@@ -102,7 +103,7 @@ public sealed class MonitorScopeActTest : BunitContext
         Assert.All(acts, act =>
         {
             Assert.Equal("true", act.GetAttribute("aria-disabled"));
-            Assert.Contains("greyed", act.ClassList);
+            Assert.Contains("grayed", act.ClassList);
             Assert.Equal(ActSaid.MayNot(observer), act.GetAttribute("title"));
         });
 

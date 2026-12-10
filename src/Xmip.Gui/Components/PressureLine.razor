@@ -10,13 +10,8 @@
     <span class="pressure">
         @foreach (PressureFigure figure in pressure.Published)
         {
-            <span class="pressure-figure" title="@figure.Meaning">@figure.Word @figure.Figure</span>
+            <span @key="figure.Word" class="pressure-figure"
+                  title="@figure.Meaning">@figure.Word @figure.Figure</span>
         }
     </span>
-}
-
-@code {
-    /// <summary>The pressure at the row's scope, rolled up beneath it.</summary>
-    [Parameter]
-    public PressureFigures? Pressure { get; set; }
 }

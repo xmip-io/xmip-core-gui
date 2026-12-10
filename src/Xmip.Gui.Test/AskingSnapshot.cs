@@ -15,10 +15,10 @@ namespace Xmip.Gui.Test;
 /// </summary>
 internal sealed class AskingSnapshot(string path) : IOperatorSurface, IDisposable
 {
-    private readonly SnapshotOperator read = new(path);
+    private readonly SnapshotOperator _read = new(path);
 
     /// <inheritdoc />
-    public string Source => read.Source;
+    public string Source => _read.Source;
 
     /// <inheritdoc />
     /// <remarks>Empty: every act is asked, as at a node's door.</remarks>
@@ -32,115 +32,115 @@ internal sealed class AskingSnapshot(string path) : IOperatorSurface, IDisposabl
     /// <inheritdoc />
     public ScopeIndex Index()
     {
-        return read.Index();
+        return _read.Index();
     }
 
     /// <inheritdoc />
     public IReadOnlyList<HealthRecord> Health(string scope)
     {
-        return read.Health(scope);
+        return _read.Health(scope);
     }
 
     /// <inheritdoc />
     public Figures Figures(string scope)
     {
-        return read.Figures(scope);
+        return _read.Figures(scope);
     }
 
     /// <inheritdoc />
     public MeasurementRecord? Measure(string scope, Counted counted)
     {
-        return read.Measure(scope, counted);
+        return _read.Measure(scope, counted);
     }
 
     /// <inheritdoc />
     public TopologySnapshot Topology()
     {
-        return read.Topology();
+        return _read.Topology();
     }
 
     /// <inheritdoc />
     public RunHeader Run()
     {
-        return read.Run();
+        return _read.Run();
     }
 
     /// <inheritdoc />
     public PublishedNaming Naming()
     {
-        return read.Naming();
+        return _read.Naming();
     }
 
     /// <inheritdoc />
     public string Root()
     {
-        return read.Root();
+        return _read.Root();
     }
 
     /// <inheritdoc />
     public IAsyncEnumerable<SurfaceChange> WatchAsync(CancellationToken stop = default)
     {
-        return read.WatchAsync(stop);
+        return _read.WatchAsync(stop);
     }
 
     /// <inheritdoc />
     public EventSubscriptionList EventSubscriptions()
     {
-        return read.EventSubscriptions();
+        return _read.EventSubscriptions();
     }
 
     /// <inheritdoc />
     public SubscriptionList Subscriptions()
     {
-        return read.Subscriptions();
+        return _read.Subscriptions();
     }
 
     /// <inheritdoc />
     public DeadMessageList DeadMessages()
     {
-        return read.DeadMessages();
+        return _read.DeadMessages();
     }
 
     /// <inheritdoc />
     public WorkProcessInstanceList WorkProcessInstances()
     {
-        return read.WorkProcessInstances();
+        return _read.WorkProcessInstances();
     }
 
     /// <inheritdoc />
     public FailedMessageList FailedMessages(string scope, ulong from = 0, uint most = 0)
     {
-        return read.FailedMessages(scope, from, most);
+        return _read.FailedMessages(scope, from, most);
     }
 
     /// <inheritdoc />
     public IReadOnlyList<ObjectActed> Act(
         uint action, IReadOnlyList<IActionable> objects, string who, HeldCaller? caller)
     {
-        return read.Act(action, objects, who, caller);
+        return _read.Act(action, objects, who, caller);
     }
 
     /// <inheritdoc />
     public string PauseScope(string scope, string who, HeldCaller? caller)
     {
-        return read.PauseScope(scope, who, caller);
+        return _read.PauseScope(scope, who, caller);
     }
 
     /// <inheritdoc />
     public string ResumeScope(string scope, HeldCaller? caller)
     {
-        return read.ResumeScope(scope, caller);
+        return _read.ResumeScope(scope, caller);
     }
 
     /// <inheritdoc />
     public ScopeOperation Control(string scope, ScopeAction action, string who, HeldCaller? caller)
     {
-        return read.Control(scope, action, who, caller);
+        return _read.Control(scope, action, who, caller);
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        read.Dispose();
+        _read.Dispose();
     }
 }

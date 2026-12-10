@@ -22,22 +22,22 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class ClusterTopologyTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("work-processing");
-    private static readonly string Sender = Names.WithRole("sending");
-    private static readonly string Nodes = $"{Names.Scope}/node";
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_processor = s_names.WithRole("work-processing");
+    private static readonly string s_sender = s_names.WithRole("sending");
+    private static readonly string s_nodes = $"{s_names.Scope}/node";
 
     /// <summary>The fixture's three nodes as the canvas draws them: in the
     /// order its snapshot holds them, where each stands the runtime's layout
     /// and never a sort of the labels (ADR-0052, amendment 2026-11-13).</summary>
-    private static readonly string[] Drawn = [Receiver, Processor, Sender];
+    private static readonly string[] s_drawn = [s_receiver, s_processor, s_sender];
 
     public ClusterTopologyTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
     }
 
@@ -46,7 +46,7 @@ public sealed class ClusterTopologyTest : BunitContext
     {
         IRenderedComponent<Topology> page = Render<Topology>();
 
-        Assert.Equal([.. Drawn, "party-x", "party-x"], Labels(page));
+        Assert.Equal([.. s_drawn, "party-x", "party-x"], Labels(page));
         Assert.Equal(
             ["node", "node", "node", "party", "party"],
             page.FindAll("g.topology-node .node-kind").Select(kind => kind.TextContent));
@@ -74,7 +74,7 @@ public sealed class ClusterTopologyTest : BunitContext
         Assert.Empty(page.FindAll(".topology-time"));
         Assert.Empty(page.FindAll(".topology-trail"));
         Assert.DoesNotContain(
-            page.FindAll("nav a"), link => link.TextContent.Trim() == Names.Name);
+            page.FindAll("nav a"), link => link.TextContent.Trim() == s_names.Name);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class ClusterTopologyTest : BunitContext
 
         Assert.Equal(
             [
-                .. Drawn.Select(name => ScopeLink.TopologyAt($"node/{name}")),
+                .. s_drawn.Select(name => ScopeLink.TopologyAt($"node/{name}")),
                 ScopeLink.TopologyAt("party/sending/party-x"),
                 ScopeLink.TopologyAt("party/receiving/party-x"),
             ],
@@ -92,12 +92,12 @@ public sealed class ClusterTopologyTest : BunitContext
 
         // And beside the canvas, each with the same scope in the other views.
         IElement received = page.FindAll(".topology-beneath li").Single(item =>
-            item.QuerySelector(".beneath-open")?.TextContent == Receiver);
+            item.QuerySelector(".beneath-open")?.TextContent == s_receiver);
         Assert.Equal(
             [
-                ScopeLink.TopologyAt($"node/{Receiver}"),
-                ScopeLink.Configuration($"{Nodes}/{Receiver}"),
-                ScopeLink.Monitor($"{Nodes}/{Receiver}"),
+                ScopeLink.TopologyAt($"node/{s_receiver}"),
+                ScopeLink.Configuration($"{s_nodes}/{s_receiver}"),
+                ScopeLink.Monitor($"{s_nodes}/{s_receiver}"),
             ],
             received.QuerySelectorAll("a").Select(link => link.GetAttribute("href")));
     }
@@ -105,29 +105,29 @@ public sealed class ClusterTopologyTest : BunitContext
     [Fact]
     public void TheDrillGoesFromClusterToNodeToStageToEndpointByAddress()
     {
-        Address(ScopeLink.TopologyAt($"node/{Receiver}"));
+        Address(ScopeLink.TopologyAt($"node/{s_receiver}"));
         IRenderedComponent<Topology> node = Render<Topology>();
         Assert.Contains("receive", Labels(node));
         Assert.DoesNotContain("process", Labels(node));
         // Drilled, the way back up starts at the view's own name, never the
         // cluster's (ADR-0052, amendment 2026-12-08).
-        Assert.Equal(["Topology", Receiver], Trail(node));
+        Assert.Equal(["Topology", s_receiver], Trail(node));
 
-        Address(ScopeLink.TopologyAt($"node/{Receiver}/receive"));
+        Address(ScopeLink.TopologyAt($"node/{s_receiver}/receive"));
         IRenderedComponent<Topology> stage = Render<Topology>();
         Assert.Contains("file", Labels(stage));
         Assert.Contains("tcp", Labels(stage));
-        Assert.Equal(["Topology", Receiver, "receive"], Trail(stage));
+        Assert.Equal(["Topology", s_receiver, "receive"], Trail(stage));
         IElement top = stage.FindAll(".topology-trail a")[0];
         Assert.Equal(ScopeLink.Topology(), top.GetAttribute("href"));
         Assert.Equal(Topology.TopSaid, top.GetAttribute("title"));
         Assert.Equal(
-            ScopeLink.TopologyAt($"node/{Receiver}"),
+            ScopeLink.TopologyAt($"node/{s_receiver}"),
             stage.FindAll(".topology-trail a")[1].GetAttribute("href"));
 
         // An endpoint has nothing beneath it: it ends at its configuration.
         Assert.Contains(
-            ScopeLink.Configuration($"{Nodes}/{Receiver}/ReceiveLocation/tcp"), Hrefs(stage));
+            ScopeLink.Configuration($"{s_nodes}/{s_receiver}/ReceiveLocation/tcp"), Hrefs(stage));
     }
 
     [Fact]
@@ -157,12 +157,12 @@ public sealed class ClusterTopologyTest : BunitContext
         ];
         Assert.Equal(
             [
-                ($"{Receiver}/receive → {Processor}/process", Used, Both),
-                ($"{Processor}/process → {Processor}/send", Idle, "configured"),
-                ($"{Processor}/process → {Sender}/send", Used, Both),
-                ($"party-x → {Receiver}/receive", Used, Both),
-                ($"{Processor}/send → party-x", Idle, "configured"),
-                ($"{Sender}/send → party-x", Used, Both),
+                ($"{s_receiver}/receive → {s_processor}/process", Used, Both),
+                ($"{s_processor}/process → {s_processor}/send", Idle, "configured"),
+                ($"{s_processor}/process → {s_sender}/send", Used, Both),
+                ($"party-x → {s_receiver}/receive", Used, Both),
+                ($"{s_processor}/send → party-x", Idle, "configured"),
+                ($"{s_sender}/send → party-x", Used, Both),
             ],
             traffic);
 
@@ -170,7 +170,7 @@ public sealed class ClusterTopologyTest : BunitContext
         // and from its send stage to the Party — dashed by their class and
         // saying so on themselves, beside the two used ones that reach its
         // process stage from the rest of the cluster.
-        Address(ScopeLink.TopologyAt($"node/{Processor}"));
+        Address(ScopeLink.TopologyAt($"node/{s_processor}"));
         IReadOnlyList<IElement> links = Render<Topology>().FindAll("g.topology-link");
         Assert.Equal(4, links.Count);
         IReadOnlyList<IElement> idle = [.. links.Where(link =>
@@ -191,16 +191,16 @@ public sealed class ClusterTopologyTest : BunitContext
     [Fact]
     public void AnOpenNodeShowsItselfAndItsChildrenAndTrafficLeavingItGoesOutside()
     {
-        Address(ScopeLink.TopologyAt($"node/{Processor}"));
+        Address(ScopeLink.TopologyAt($"node/{s_processor}"));
         IRenderedComponent<Topology> opened = Render<Topology>();
 
         Assert.Equal(["process", "send"], Labels(opened));
-        Assert.Contains(Processor, opened.Find("g.topology-focus .focus-label").TextContent,
+        Assert.Contains(s_processor, opened.Find("g.topology-focus .focus-label").TextContent,
             StringComparison.Ordinal);
 
         IElement outside = opened.Find("g.topology-outside");
         Assert.Equal("outside", outside.QuerySelector(".node-label")?.TextContent);
-        Assert.Equal($"beyond {Processor}", outside.QuerySelector(".node-kind")?.TextContent);
+        Assert.Equal($"beyond {s_processor}", outside.QuerySelector(".node-kind")?.TextContent);
 
         Assert.Equal(
             ["outside → process", "process → send", "process → outside", "send → outside"],
@@ -229,9 +229,9 @@ public sealed class ClusterTopologyTest : BunitContext
 
         double sender = x[ScopeLink.TopologyAt("party/sending/party-x")];
         double receiver = x[ScopeLink.TopologyAt("party/receiving/party-x")];
-        double receiving = x[ScopeLink.TopologyAt($"node/{Receiver}")];
-        double processing = x[ScopeLink.TopologyAt($"node/{Processor}")];
-        double sending = x[ScopeLink.TopologyAt($"node/{Sender}")];
+        double receiving = x[ScopeLink.TopologyAt($"node/{s_receiver}")];
+        double processing = x[ScopeLink.TopologyAt($"node/{s_processor}")];
+        double sending = x[ScopeLink.TopologyAt($"node/{s_sender}")];
         Assert.True(sender < receiving, "the sender stands left");
         Assert.True(receiving < processing);
         Assert.True(processing < sending);
@@ -240,12 +240,12 @@ public sealed class ClusterTopologyTest : BunitContext
         Address(ScopeLink.TopologyAt("party/receiving/party-x"));
         IRenderedComponent<Topology> party = Render<Topology>();
 
-        Assert.Equal([.. Drawn, "party-x", "party-x"], Labels(party));
+        Assert.Equal([.. s_drawn, "party-x", "party-x"], Labels(party));
         IElement selected = party.Find("g.topology-node.selected");
         Assert.Equal("party", selected.QuerySelector(".node-kind")?.TextContent);
         Assert.Equal("party-x", party.Find(".topology-inspector h2").TextContent);
         Assert.Equal(
-            [$"{Processor} · send", $"{Sender} · send"],
+            [$"{s_processor} · send", $"{s_sender} · send"],
             party.FindAll(".topology-inspector h4.topology-facing").Select(h => h.TextContent));
         List<string> transports =
         [
@@ -256,7 +256,7 @@ public sealed class ClusterTopologyTest : BunitContext
         Assert.Contains(
             party.FindAll(".topology-transports a"),
             link => link.GetAttribute("href")
-                == ScopeLink.Monitor($"{Nodes}/{Sender}/SendPort/tcp"));
+                == ScopeLink.Monitor($"{s_nodes}/{s_sender}/SendPort/tcp"));
     }
 
     /// <summary>

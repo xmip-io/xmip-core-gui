@@ -19,39 +19,39 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class ServedWordsTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Processor = Names.WithRole("work-processing");
-    private static readonly string Node = $"{Names.Scope}/node/{Processor}";
-    private readonly TestFolder folder = new("served");
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_processor = s_names.WithRole("work-processing");
+    private static readonly string s_node = $"{s_names.Scope}/node/{s_processor}";
+    private readonly TestFolder _folder = new("served");
 
     public ServedWordsTest()
     {
-        string path = folder.Inside("served.xmip");
+        string path = _folder.Inside("served.xmip");
         File.WriteAllText(path, $$"""
-            node = "{{Names.Scope}}"
+            node = "{{s_names.Scope}}"
 
             [run]
-            cluster = "{{Names.Name}}"
+            cluster = "{{s_names.Name}}"
             tests = ["Carried"]
-            nodes = ["{{Processor}}"]
-            real = ["{{Processor}}"]
+            nodes = ["{{s_processor}}"]
+            real = ["{{s_processor}}"]
 
             [[records]]
-            scope = "{{Node}}/ReceiveLocation/In"
+            scope = "{{s_node}}/ReceiveLocation/In"
             state = "fine"
 
             [[records]]
-            scope = "{{Node}}/ReceiveLocation/In/delivery"
+            scope = "{{s_node}}/ReceiveLocation/In/delivery"
             state = "stressed"
             severity = 60
             evidence = "a document no Subscription takes was dropped"
 
             [[records]]
-            scope = "{{Node}}/Subscription/onward"
+            scope = "{{s_node}}/Subscription/onward"
             state = "fine"
 
             [[subscriptions]]
-            node = "{{Node}}"
+            node = "{{s_node}}"
             name = "onward"
             send_ports = ["Out"]
 
@@ -59,24 +59,25 @@ public sealed class ServedWordsTest : BunitContext
             observed_unix_nanos = 5
 
             [[topology.nodes]]
-            id = "node/{{Processor}}"
+            id = "node/{{s_processor}}"
             kind = "node"
-            scope = "{{Node}}"
+            scope = "{{s_node}}"
 
             [[topology.nodes]]
-            id = "node/{{Processor}}/receive/In"
-            parent = "node/{{Processor}}/receive"
+            id = "node/{{s_processor}}/receive/In"
+            parent = "node/{{s_processor}}/receive"
             kind = "endpoint"
-            scope = "{{Node}}/ReceiveLocation/In"
+            scope = "{{s_node}}/ReceiveLocation/In"
 
             [[topology.links]]
             id = "in"
-            from = "node/{{Processor}}/receive/In"
-            to = "node/{{Processor}}/process/onward"
+            from = "node/{{s_processor}}/receive/In"
+            to = "node/{{s_processor}}/process/onward"
             """);
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(path)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 
     [Fact]
@@ -93,7 +94,7 @@ public sealed class ServedWordsTest : BunitContext
     public void AKindReadsAsItsTitleInTheCrumbsAndTheConfiguration()
     {
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo(ScopeLink.Monitor($"{Node}/ReceiveLocation"));
+            .NavigateTo(ScopeLink.Monitor($"{s_node}/ReceiveLocation"));
         IRenderedComponent<Cluster> page = Render<Cluster>();
 
         Assert.Equal(
@@ -116,18 +117,18 @@ public sealed class ServedWordsTest : BunitContext
     {
         string path = folder.Inside("undrawn.xmip");
         File.WriteAllText(path, $$"""
-            node = "{{Names.Scope}}"
+            node = "{{s_names.Scope}}"
 
             [[records]]
-            scope = "{{Node}}/WorkProcess/Assembly"
+            scope = "{{s_node}}/WorkProcess/Assembly"
             state = "fine"
 
             [[records]]
-            scope = "{{Node}}/ReceiveLocation/Returns"
+            scope = "{{s_node}}/ReceiveLocation/Returns"
             state = "fine"
 
             [[records]]
-            scope = "{{Node}}/ReceivePort/Orders/ReceiveLocation/In"
+            scope = "{{s_node}}/ReceivePort/Orders/ReceiveLocation/In"
             state = "fine"
             """);
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(path)));
@@ -142,9 +143,9 @@ public sealed class ServedWordsTest : BunitContext
         ];
         Assert.Equal(
             ["Receive Port", "Work Process", "Receive Location", "Receive Location"],
-            named.Select(scope => ClusterViewsTest.KindOf(tree, $"{Node}/{scope}")));
+            named.Select(scope => ClusterViewsTest.KindOf(tree, $"{s_node}/{scope}")));
         string[] kinds = ["ReceivePort", "ReceiveLocation", "WorkProcess"];
-        string[] anchors = [.. kinds.Select(kind => ScopeLink.Anchor($"{Node}/{kind}"))];
+        string[] anchors = [.. kinds.Select(kind => ScopeLink.Anchor($"{s_node}/{kind}"))];
         Assert.Equal(
             anchors,
             tree.FindAll(".tree-row")
@@ -160,7 +161,7 @@ public sealed class ServedWordsTest : BunitContext
         IReadOnlyList<AngleSharp.Dom.IElement> rows = page.FindAll("section.list .row");
         Assert.NotEmpty(rows);
         Assert.All(rows, row => Assert.Equal(
-            $"from In [{Processor}] → to Out",
+            $"from In [{s_processor}] → to Out",
             row.QuerySelector(".from-to")?.TextContent));
     }
 
@@ -168,6 +169,6 @@ public sealed class ServedWordsTest : BunitContext
     protected override async ValueTask DisposeAsyncCore()
     {
         await base.DisposeAsyncCore();
-        folder.Dispose();
+        _folder.Dispose();
     }
 }

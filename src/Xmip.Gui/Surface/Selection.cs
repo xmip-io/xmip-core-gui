@@ -81,7 +81,17 @@ public sealed class Selection
     {
         ArgumentNullException.ThrowIfNull(listed);
 
-        return [.. listed.Where(Has)];
+        List<IActionable> selected = [];
+
+        foreach (IActionable one in listed)
+        {
+            if (Has(one))
+            {
+                selected.Add(one);
+            }
+        }
+
+        return selected;
     }
 
     // An object by its type, its node and what it is called there: the

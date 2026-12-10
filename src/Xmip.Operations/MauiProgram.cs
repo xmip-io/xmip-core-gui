@@ -31,6 +31,9 @@ public static partial class MauiProgram
 
         builder.Services.AddMauiBlazorWebView();
 
+        // The one clock the views read, the system's; a test hands its own.
+        builder.Services.AddSingleton(TimeProvider.System);
+
         // The operator's own view — the bar's order and each choice, the
         // theme, the accent color and Visualize Integration — kept in a local
         // TOML file in

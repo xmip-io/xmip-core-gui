@@ -7,7 +7,7 @@ namespace Xmip.Operations;
 /// the C# name says what it is. Built for the simulator by hand on macOS
 /// alone, not signed, not run (ADR-0014, amendment 2026-10-14).</summary>
 [Register("AppDelegate")]
-public class MainApplication : MauiUIApplicationDelegate
+public sealed class MainApplication : MauiUIApplicationDelegate
 {
     protected override MauiApp CreateMauiApp()
     {
