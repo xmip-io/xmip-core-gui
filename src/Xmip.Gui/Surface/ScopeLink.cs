@@ -151,10 +151,10 @@ public static class ScopeLink
 
     /// <summary>
     /// The Instances view asking <paramref name="query"/>, on this cluster:
-    /// where the drill stands, the Work Process, the one Instance opened and
-    /// the order, by the names <see cref="WorkProcessInstanceQuery"/> gives
-    /// them, so a link reproduces the view (ADR-0066, amendments 2026-11-25
-    /// and 2026-12-08).
+    /// where the drill stands, the kind, the Definition, the one Instance
+    /// opened and the order, by the names <see cref="WorkProcessInstanceQuery"/>
+    /// gives them, so a link reproduces the view (ADR-0066, amendments
+    /// 2026-11-25, 2026-12-08 and 2026-12-09).
     /// </summary>
     public static string Instances(WorkProcessInstanceQuery query, Carry? carry = null)
     {
@@ -164,6 +164,7 @@ public static class ScopeLink
             "/instances",
             carry,
             ("location", query.Location),
+            ("kind", query.Kind),
             ("work-process", query.WorkProcess),
             ("instance", query.Instance),
             ("sort", query.Sort),

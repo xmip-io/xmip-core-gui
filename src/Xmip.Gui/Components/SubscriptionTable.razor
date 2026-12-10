@@ -7,9 +7,10 @@
    head orders by a column (SortHead), by SubscriptionQuery's order, the one
    every surface uses. A row's name opens that Subscription; its cluster and
    node are where the drill stands next. Paused is a mood (ADR-0041), painted
-   as the Monitor paints it and said in words beside the dot. A role that may
-   operate is offered Pause or Resume; nothing removes a Subscription here —
-   it is removed in the TOML configuration that adds it. *@
+   as the Monitor paints it and said in words beside the dot. Each row is
+   selected for the action bar, where a Subscription's actions are, Pause and
+   Resume (ADR-0052, amendment 2026-12-09); nothing removes a Subscription
+   here — it is removed in the TOML configuration that adds it. *@
 <section class="subs-records message-subs" aria-label="Subscriptions">
     @if (Records.Count == 0)
     {
@@ -18,8 +19,9 @@
     else
     {
         <SortHead Columns="Columns" By="@(Query.Sort ?? SubscriptionQuery.Columns[0])"
-                  Descending="Query.Descending" Link="Sort" MayAct="MayAct" />
-        @foreach (SubscriptionRecord entry in Records.Take(Shown))
+                  Descending="Query.Descending" Link="Sort"
+                  AllPicked="Picked.HasAll(Drawn)" PickAll="PickAll" />
+        @foreach (SubscriptionRecord entry in Drawn)
         {
             <div class="subs-row @MoodClass.Paused(entry.Paused)"
                  role="row">
@@ -50,11 +52,9 @@
                 <span class="subs-figure">@English.Figure(entry.PickedUp)</span>
                 <span class="subs-figure">@English.Figure(entry.Held)</span>
                 <span class="subs-since">@English.Age(entry.Since)</span>
-                <span class="subs-acts">
-                    @if (MayAct)
-                    {
-                        <SubscriptionActs Subscription="entry" Acted="Acted" />
-                    }
+                <span class="subs-pick">
+                    <Pick Checked="Picked.Has(entry)" Changed="on => Pick(entry, on)"
+                          Title="@($"Select the Subscription {entry.Name} for an action")" />
                 </span>
             </div>
         }
@@ -84,13 +84,15 @@
     [Parameter]
     public Carry? Carried { get; set; }
 
-    /// <summary>Whether the role at the keyboard may act (ADR-0009).</summary>
-    [Parameter]
-    public bool MayAct { get; set; }
+    /// <summary>The rows selected for the action bar, which the view
+    /// holds.</summary>
+    [Parameter, EditorRequired]
+    public Selection Picked { get; set; } = new();
 
-    /// <summary>Raised with a Subscription and the act taken on it.</summary>
+    /// <summary>Raised once the rows selected change, for the view to show
+    /// the action bar on them.</summary>
     [Parameter]
-    public EventCallback<(SubscriptionRecord, SubscriptionAct)> Acted { get; set; }
+    public EventCallback PickedChanged { get; set; }
 
     // The columns shown and what each is headed, by SubscriptionQuery's words.
     private static readonly (string Column, string Heading)[] Columns =
@@ -100,10 +102,25 @@
         ("picked-up", "picked up"), ("held", "held"), ("since", "since"),
     ];
 
+    // The rows drawn, which the head's selection selects.
+    private IEnumerable<SubscriptionRecord> Drawn => Records.Take(Shown);
+
     private string Link(SubscriptionQuery query) => ScopeLink.Subscriptions(query, Carried);
 
     private string Sort(string column, string? order) =>
         Link(Query with { Sort = column, Order = order });
+
+    private Task Pick(SubscriptionRecord entry, bool on)
+    {
+        Picked.Set(entry, on);
+        return PickedChanged.InvokeAsync();
+    }
+
+    private Task PickAll(bool on)
+    {
+        Picked.SetAll(Drawn, on);
+        return PickedChanged.InvokeAsync();
+    }
 
     private static string ClusterOf(SubscriptionRecord entry) =>
         ScopeTree.Join([SubscriptionQuery.Cluster(entry)]);

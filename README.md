@@ -103,7 +103,15 @@ same thing on the Topology, the Monitor's drill to the Configuration row, a
 node on the Topology to its drill and, beside the canvas, to both. The tree's
 first row is the cluster and nothing heads it twice; a row's kind is what the
 publisher's topology says the thing is — cluster, node, stage, endpoint —
-where one is published. In the tree a branch that is not fine names the leaf
+where one is published, and otherwise what the scope ends at: a kind beneath
+a node begins a stage, and a name of the kind the stage configures is that
+kind — a Receive Location, a Subscription, a Send Port. A scope names each
+thing by kind and name, `<node>/ReceivePort/Orders/ReceiveLocation/In`, a
+name encoded as the scope needs; a row and a crumb read a kind by its title,
+*Receive Port*, and a name as configured (`ScopeIndex.Label`; ADR-0027,
+amendment 2026-12-09). The tree puts each kind beneath a node in the order
+the message path runs its stage — receive, process, send — and by name
+within one. In the tree a branch that is not fine names the leaf
 that explains it and links to that leaf's row, with the way to it standing
 open. The Topology is always what is configured and what is observed,
 together; there is no switch between them. It opens on the cluster's nodes and
@@ -132,7 +140,13 @@ inspector names that end the same way. Where the publisher draws Parties
 streams run: a Party that sends stands left of the nodes it sends into, one
 delivered to right of the nodes that deliver to it, and the nodes between in
 columns by their links; opened, a Party is drawn where it stands, selected,
-and the inspector lists every transport it uses with its state. The Monitor counts and lists the nodes
+and the inspector lists every transport it uses with its state. A Send Port
+or a Receive Location, opened or ticked in the inspector's list, is an
+object the action bar takes (ADR-0052, amendment 2026-12-09): its Pause and
+Resume are its type's own, taken at the door of the node that runs it, which
+holds it so it takes no new work (ADR-0014, amendment 2026-12-09); Pause is
+greyed where it is paused already, Resume where it is not paused. The
+Monitor counts and lists the nodes
 the publisher draws as nodes (`IOperatorSurface.NodeScopes`), and its crumb at
 the root leads to the tree from its top. What a topology kind, origin or
 pattern is called — its word, which styles it, and its name, which a person
@@ -152,7 +166,17 @@ is `/monitor?scope=<scope>`: it starts at the cluster the publisher publishes at
 node rows and *Needs attention* rows are links, each row carries its figures,
 and at a scope that has a record of its own — a Location's verdict, or the
 leaf at the bottom — that record stands whole above what is beneath it.
-Beneath a row's six figures stands the pressure on what a node bounds
+A *Needs attention* row whose stage pauses and every node's row carry
+Pause, or Resume where the scope is paused — a scope's acts, which stay the
+operator boundary's (ADR-0052, amendment 2026-12-09, clause 8) — each
+saying what it does as its tooltip and asked through the one gate; what it
+came to is said above that section's rows, a refusal in red (`ActAnswer`,
+the line the subscriptions views say an act's answer in too). Every role
+sees them, greyed with why as the action bar greys an act
+(`ActSaid.Greyed`): over a surface that declines every act in its words,
+for an Observer in the gate's, and a greyed press asks nothing. The demo
+of 2026-12-09 found the node rows' in a column of no width and the answer
+dropped. Beneath a row's six figures stands the pressure on what a node bounds
 (`PressureLine`; ADR-0076 clause 5), each published figure carrying its
 meaning as its tooltip, the runtime's words (`PressureFigure.Meaning`,
 `observe::Figure`'s description), and a mood's word carries what it means,
@@ -167,8 +191,10 @@ banner and in the Topology's inspector (its open node's *Problem* and each
 thing beneath it), so the cause is one click from wherever it is named; the
 Configuration tree's *problem* link opens the tree down to the same leaf. A
 stage card counts what was taken on its own stage (`IOperatorSurface.Stage`)
-and names the Locations configured there (`Locations`), never the cluster's
-sum or the leaves beneath it. What a card says a stage is moving is the rate
+and names each thing of the kind configured there — every Receive Location,
+Subscription or Send Port, on every node (`Locations`, from
+`ScopeIndex.Configured`) — never the cluster's sum or the leaves beneath it.
+What a card says a stage is moving is the rate
 per second the one `FigureWatch` in `Xmip.Surface` gives between two
 publications, the prompt's own, and written by `English.Flow`. Above a view's data
 stand only what the operator acts on: the cluster chooser, where the host
@@ -223,7 +249,9 @@ which prerendered a blank spacer). A record opens whole, every property with
 it. The view reads the audit of the machine its host runs on — the directory
 `Xmip:AuditDirectory` names, else `XMIP_AUDIT_DIRECTORY` — and says so in
 words where there is none, where the runtime's library cannot be loaded, and
-over a remote surface, whose cluster's audit stays on its own machine. The
+where the cluster in view runs on another machine, whose audit stays there —
+read from what the surface says of where its cluster runs
+(`IOperatorSurface.Elsewhere`), never its kind. The
 Monitor's drill links each scope to its audit beside its configuration.
 *verify chains* beside the count (`verify=yes` in the address) walks the
 audit chain of each writer of the records matched — a node's location, or a
@@ -234,6 +262,35 @@ the file that is not a whole record: FAILED for a record whose write was
 interrupted, which the next append kept as written and sealed, in no chain;
 UNFINISHED for the file's end, a write still going on or not yet sealed. It
 reads no payload, so an Observer is offered it (ADR-0009, amendment 2026-09-06).
+
+**The action bar** (`ActionBar.razor`; ADR-0052, amendment 2026-12-09; the
+owner, 2026-12-09: *An Action can be done to an item that can be handled,
+regardless how it is found*). A view only finds objects; an action belongs
+to the type of an object, so no view keeps an act of its own. What is
+selected in a view — the rows ticked (`Pick.razor`, `Selection`) or the one
+opened — goes to the one bar every view shares, which groups it by type,
+mixed types each a group of their own, and shows every action each type
+declares, read once from the runtime (`RuntimeLibrary.Rules.Actions`,
+`xmip_operate.h` section 30). One that does not apply is greyed, its reason
+its tooltip: the runtime's preview per object (*not while it is paused*),
+an action that is no act in its own words (a Configure, an Outside, one not
+yet available), over a surface that declines every act its words — a
+snapshot is never acted on, read from what the surface says it takes
+(`IOperatorSurface.Declines`) and never its kind, so a press asks nothing;
+the demo of 2026-12-09 found every act drawn over a roll's snapshot and
+each press refused — and for a role that may not act the gate's refusal
+(`ActSaid.Greyed`, the one rule the Monitor's Pause and Resume grey by):
+every role sees every action, only an Operator takes one. Chosen, an action shows
+its preview, the one sentence it asks and every object, those it does not
+apply to with why, and waits for **Confirm**. Confirmed, it is taken once
+per type through the one gate, each node asked once with every object of its
+own, each carrying the state it was found in, so its node refuses one that
+moved since, nothing done (`IOperatorSurface.Act`, declined over a snapshot,
+which is never acted on). What came of each object is said beneath, one line
+each, and recorded in the host's audit, one record each, under its type and
+the action's word: `message.replay`, `journey.resume`, `journey.dismiss`,
+`subscription.pause`, `subscription.resume`, `event.pause`, `event.resume`,
+`event.remove`.
 
 **The Subscriptions view** (`/subscriptions`; the owner, 2026-09-30: *a
 Subscription view, for all subscriptions per cluster, with pause and resume,
@@ -249,18 +306,15 @@ other way, and the pattern box narrows over each one's node and name — all
 `SubscriptionQuery`'s, all in the address (`/subscriptions?location=
 xmip:///CL1/node/RX1&name=edi`). The one opened shows its configuration exactly
 as the TOML says it, the file it comes from, the Xmip Application that draws
-it, and who paused it while it is paused. An Operator is offered Pause while
-it picks up — what it matches is held, not picked up, and nothing is lost —
-and Resume while it holds — what it held is picked up, oldest first — on every
-row and on the one opened; there is no Remove anywhere, and the view says so
-in words (`SubscriptionOperation.Configured`): a Subscription is added and
-removed in the TOML configuration of the Xmip Application that draws it. Each
-act goes through `IOperatorSurface.Act` — asked at a node's door and taken
-by the node that routes by the Subscription, written to Xmip Storage
-between (ADR-0014, amendment 2026-11-13), and declined over a snapshot,
-which is never acted on — and is recorded in the host's audit as
-`subscription.<act>`. An Observer is
-shown the list and no act (ADR-0013, amendment 2026-09-30).
+it, and who paused it while it is paused. A Subscription's actions are in
+the action bar, over the rows selected and the one opened: Pause where it
+picks up — what it matches is held, not picked up, and nothing is lost —
+and Resume where it holds — what it held is picked up, oldest first — each
+taken by the node that routes by the Subscription, written to Xmip Storage
+between (ADR-0014, amendment 2026-11-13). There is no Remove anywhere, and
+the view says so in words (`SubscriptionRecord.Configured`): a Subscription
+is added and removed in the TOML configuration of the Xmip Application that
+draws it (ADR-0013, amendment 2026-09-30).
 
 **The Dead Message Queue view** (`/dead-messages`; ADR-0052, amendment
 2026-10-01) lists what each node's Dead Message Queue keeps, through
@@ -268,82 +322,89 @@ shown the list and no act (ADR-0013, amendment 2026-09-30).
 matched, kept in the Ledger with its receive context — when it was received,
 its identifier, the cluster and the node whose queue keeps it, the Receive
 Location it arrived at and how many Subscriptions declined it, the oldest
-first; a node publishes its oldest hundred. It is not a dead letter queue: a
+first; a node publishes its oldest hundred. Where the node publishes that
+Location — found by its node and its name among the Receive Locations the
+index lists, beneath a Receive Port or not — the entry says from where the
+Location took it and that no Subscription did, in the runtime's words. It is
+not a dead letter queue: a
 failed Message never goes there, so an entry is no mood and its row is not
 painted. It drills cluster → node → one Message, a column's head orders by
 it and again the other way, and the pattern box narrows over each one's node
 and Message — all `DeadMessageQuery`'s, all in the address
 (`/dead-messages?location=xmip:///CL1/node/RX1&message=<id>`). The one opened
 shows its gate verdicts in the order they ran, its promoted properties and
-every Subscription asked and why it declined, in the order asked. An Operator
-is offered Replay on every row and on the one opened — once a Subscription is
-added or fixed, the Message is routed again against the node's Subscriptions
-of now, a Journey opened for each match and the entry taken out; one that
-still matches nothing stays. The Replay goes through `IOperatorSurface.Act`
-— asked at a node's door and taken by the node whose queue keeps the
-Message, and declined over a snapshot, which is never acted on — and is
-recorded in the host's audit as `dead-message.replay`. An Observer is shown the list and no act.
+every Subscription asked and why it declined, in the order asked. A Dead
+Message is a Message with no Journey, and Replay is the Message's action, in
+the action bar over the rows selected and the one opened — once a
+Subscription is added or fixed, the Message is routed again against the
+node's Subscriptions of now, a Journey opened for each match and the entry
+taken out; one that still matches nothing stays. It is taken by the node
+whose queue keeps the Message, and greyed with *has Journeys* on a Message
+that has them.
 
 **The Messages that failed** (runtime-model.md section 13; ADR-0013) are
 listed and acted on where the Monitor shows them: a Send Port's own record,
-at `<node>/send/<Port>`, says in its evidence what the Port sent, what
+at `<node>/SendPort/<Port>`, says in its evidence what the Port sent, what
 failed, how many failed wait in its queue and the last that failed and why.
 Drilled to that scope, every Message that failed there is listed with its
 identifier and why — read through `IOperatorSurface.FailedMessages`, a page
 at a time from Xmip Storage in the node's process with More for the next,
-or the oldest hundred a snapshot's publication carries — how many wait, and
-for each an Operator is offered Retry — sent again, its tries begun anew —
-and Dismiss — given up, written Dismissed and taken out of the Port's queue
-(`MessageActs.razor`). Retry acts at once; Dismiss first names the Message
-and says it leaves the queue for good, and acts only on **Dismiss for
-good** (**Keep it** withdraws). A page the node read empty with a next place
+or the oldest hundred a snapshot's publication carries — and how many wait
+(`PortFailures.razor`). Each is its Journey, selected for the action bar:
+Resume — sent again, its tries begun anew — and Dismiss — given up, written
+Dismissed and taken out of the Port's queue — each previewed and confirmed
+as every action is. A page the node read empty with a next place
 is followed until failed Messages or the queue's end, and paging starts
 again at the queue's head when the Port in view changes. A surface that
 answered is taken at its word, an empty answer included; only a surface that
-cannot list failed Messages (`FailedMessageList.Unlisted`) offers the one
-Message the evidence names as the last that failed
-(`MessageOperation.FailedIn`), and not where the evidence says none wait in
-the queue now (`MessageOperation.FailingIn`). Where the surface asked and
-Xmip Storage did not answer (`FailedMessageList.Unanswered`), the view says
-the `FAILED:` sentence and offers nothing.
-The act goes through `IOperatorSurface.Act` — asked at a node's door and
-taken by the node that sends the Port, and declined over a snapshot, which
-is never acted on — and is recorded in the host's audit as `message.retry`
-or `message.dismiss`. An Observer is shown the Messages and no act. The
-list and its two acts are written once (`FailedActs.razor`), and the act
-itself once (`MessageActing`), for this place and the Instances view.
+cannot list failed Messages offers the one Message the evidence names as
+the last that failed (`FailedMessageReader.FailedIn`), and not where the
+evidence says none wait in the queue now (`FailedMessageReader.FailingIn`).
+Where the surface asked and Xmip Storage did not answer, the view says the
+`FAILED:` sentence and offers nothing. Each action is taken by the node that
+sends the Port.
 
 **The Instances view** (`/instances`; runtime-model.md section 22; ADR-0066,
-amendment 2026-11-25) lists the Instances of each Work Process, through
-`IOperatorSurface.WorkProcessInstances`: per Work Process and the node that
-runs it, each Instance by its heading — its kind, its Work Process's name,
-then its identifier, `Work Process Order in parts · 0198…`, the runtime's
-words, its tooltip saying what each part is (ADR-0066, amendment
-2026-12-08), in the list, the one opened and its crumb alike — with its
-node, its state: running, waiting, failed, dismissed or completed; when it
+amendments 2026-11-25 and 2026-12-09) lists the Instances of each Work
+Process, Receive Location and Send Location, through
+`IOperatorSurface.WorkProcessInstances`: per Definition and the node that
+runs it, named by that Definition's Xmip URI, its kind a link that chooses
+that kind, each Instance by its complete Xmip URI — the cluster, the node
+that runs its Definition, a Location's Port, the Definition by its kind and
+name, then its identifier,
+`xmip:///<cluster>/node/<node>/WorkProcess/Order in parts/Instance/0198…`,
+the runtime's steps (`XmipUri`), each step a link to every Instance at or
+beneath it, its tooltip saying what the step is, the identifier opening the
+Instance (ADR-0066, amendment 2026-12-09; the owner: *A guid does not tell a
+person what it is. A complete Xmip Uri does, drillable*), in the list, the
+one opened and its crumbs alike — with its state: running, waiting, failed,
+dismissed or completed; when it
 started and how long it ran, what it waits for and until when, each
-Correlation it holds a key in, its own values and its turns, in one table,
+Correlation it holds a key in, its own values and its path, each node a
+Message of it took a step on, `RX1 › WP1 › TX3`, its tooltip each step in
+the runtime's words, `sent by Billing through BillingHttps on TX3` (the
+owner, 2026-12-08: *jumps between processes or nodes is instructive*), in
+one table,
 newest started first; a click on the name, state, started or duration
 heading sorts by it, a second click turning the order, the identifier only
 breaking a tie, each heading's tooltip saying so (ADR-0066, amendment
 2026-12-08; the owner: *The instances, sorted by id does not help*).
 Beneath it, the Messages that failed in each Work Process's queue; a node
 publishes the newest twenty of each Work Process it runs. It drills cluster →
-node → one Instance, a Work Process's heading narrows to it, all
+node → Port → Definition → one Instance, by any step of a URI, all
 `WorkProcessInstanceQuery`'s — the runtime's choice, which `xmip instances`
 makes too — all in the address, the order too
-(`/instances?location=xmip:///CL1/node/WP1&instance=<id>`,
+(`/instances?location=<a step's URI>&instance=<id>`,
 `/instances?sort=duration&order=ascending`). The one opened
-shows the same and its history of Messages in the order handled,
+shows the same, each step of its path a link to the Definition that took it
+on its node, and its history of Messages in the
+order handled,
 each with the Journey of its turn, and, where it failed, why and the Message
-whose turn failed it. An Operator is offered Retry and Dismiss on each failed
-Message, the list's and the one opened's alike: Retry takes the Message's
-turn again from where its Instance stood, Dismiss ends that Instance. Each
-goes through `IOperatorSurface.Act` with the noun `message` and the Journey —
-asked at a node's door and taken by the node that runs the Work Process, and
-declined over a snapshot, which is never acted on — and is recorded in the
-host's audit as `message.retry` or `message.dismiss`. An Observer is shown
-the Instances and no act.
+whose turn failed it. An Instance has no action of its own: each failed
+Message, the list's and the one opened's alike, is its Journey, selected for
+the action bar (`FailedJourneys.razor`) — Resume takes the Message's turn
+again from where its Instance stood, Dismiss ends that Instance — each taken
+by the node that runs the Work Process.
 
 **The Event subscriptions view** (`/event-subscriptions`; the owner,
 2026-09-29: *a view of event subscriptions. Subscriber, Cluster, Node, Action.
@@ -362,16 +423,16 @@ mood, painted as the Monitor paints it and said in words. It drills cluster →
 node → one Event subscription, a column's head orders by it and again the
 other way, and the pattern box narrows over each one's node and reach — all
 `EventSubscriptionQuery`'s, all in the address (`/event-subscriptions?location=
-xmip:///CL1/node/RX1&id=2`). An Operator is offered Pause or Resume, and Remove,
-on every row and on the one opened; each act goes through `IOperatorSurface.Act`
-— asked at a node's door, where the node refuses it today, since the hub
-that holds an Event subscription is another process's (open problem 303),
-and declined over a snapshot — and is recorded in the host's audit as
-`event.<act>`. An Observer is shown the list and no act (ADR-0065,
-amendment 2026-09-29). The three views share their pieces — the drill's crumbs
+xmip:///CL1/node/RX1&id=2`). An Event subscription's actions are in the
+action bar, over the rows selected and the one opened: Pause or Resume, and
+Remove — asked at a node's door, where the node refuses it today, since the
+hub that holds an Event subscription is another process's (open problem
+303) (ADR-0065, amendment 2026-09-29). The three views share their pieces —
+the drill's crumbs
 (`DrillTrail`), the nodes one step down (`NodeGroups`), the sortable head
-(`SortHead`), what an act came to (`ActNotes`, `ActSaid`) — so they cannot
-drift apart.
+(`SortHead`), what an act came to (`ActNotes`, `ActAnswer`, `ActSaid`, the
+Monitor's Pause and Resume saying theirs in `ActAnswer` too) — so they
+cannot drift apart.
 
 **The Secrets view** (`/secrets`; ADR-0014, amendment 2026-10-30) lists the
 secrets a node keeps — what a Location's `secret = "<name>"` names
@@ -566,7 +627,9 @@ node rows, Web and Desktop alike (*There has to be a tooltip, regardless of
 Web or MAUI. what are nodes purpose*).
 The snapshot surface reads this model, and a System Tests roll publishes it: the cluster, its nodes, the
 stages of the message path each node runs — receive, process, send — one
-endpoint per transport beneath a receive or a send stage, and the handoffs
+endpoint per transport beneath a receive or a send stage, each drawn thing's
+id in the stage's words and its scope the kind's (a stage's that of its first
+kind, `<node>/ReceivePort`; an endpoint's its own), and the handoffs
 between the nodes, receive to process to send — every pair the roster
 configures, and every pair a handoff was delivered over, each link's volume
 its hops and its rate their rise per second over the roll's window of the
@@ -617,8 +680,9 @@ that has any.
 
 **Web** — `dotnet run --project src/Xmip.Gui.Web`, then open http://localhost:5087.
 The web GUI offers what the desktop offers, by role (ADR-0014 and ADR-0052,
-amendments 2026-09-14): an Observer watches, an Operator also acts: pauses and resumes, replays,
-retries and dismisses, and sets a secret. It starts no node. The role is
+amendments 2026-09-14): an Observer watches, an Operator also acts on what it
+selects — pauses, resumes, replays, dismisses and removes — and sets a
+secret. It starts no node. The role is
 the caller's, not the host's
 (ADR-0009, amendment 2026-10-06): each browser is the caller its connection
 proved — the subject of a client certificate the host checked, over this
@@ -634,7 +698,7 @@ host runs as — as the runtime read it from the operating system — every role
 `Start-XmipOperationWeb` names it for a host over a System Tests roll, and
 `Start-XmipOperationWeb -Desktop` for the desktop over one, in the `gui.toml`
 it writes beside the app (ADR-0028, amendment 2026-12-05). Every
-act — pause, resume, remove, replay, retry, dismiss — from a browser or the
+act — pause, resume, remove, replay, dismiss — from a browser or the
 desktop passes one gate, `GatedOperator` over the runtime's
 `xmip_act_admitted_v1` — the gate a node's operate listener asks of an act
 from another machine too — as its caller, carried as the handle the runtime
@@ -718,7 +782,7 @@ on an overview of the cluster — its shared sections (`[service]`,
 `[store]`, `[operate]`, `[provision]`) and its nodes — and drills down to a
 node, with its own values and its artifacts, and to the artifacts by kind:
 Party, Module, Receive Port, Receive Location, Send Port, Send Location,
-Send Port Group, Prepare, Promote, Demote, Route (an Xmip Application, its
+Send Port Group, Prepare, Promote, Demote, Route (a Xmip Application, its
 routes listed as entries; the route canvas is the VS Code designer's),
 Transformation and Work Process — whatever the runtime's views answer;
 Prepare, Promote, Demote and Transformation are calls to compiled units a
@@ -754,11 +818,11 @@ not written over — the save is refused in words, audited, and offers
 on, by the document's version. A save writes a temporary file of its own
 beside the target (`cluster.xmip.<guid>.writing`), flushes it to the device and
 renames it over the file, so a reader never sees half of one and two saves
-never share a temporary file. The comparison, the rename and the delivery of
+never share a temporary file. The comparison, the rename and the export of
 every node's slice are one step for every Xmip writer: each holds
 `cluster.xmip.lock`, opened exclusively and deleted when closed, from before the
 comparison until the last slice is written, so two saves can never both pass
-the check and an older save never delivers its slices over a newer one's; a
+the check and an older save never writes its slices over a newer one's; a
 save that finds the lock held is refused in words — *REFUSED: another save
 of cluster.xmip is under way; nothing was saved* — and offers **Reload from
 disk** like any other refusal.
@@ -784,22 +848,28 @@ Validate hands the runtime the text the editor holds, saved or not, through
 `xmip_validate_v1`, which reads a cluster's file node by node (ADR-0027,
 amendment 2026-09-05).
 
-**Save slices and ships** (the owner, 2026-10-05: *When editing is done, the
+**Save slices and exports** (the owner, 2026-10-05: *When editing is done, the
 cluster TOML file is sliced into node TOML files and shipped to each node on
 save*). Save writes the cluster's file whole, has the runtime judge what is
 on disk, then slices it for each node it declares through the one slicing,
 `xmip_cluster_slices_v1` (`configure::slice`), and writes each slice as
 `<SliceDirectory>/<node>/node.xmip`, the name desired state writes it
 by — whole, through a temporary file of its own beside it, like the
-cluster's file. Before it delivers, a save confirms the file on disk still
+cluster's file. Writing the slices into that folder is an **export**, never
+delivery (ADR-0078, *What this settles*; ADR-0031, amendment 2026-12-09):
+a person or a template carries the folder, and delivery is a signed slice
+sent to a node's operate listener, decided and not built (ADR-0078 clause
+5; open problem 31). Before it exports, a save confirms the file on disk still
 holds exactly the text it wrote; where a writer outside Xmip's lock replaced
-it meanwhile, nothing is delivered and every node says so: *REFUSED: … a
+it meanwhile, nothing is exported and every node says so: *REFUSED: … a
 newer save replaced it, and its slice stands*. The page shows each node's
-outcome: *shipped* for the node this desktop starts, whose slice is written where it starts from and takes effect when it
-starts again; *sliced, not shipped* for every other node, since Xmip has no
-path yet that puts a file on another node — desired state slices the
-cluster's file on the node as it deploys it (the Ansible role `xmip_node`),
-and a node's operate listener (ADR-0067)
+outcome, words that change when delivery is built: *shipped* for the node
+this desktop starts, whose slice is written where it starts from and takes
+effect when it starts again; *sliced, not shipped* for every other node,
+since Xmip has no path yet that puts a file on another node — desired state
+slices on the machine the environment is deployed from and ships the node
+its slice, never the cluster's file (the Ansible role `xmip_node`), and a
+node's operate listener (ADR-0067)
 takes no configuration; or *refused*, with the runtime's sentence, for a
 node that does not slice, which stops no other node. **Plan** slices the saved
 file for the node configured here, under the same lock — refused in words

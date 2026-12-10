@@ -39,14 +39,14 @@ public sealed class LargeMessageEvidenceTest : BunitContext
             node = "{Names.Scope}"
 
             [[records]]
-            scope = "{Node}/receive/In"
+            scope = "{Node}/ReceiveLocation/In"
             state = "fine"
             severity = 0
             evidence = "{Large}"
             observed_unix_nanos = 1789111688000000000
 
             [[records]]
-            scope = "{Node}/send/Out"
+            scope = "{Node}/SendPort/Out"
             state = "fine"
             severity = 0
             evidence = "{Small}"
@@ -59,7 +59,7 @@ public sealed class LargeMessageEvidenceTest : BunitContext
             id = "{Drawn}"
             kind = "endpoint"
             label = "In"
-            scope = "{Node}/receive/In"
+            scope = "{Node}/ReceiveLocation/In"
             state = "fine"
             evidence = "{Large}"
 
@@ -76,8 +76,8 @@ public sealed class LargeMessageEvidenceTest : BunitContext
     {
         IRenderedComponent<Configuration> tree = Render<Configuration>();
 
-        Assert.Equal(Large, Evidence(tree, $"{Node}/receive/In"));
-        Assert.Equal(Small, Evidence(tree, $"{Node}/send/Out"));
+        Assert.Equal(Large, Evidence(tree, $"{Node}/ReceiveLocation/In"));
+        Assert.Equal(Small, Evidence(tree, $"{Node}/SendPort/Out"));
     }
 
     [Fact]

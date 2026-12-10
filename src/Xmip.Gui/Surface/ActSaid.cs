@@ -1,4 +1,5 @@
 using Xmip.Abi.Operate;
+using Xmip.Operate;
 using Xmip.Surface;
 
 namespace Xmip.Gui.Surface;
@@ -13,14 +14,19 @@ namespace Xmip.Gui.Surface;
 public static class ActSaid
 {
     /// <summary>
-    /// Where an act goes, said once: a snapshot is never acted on; a live
-    /// surface asks it at a node's door, and <paramref name="holder"/> takes
-    /// it (ADR-0014, amendment 2026-11-13).
+    /// Where an act goes, said once: nowhere, and why in the surface's own
+    /// words, where it declines every act — a snapshot is never acted on —
+    /// read from what the surface says it takes, never from its kind
+    /// (<see cref="IOperatorSurface.Declines"/>; ADR-0052, amendment
+    /// 2026-12-09); else asked at a node's door, and
+    /// <paramref name="holder"/> takes it (ADR-0014, amendment 2026-11-13).
     /// </summary>
     public static string Where(IOperatorSurface surface, string holder)
     {
-        return surface is SnapshotOperator
-            ? "this publication takes no act: a snapshot is never acted on"
+        ArgumentNullException.ThrowIfNull(surface);
+
+        return surface.Declines is { Length: > 0 } declines
+            ? $"no act is taken here: {declines}"
             : $"an act is asked at a node's door and taken by {holder}";
     }
 
@@ -50,5 +56,73 @@ public static class ActSaid
         return outcome == ActOutcome.Refused
             ? (AuditPhase.Failure, AuditSeverity.Warning)
             : (AuditPhase.Execute, AuditSeverity.Information);
+    }
+
+    /// <summary>
+    /// Why every action is greyed for the person at the keyboard where they
+    /// may not act: no caller proven, or a role that only watches. Every role
+    /// sees every action; only a role that may operate takes one (ADR-0009;
+    /// ADR-0052, amendment 2026-12-09), and the one gate refuses it again
+    /// whatever a screen offers (<see cref="GatedOperator"/>).
+    /// </summary>
+    public static string MayNot(RoleContext role)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+
+        return role.Caller is null
+            ? "REFUSED: no caller was proven here, so nothing is acted on"
+            : $"REFUSED: {role.Who} is {role.Role}, who {role.Role.Describe()}; "
+                + "only an Operator acts";
+    }
+
+    /// <summary>
+    /// Why an act is greyed before anything is asked, or empty where it is
+    /// offered: the surface's own words where it declines every act — a
+    /// snapshot is never acted on (<see cref="IOperatorSurface.Declines"/>) —
+    /// else the gate's refusal where the person at the keyboard may not act
+    /// (<see cref="MayNot"/>). One rule for the action bar and the Monitor's
+    /// Pause and Resume, so every role sees every act, greyed with why
+    /// (ADR-0052, amendment 2026-12-09).
+    /// </summary>
+    public static string Greyed(IOperatorSurface surface, RoleContext role)
+    {
+        ArgumentNullException.ThrowIfNull(surface);
+        ArgumentNullException.ThrowIfNull(role);
+
+        return surface.Declines is { Length: > 0 } declines
+            ? declines
+            : role.MayOperate() ? string.Empty : MayNot(role);
+    }
+
+    /// <summary>
+    /// What came of an action on one object, recorded in this host's audit
+    /// (ADR-0062) as <c>&lt;type&gt;.&lt;action&gt;</c> — the type's word and
+    /// the action's, the runtime's — with the node, the object by its type's
+    /// word, who asked and the outcome: one record per object, taken, asked
+    /// or refused.
+    /// </summary>
+    public static void Record(
+        ProgramAudit audit, (ObjectType Type, ActionDeclared Action) declared,
+        ObjectActed done, string who)
+    {
+        ArgumentNullException.ThrowIfNull(audit);
+        ArgumentNullException.ThrowIfNull(done);
+
+        (ObjectType type, ActionDeclared action) = declared;
+        (AuditPhase phase, AuditSeverity severity) = Recorded(done.Outcome);
+
+        audit.Record(
+            $"{type.Audited}.{action.Word}",
+            phase,
+            severity,
+            done.Said,
+            new Dictionary<string, string>
+            {
+                ["node"] = done.Node,
+                [type.Word] = done.Target,
+                ["action"] = action.Name,
+                ["outcome"] = done.Outcome.Word(),
+                ["who"] = who,
+            });
     }
 }

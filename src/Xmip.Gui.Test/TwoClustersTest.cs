@@ -83,7 +83,7 @@ public sealed class TwoClustersTest : BunitContext
             row => row.QuerySelector(".scope")?.TextContent ?? string.Empty,
             row => row.QuerySelector(".node")?.TextContent ?? string.Empty);
 
-        Assert.Equal(Sender, nodeOf[$"node/{Sender}/send/tcp/json"]);
+        Assert.Equal(Sender, nodeOf[$"node/{Sender}/SendPort/tcp/json"]);
         Assert.Equal(string.Empty, nodeOf["node"]);
         Assert.DoesNotContain(First, nodeOf.Values);
     }
@@ -137,7 +137,7 @@ public sealed class TwoClustersTest : BunitContext
         // a link that dropped the cluster would land on the other cluster's
         // tree at a scope that is not in it.
         string root = $"{ScopeTree.Root}{second}";
-        string leaf = $"{root}/node/{Sender}/send/tcp/json";
+        string leaf = $"{root}/node/{Sender}/SendPort/tcp/json";
         Address($"/configuration?cluster={second}");
         IElement row = Render<Configuration>().Find($"#{ScopeLink.Anchor(leaf)}");
 

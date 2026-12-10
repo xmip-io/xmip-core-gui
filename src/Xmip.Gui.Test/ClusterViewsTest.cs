@@ -52,7 +52,7 @@ public sealed class ClusterViewsTest : BunitContext
         // What the row above the tree carried is on the cluster's own row:
         // the way to the worst leaf, and to the topology.
         Assert.Equal(
-            ScopeLink.Configuration($"{Nodes}/{Sender}/send/tcp/json"),
+            ScopeLink.Configuration($"{Nodes}/{Sender}/SendPort/tcp/json"),
             cluster.QuerySelector("a.tree-link.problem")?.GetAttribute("href"));
         Assert.Contains(
             cluster.QuerySelectorAll("a.tree-link"),
@@ -69,9 +69,9 @@ public sealed class ClusterViewsTest : BunitContext
 
         Assert.Equal("scope", KindOf(tree, Nodes));
         Assert.Equal("node", KindOf(tree, $"{Nodes}/{Receiver}"));
-        Assert.Equal("stage", KindOf(tree, $"{Nodes}/{Receiver}/receive"));
-        Assert.Equal("endpoint", KindOf(tree, $"{Nodes}/{Receiver}/receive/tcp"));
-        Assert.Equal("technology", KindOf(tree, $"{Nodes}/{Receiver}/receive/tcp/json"));
+        Assert.Equal("stage", KindOf(tree, $"{Nodes}/{Receiver}/ReceiveLocation"));
+        Assert.Equal("endpoint", KindOf(tree, $"{Nodes}/{Receiver}/ReceiveLocation/tcp"));
+        Assert.Equal("technology", KindOf(tree, $"{Nodes}/{Receiver}/ReceiveLocation/tcp/json"));
     }
 
     /// <summary>
@@ -144,18 +144,18 @@ public sealed class ClusterViewsTest : BunitContext
 
         Address(ScopeLink.TopologyAt($"node/{Sender}/send"));
         IRenderedComponent<Topology> send = Render<Topology>();
-        AssertDrill(send, $"{Nodes}/{Sender}/send");
+        AssertDrill(send, $"{Nodes}/{Sender}/SendPort");
 
         IElement tcp = send.FindAll(".topology-beneath li").Single(item =>
             item.QuerySelector(".beneath-open")?.TextContent == "tcp");
         Assert.Contains(
             tcp.QuerySelectorAll("a"),
             link => link.GetAttribute("href")
-                == ScopeLink.Monitor($"{Nodes}/{Sender}/send/tcp"));
+                == ScopeLink.Monitor($"{Nodes}/{Sender}/SendPort/tcp"));
 
         // The scopes the topology drills to are rows of the configuration.
         IRenderedComponent<Configuration> tree = Render<Configuration>();
-        Assert.NotNull(tree.Find($"#{ScopeLink.Anchor($"{Nodes}/{Sender}/send/tcp")}"));
+        Assert.NotNull(tree.Find($"#{ScopeLink.Anchor($"{Nodes}/{Sender}/SendPort/tcp")}"));
     }
 
     private void Address(string uri)
@@ -163,7 +163,8 @@ public sealed class ClusterViewsTest : BunitContext
         Services.GetRequiredService<NavigationManager>().NavigateTo(uri);
     }
 
-    private static string KindOf(IRenderedComponent<Configuration> tree, string scope)
+    // What the Configuration's row of `scope` says it is.
+    internal static string KindOf(IRenderedComponent<Configuration> tree, string scope)
     {
         return tree.Find($"#{ScopeLink.Anchor(scope)}").QuerySelector(".kind")?.TextContent
             ?? string.Empty;

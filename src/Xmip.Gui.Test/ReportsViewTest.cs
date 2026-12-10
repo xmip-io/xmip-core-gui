@@ -1,10 +1,8 @@
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xmip.Abi.Operate;
-using Xmip.Gui.Components;
 using Xmip.Gui.Pages;
 using Xmip.Gui.Surface;
 using Xmip.Surface;
@@ -17,14 +15,14 @@ namespace Xmip.Gui.Test;
 /// probing for data</i>), over the runtime this estate built: every Report in
 /// the runtime's list and order, each with its kind's icon and words; one not
 /// yet available said so and linked nowhere; a quick one linked to the view
-/// that presents it; a Quest's last probe as the time to expect; the levels
-/// in the address; a web host opening on the cluster's file its gui.toml
-/// names (amendment 2026-12-09); and a host that names none saying where a
-/// Report is opened. Which Reports there are is <c>xmip-core-report</c>'s and
-/// tested there; an entry is found here by what it holds, never by its name,
-/// and every word compared is the runtime's, read through
-/// <see cref="ReportCatalog"/>; each choice, <c>ReportsViewTest.Choices.cs</c>;
-/// a Report opened and every refusal, <c>ReportsViewTest.Opened.cs</c>.
+/// that presents it; one the runtime reads opened here; a Quest's last probe
+/// as the time to expect; and the levels in the address. Which Reports there
+/// are is <c>xmip-core-report</c>'s and tested there; an entry is found here
+/// by what it holds, never by its name, and every word compared is the
+/// runtime's, read through <see cref="ReportCatalog"/>; each choice,
+/// <c>ReportsViewTest.Choices.cs</c>; each host and what it says where it
+/// cannot open one, <c>ReportsViewTest.Hosting.cs</c>; each Quest taking no
+/// choice opened, <c>ReportsViewTest.Opened.cs</c>.
 /// </summary>
 public sealed partial class ReportsViewTest : BunitContext
 {
@@ -87,6 +85,53 @@ public sealed partial class ReportsViewTest : BunitContext
         {
             Kind: ReportKind.Quest, Available: true, Parameter: not null,
         });
+    }
+
+    // Each quick Report the runtime reads: one it opens, presented by no
+    // other view (amendment 2026-12-09).
+    private static IEnumerable<ReportEntry> Reading(ReportListing listing)
+    {
+        return listing.Entries.Where(entry => entry is
+        {
+            Kind: ReportKind.ExistingData, Opens: true,
+        });
+    }
+
+    [Fact]
+    public void AQuickReportTheRuntimeReadsOpensHereAndSaysItWasRead()
+    {
+        Hosting(desktop: true, node: Configured.WithRole("storage"));
+
+        // With no parameter to choose, each is read at once: one of what a
+        // running node publishes is refused in why, the test cluster's node
+        // running nowhere here; the first that reads the configuration alone
+        // says it was read.
+        IRenderedComponent<Reports>? page = null;
+        ReportEntry read = Reading(ReportCatalog.List(Audit)).First(entry =>
+        {
+            page = At(ScopeLink.Reports(report: entry.Name));
+            IElement? refused = page.FindAll("p.subs-said.refused").FirstOrDefault();
+
+            if (refused is null)
+            {
+                return true;
+            }
+
+            Assert.Contains("is not running here", refused.TextContent, StringComparison.Ordinal);
+            return false;
+        });
+        IRenderedComponent<Reports> opened = page!;
+        Assert.NotNull(opened.Find(".report-tally"));
+        Assert.StartsWith(
+            "read in ", opened.Find(".report-probed h2 small").TextContent.Trim(),
+            StringComparison.Ordinal);
+
+        // The list links it here, never at another view.
+        IElement listed = Rows(At("/reports")).Single(
+            row => row.QuerySelector(".report-name")!.TextContent.Trim() == read.Name);
+        Assert.Equal(
+            ScopeLink.Reports(report: read.Name),
+            listed.QuerySelector("a.report-name")!.GetAttribute("href"));
     }
 
     [Fact]
@@ -312,60 +357,30 @@ public sealed partial class ReportsViewTest : BunitContext
     }
 
     [Fact]
-    public void AWebHostOpensItsReportsOnTheClusterFileItsGuiTomlNames()
+    public void TheTallyAndTheRowsAreHeadedInTheRuntimesWords()
     {
-        Hosting(desktop: false);
-        ReportHosting.Named(Services, Named(Configured.Path), _place.Path);
+        string node = Configured.WithRole("storage");
+        Hosting(desktop: true, node: node);
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
+        string choice = quest.Parameter!.Choices[0];
+        ReportProbe probe = new(quest.Name, Configured.Path) { Parameter = choice, Node = node };
+        ReportProbed probed = ReportCatalog.Open(probe, Audit);
 
         IRenderedComponent<Reports> page = At(
-            ScopeLink.Reports(report: quest.Name, parameter: quest.Parameter!.Choices[0]));
+            ScopeLink.Reports(report: quest.Name, parameter: choice));
 
-        Assert.NotNull(page.Find(".report-tally"));
-        Assert.NotEmpty(page.FindAll(".report-rows a.report-row-name"));
-    }
-
-    [Fact]
-    public void AWebHostWhoseGuiTomlNamesNoClusterFileRegistersNone()
-    {
-        ServiceCollection services = [];
-
-        ReportHosting.Named(services, Named(null), _place.Path);
-
-        Assert.Empty(services);
-    }
-
-    // A web host's gui.toml naming the cluster's file, or none, and the
-    // node it opens on.
-    private static IConfiguration Named(string? cluster)
-    {
-        return new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                [SliceDelivery.ClusterKey] = cluster,
-                [SliceDelivery.NodeKey] = Configured.WithRole("storage"),
-            })
-            .Build();
-    }
-
-    [Fact]
-    public void AHostWithNoClusterConfigurationSaysWhereAReportIsOpened()
-    {
-        Hosting(desktop: false);
-        ReportEntry quest = Probing(ReportCatalog.List(Audit));
-
-        foreach (string address in (string[])
-            [
-                ScopeLink.Reports(report: quest.Name),
-                ScopeLink.Reports(report: quest.Name, parameter: quest.Parameter!.Choices[0]),
-            ])
-        {
-            IRenderedComponent<Reports> page = At(address);
-
-            Assert.Equal(
-                ReportDetail.Where(quest.Name), page.Find("p.report-where").TextContent.Trim());
-            Assert.Empty(page.FindAll("a.report-choice"));
-            Assert.Empty(page.FindAll(".report-tally"));
-        }
+        Assert.Equal(
+            probed.Tally.Select(count => (count.State, $"{count.Count}")),
+            page.FindAll(".report-tally dt.report-count").Select(state => (
+                state.TextContent.Trim(), state.NextElementSibling!.TextContent.Trim())));
+        string[] headed = [probed.Row, probed.Detail];
+        Assert.Equal(
+            headed,
+            page.FindAll(".report-rows .subs-head span").Skip(1)
+                .Select(head => head.TextContent.Trim()));
+        Assert.StartsWith(
+            $"{probed.Done} in ",
+            page.Find(".report-probed h2 small").TextContent.Trim(),
+            StringComparison.Ordinal);
     }
 }
