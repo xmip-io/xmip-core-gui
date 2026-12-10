@@ -109,7 +109,8 @@ public sealed partial class Instances
             : At(step.Uri);
 
     // The opened Instance's last step, its crumb; null where none is opened.
-    private UriStepRecord? OpenedStep => Opened?.Instance.UriSteps.LastOrDefault();
+    private UriStepRecord? OpenedStep =>
+        Opened?.Instance.UriSteps is [.., UriStepRecord last] ? last : null;
 
     // The steps beneath the cluster of the URI the drill stands in, each a
     // crumb with its tooltip: the opened Instance's above it, or a list's down

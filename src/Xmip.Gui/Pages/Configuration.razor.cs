@@ -184,18 +184,11 @@ public sealed partial class Configuration
         // of that kind, read by its title as the index says it.
         string parent = ScopeTree.Parent(scope);
 
-        if (KindLevels.ContainsKey(parent))
-        {
-            return Index.Label(parent);
-        }
-
-        if (above is not null && (above == configured || above == "technology"))
-        {
-            return "technology";
-        }
-
         return ScopeTree.Parts(scope).Length switch
         {
+            _ when KindLevels.ContainsKey(parent) => Index.Label(parent),
+            _ when above is not null && (above == configured || above == "technology") =>
+                "technology",
             1 => "cluster",
             2 => "node",
             _ => "scope",

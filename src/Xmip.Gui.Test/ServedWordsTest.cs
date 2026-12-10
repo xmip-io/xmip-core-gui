@@ -115,7 +115,7 @@ public sealed class ServedWordsTest : BunitContext
     [Fact]
     public void UndrawnARowReadsAsTheKindItIsOfInTheOrderTheRuntimeHoldsTheKinds()
     {
-        string path = folder.Inside("undrawn.xmip");
+        string path = _folder.Inside("undrawn.xmip");
         File.WriteAllText(path, $$"""
             node = "{{s_names.Scope}}"
 

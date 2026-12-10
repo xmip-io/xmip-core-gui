@@ -70,7 +70,7 @@
                 @foreach (InstanceHopRecord step in Instance.Path)
                 {
                     <tr>
-                        <td>@step.At.ToString("o", CultureInfo.InvariantCulture)</td>
+                        <td>@InstanceTable.Exact(step.At)</td>
                         <td><a href="@At(step.Uri)" title="@HopSaid">@step.Said</a></td>
                         <td>@step.Message</td>
                     </tr>

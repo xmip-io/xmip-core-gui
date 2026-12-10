@@ -67,8 +67,9 @@ public sealed partial class InstanceTable
         return string.Join(", ", pairs.Select(pair => $"{pair.Key} {pair.Value}"));
     }
 
-    // A time to the tick, as its tooltip says it.
-    private static string Exact(DateTimeOffset at) =>
+    // A time to the tick, as its tooltip says it; an opened Instance's path
+    // says its steps' times so too (InstanceDetail).
+    internal static string Exact(DateTimeOffset at) =>
         at.ToString("o", CultureInfo.InvariantCulture);
 
     private bool IsSorted(string column) =>
