@@ -90,16 +90,16 @@ public sealed class ScopeFilterViewTest : BunitContext
         string sender = $"{Nodes}/{Sender}";
         Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor(receiver)}"));
 
-        page.Find("#filter-configuration").Change($"*/{Sender}/send/tcp");
+        page.Find("#filter-configuration").Change($"*/{Sender}/SendPort/tcp");
 
         Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor(Nodes)}"));
         Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor(sender)}"));
-        Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor($"{sender}/send/tcp")}"));
+        Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor($"{sender}/SendPort/tcp")}"));
 
         // What it matched shows what is beneath it, and nothing else stays.
-        Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor($"{sender}/send/tcp/json")}"));
+        Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor($"{sender}/SendPort/tcp/json")}"));
         Assert.Empty(page.FindAll($"#{ScopeLink.Anchor(receiver)}"));
-        Assert.Empty(page.FindAll($"#{ScopeLink.Anchor($"{sender}/send/file")}"));
+        Assert.Empty(page.FindAll($"#{ScopeLink.Anchor($"{sender}/SendPort/file")}"));
     }
 
     /// <summary>

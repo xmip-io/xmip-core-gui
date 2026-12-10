@@ -2,6 +2,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Xmip.Gui.Pages;
+using Xmip.Operate;
 using Xmip.Surface;
 
 namespace Xmip.Gui.Test;
@@ -12,11 +13,11 @@ namespace Xmip.Gui.Test;
 /// to pause, resume and remove event subscriptions*; ADR-0065, amendment of
 /// the same date). Rendered over a publication of the test cluster whose
 /// receiving and sending nodes hold three Event subscriptions: the list, the
-/// drill, the order, the acts an Operator asks — declined by the snapshot,
-/// which is never acted on (ADR-0014, amendment 2026-11-13) — and the list an
-/// Observer is shown without them, and every act in the host's audit as
-/// <c>event.&lt;act&gt;</c>, the action
-/// <c>observe::Noun::EventSubscription</c> gives it.
+/// drill, the order, the actions of the selected on the one action bar —
+/// Pause, Resume and Remove, declined by the snapshot, which is never acted
+/// on (ADR-0014, amendment 2026-11-13) — every action greyed for an
+/// Observer, and every action in the host's audit by its type's word and
+/// its own (ADR-0052, amendment 2026-12-09).
 /// </summary>
 public sealed class EventSubscriptionsViewTest : BunitContext
 {
@@ -42,7 +43,7 @@ public sealed class EventSubscriptionsViewTest : BunitContext
             + Entry(Sender, 1, "every Event", "active", 0)
             + $"[[unheard]]\nby = \"{Nodes}/{Receiver}\"\nnode = \"{Nodes}/{Processor}\"\n"
             + "since_unix_nanos = 1790000000000000000\nwhy = \"connection refused\"\n");
-        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
 
@@ -123,7 +124,7 @@ public sealed class EventSubscriptionsViewTest : BunitContext
     }
 
     [Fact]
-    public void AnObserverIsShownTheListAndNoAct()
+    public void AnObserverIsShownEveryActionGreyed()
     {
         IRenderedComponent<EventSubscriptions> page =
             At($"/event-subscriptions?location={AtReceiver}&id=2", Role.Observer);
@@ -135,38 +136,64 @@ public sealed class EventSubscriptionsViewTest : BunitContext
         Assert.Contains("on-call", detail, StringComparison.Ordinal);
         Assert.Contains(
             "0199a0a0-0000-7000-8000-000000000002", detail, StringComparison.Ordinal);
-        Assert.Empty(page.FindAll("button.act"));
-        Assert.Empty(ActsAsked.Of(Audited, Receiver, "event_subscription"));
+        Assert.Equal(["Pause", "Resume", "Remove"], Bar.Actions(page, Type.Word));
+        Assert.All(page.FindAll(".action-bar button.action"), button =>
+        {
+            Assert.Equal("true", button.GetAttribute("aria-disabled"));
+            Assert.StartsWith("REFUSED:", button.GetAttribute("title"), StringComparison.Ordinal);
+        });
+        Assert.Empty(ActsAsked.Of(Audited, Receiver, Type.Word));
     }
 
     [Fact]
-    public void AnOperatorPausesResumesAndRemovesAndEveryActIsAuditedAsAnEventAct()
+    public void AnOperatorPausesResumesAndRemovesTheSelectedAndEveryOneIsAudited()
     {
         IRenderedComponent<EventSubscriptions> page = At("/event-subscriptions", Role.Operator);
 
-        Assert.Equal(
-            ["Resume", "Remove", "Pause", "Remove", "Pause", "Remove"],
-            page.FindAll("button.act").Select(button => button.TextContent.Trim()));
-
-        page.FindAll("button.act")[2].Click();
-        page.FindAll("button.act")[0].Click();
-        page.FindAll("button.act")[5].Click();
-
-        Assert.Equal(
-            ["event.pause 1", "event.resume 2"],
-            ActsAsked.Of(Audited, Receiver, "event_subscription"));
-        Assert.Equal(["event.remove 1"], ActsAsked.Of(Audited, Sender, "event_subscription"));
+        // Rows: on-call 2 (paused) and operations 1 on the receiving node,
+        // operations 1 on the sending node.
+        Pick(page, 1, true);
+        Assert.Equal(["Pause", "Resume", "Remove"], Bar.Actions(page, Type.Word));
         Assert.Contains(
-            SnapshotOperator.NotActed, page.Find(".subs-said").TextContent,
+            "not paused", page.Find("button[data-action=resume]").GetAttribute("title"),
+            StringComparison.Ordinal);
+        Bar.Take(page, "pause");
+
+        Pick(page, 1, false);
+        Pick(page, 0, true);
+        Bar.Take(page, "resume");
+
+        Pick(page, 0, false);
+        Pick(page, 2, true);
+        Assert.Equal(
+            "false", page.Find("button[data-action=remove]").GetAttribute("aria-disabled"));
+        Bar.Take(page, "remove");
+
+        Assert.Equal(
+            [$"{Type.Audited}.pause 1", $"{Type.Audited}.resume 2"],
+            ActsAsked.Of(Audited, Receiver, Type.Word));
+        Assert.Equal([$"{Type.Audited}.remove 1"], ActsAsked.Of(Audited, Sender, Type.Word));
+        Assert.Contains(
+            SnapshotOperator.NotActed, page.Find(".action-result .action-said").TextContent,
             StringComparison.Ordinal);
 
         string audit = File.ReadAllText(Path.Combine(Audited, "audit.toml"));
         foreach (string act in new[] { "pause", "resume", "remove" })
         {
-            Assert.Contains($"action = \"event.{act}\"", audit, StringComparison.Ordinal);
+            Assert.Contains(
+                $"action = \"{Type.Audited}.{act}\"", audit, StringComparison.Ordinal);
         }
+    }
 
-        Assert.Contains("\"subscriber\" = \"operations\"", audit, StringComparison.Ordinal);
+    // The Event subscription type, as the runtime declares it.
+    private static ObjectType Type => RuntimeLibrary.Rules.Actions.Of(
+        ObjectTypeNumber.EventSubscription)
+        ?? throw new InvalidOperationException("the runtime declares no Event subscription");
+
+    // Select the row at `row`, or let it go.
+    private static void Pick(IRenderedComponent<EventSubscriptions> page, int row, bool on)
+    {
+        page.FindAll("div.subs-row:not(.subs-head) input.pick")[row].Change(on);
     }
 
     [Fact]

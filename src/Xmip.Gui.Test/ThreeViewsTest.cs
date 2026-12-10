@@ -131,11 +131,11 @@ public sealed class ThreeViewsTest : BunitContext
 
         // Beneath the root it lands on the row itself, and the row is there.
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo(ScopeLink.Monitor($"{Troubled}/receive"));
+            .NavigateTo(ScopeLink.Monitor($"{Troubled}/ReceiveLocation"));
         string? deeper = Render<Cluster>().Find("nav.crumbs a.crumb-link").GetAttribute("href");
-        Assert.Equal(ScopeLink.Configuration($"{Troubled}/receive"), deeper);
+        Assert.Equal(ScopeLink.Configuration($"{Troubled}/ReceiveLocation"), deeper);
         Assert.NotNull(
-            Render<Configuration>().Find($"#{ScopeLink.Anchor($"{Troubled}/receive")}"));
+            Render<Configuration>().Find($"#{ScopeLink.Anchor($"{Troubled}/ReceiveLocation")}"));
     }
 
     [Fact]

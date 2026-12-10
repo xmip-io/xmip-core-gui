@@ -1,12 +1,9 @@
 @* What a subscriptions view says above its rows, written once for both
    kinds: what its query was refused, what the last act came to — a refusal
-   in words and in red — and then how many are shown and where an act goes. *@
-@foreach (string said in new[] { Refusal, Answer }.Where(said => said.Length > 0))
-{
-    <p class="subs-said @(said.StartsWith("REFUSED", StringComparison.Ordinal) ? "refused" : "")">
-        @said
-    </p>
-}
+   in words and in red (ActAnswer) — and then how many are shown and where
+   an act goes. *@
+<ActAnswer Said="@Refusal" />
+<ActAnswer Said="@Answer" />
 
 <p class="subs-count">@Counted · @Where</p>
 

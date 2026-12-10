@@ -10,9 +10,15 @@
    choice"): every token below has a light value and a dark one, light-dark()
    picks by the color scheme in force, and data-theme on the frame every host
    draws in (Themed) sets it — the system's, light or dark. */
-:root, .themed[data-theme="system"] { color-scheme: light dark; }
-.themed[data-theme="light"] { color-scheme: light; }
-.themed[data-theme="dark"] { color-scheme: dark; }
+:root, .themed[data-theme="system"] {
+    color-scheme: light dark;
+}
+.themed[data-theme="light"] {
+    color-scheme: light;
+}
+.themed[data-theme="dark"] {
+    color-scheme: dark;
+}
 
 :root {
     /* The brand: the logo's own lime green (the owner, 2026-09-12). The logo
@@ -87,7 +93,6 @@
 }
 
 :root {
-
     /* Health is a mood, and which color names which mood is the runtime's
        to say (observe::Health::color, ADR-0041): the page carries the name
        as a class and this sheet only paints each name. Green is the brand
@@ -118,22 +123,44 @@
 }
 
 /* The frame fills the window, so no edge shows the other theme's ground. */
-.themed { min-height: 100vh; color: var(--text); background: var(--ground); }
+.themed {
+    min-height: 100vh;
+    color: var(--text);
+    background: var(--ground);
+}
 
 /* Each color name the runtime gives a mood, to its token (ADR-0041, amendment
    2026-09-14). Nothing here says which mood is which color: an element in a
    mood carries its color's name beside the mood's word (MoodClass), and
    everything painted by mood reads --mood. */
-.green { --mood: var(--green); }
-.slate { --mood: var(--slate); }
-.blue { --mood: var(--blue); }
-.yellow { --mood: var(--yellow); }
-.burnt { --mood: var(--burnt); }
-.orange { --mood: var(--orange); }
-.red { --mood: var(--red); }
-.muted { --mood: var(--muted); }
+.green {
+    --mood: var(--green);
+}
+.slate {
+    --mood: var(--slate);
+}
+.blue {
+    --mood: var(--blue);
+}
+.yellow {
+    --mood: var(--yellow);
+}
+.burnt {
+    --mood: var(--burnt);
+}
+.orange {
+    --mood: var(--orange);
+}
+.red {
+    --mood: var(--red);
+}
+.muted {
+    --mood: var(--muted);
+}
 
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
@@ -146,18 +173,31 @@ body {
    would carry the descender as air it does not need (the owner, 2026-09-19).
    Until 2026-09-26 it sat on a bar of its own under the navigation, beside
    the view named a second time (the owner: *too many headers*). */
-.topnav { align-items: center; }
-.topnav .logo { height: 1.5rem; width: auto; display: block; margin-right: 0.5rem; }
+.topnav {
+    align-items: center;
+}
+.topnav .logo {
+    height: 1.5rem;
+    width: auto;
+    display: block;
+    margin-right: 0.5rem;
+}
 
 /* Which cluster the view is on, and the way to the others (ADR-0052,
    amendment 2026-09-20): one line above the view's data where the host holds
    more than one cluster, and none where it holds one. Until 2026-11-25 it
    was the run line, which said what the status bar says now. */
 .cluster-chooser {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem;
-    margin: 0; padding: 0.35rem 1.5rem;
-    color: var(--muted); font-size: 0.85rem;
-    background: var(--paper); border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.35rem 1.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
 }
 
 /* The status bar (ADR-0052, amendment 2026-11-25): what a view stands on —
@@ -169,25 +209,55 @@ body {
    area clear beneath the view, so nothing of a page ever stands behind it;
    the Settings sheet, the error banner and the reconnect panel stand over
    it. */
-.themed { --status-bar: 2rem; }
-.themed { padding-bottom: calc(var(--status-bar) + env(safe-area-inset-bottom)); }
+.themed {
+    --status-bar: 2rem;
+}
+.themed {
+    padding-bottom: calc(var(--status-bar) + env(safe-area-inset-bottom));
+}
 .status-bar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-    display: flex; align-items: center;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
     height: calc(var(--status-bar) + env(safe-area-inset-bottom));
     padding: 0 1rem env(safe-area-inset-bottom);
-    overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; white-space: nowrap;
-    color: var(--text); background: var(--paper);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    white-space: nowrap;
+    color: var(--text);
+    background: var(--paper);
     border-top: 1px solid var(--line);
     font-size: 0.8rem;
 }
-.status-facts { display: flex; align-items: center; gap: 0 1.25rem; margin: 0; }
-.status-fact { display: flex; align-items: baseline; gap: 0.35rem; flex: none; }
-.status-fact dt {
-    color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em;
+.status-facts {
+    display: flex;
+    align-items: center;
+    gap: 0 1.25rem;
+    margin: 0;
 }
-.status-fact dd { margin: 0; }
-.status-role { font-weight: 600; }
+.status-fact {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    flex: none;
+}
+.status-fact dt {
+    color: var(--muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.status-fact dd {
+    margin: 0;
+}
+.status-role {
+    font-weight: 600;
+}
 
 .cluster-pick {
     padding: 0.05rem 0.4rem;
@@ -197,14 +267,22 @@ body {
 }
 
 .cluster-pick:hover {
-    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-deep);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent-deep);
 }
 
-.cluster-pick.current { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.cluster-pick.current {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
 
 /* A roll that ended keeps its place and says it has stopped publishing, so a
    cluster never disappears from under the operator's hand. */
-.cluster-pick.ended { opacity: 0.55; font-style: italic; }
+.cluster-pick.ended {
+    opacity: 0.55;
+    font-style: italic;
+}
 
 /* The filter: one line above the view's data, under the cluster chooser
    where there is one, on every view that filters. The views are
@@ -220,7 +298,9 @@ body {
     font-size: 0.85rem;
 }
 
-.scope-filter label { color: var(--muted); }
+.scope-filter label {
+    color: var(--muted);
+}
 
 .scope-filter-input {
     flex: 0 1 26rem;
@@ -241,9 +321,14 @@ body {
 /* A pattern that matched nothing says so, in the estate's words, where the
    eye already is. It is a refusal, not a mood, so it borrows no mood colour
    but the one the estate paints a refusal with. */
-.scope-filter-said { color: var(--muted); }
+.scope-filter-said {
+    color: var(--muted);
+}
 
-.scope-filter-said.refused { color: var(--red); font-weight: 600; }
+.scope-filter-said.refused {
+    color: var(--red);
+    font-weight: 600;
+}
 
 /* Close under the filter line. It was 1.5rem, which read as the page starting
    over rather than continuing (the owner, 2026-09-19). */
@@ -258,8 +343,15 @@ body {
     border-radius: 6px;
 }
 
-.cluster .state { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-.cluster .detail { margin-left: auto; color: var(--muted); }
+.cluster .state {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.cluster .detail {
+    margin-left: auto;
+    color: var(--muted);
+}
 
 .stages {
     display: grid;
@@ -282,20 +374,54 @@ body {
     cursor: pointer;
 }
 
-.stage:hover { border-color: var(--accent); }
-.stage.selected { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
-.stage .name { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
-.stage .value { font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.stage .kind, .stage .items { color: var(--muted); font-size: 0.85rem; }
+.stage:hover {
+    border-color: var(--accent);
+}
+.stage.selected {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 2px var(--accent);
+}
+.stage .name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+.stage .value {
+    font-size: 1.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.stage .kind, .stage .items {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
 
-.list, .nodes { padding: 1.5rem 1.5rem 0; }
-.list { max-height: 60vh; overflow-y: auto; }
-.nodes { padding-bottom: 1.5rem; }
+.list, .nodes {
+    padding: 1.5rem 1.5rem 0;
+}
+.list {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+.nodes {
+    padding-bottom: 1.5rem;
+}
 
-h2 { font-size: 0.95rem; margin: 0 0 0.5rem; }
-h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
+h2 {
+    font-size: 0.95rem;
+    margin: 0 0 0.5rem;
+}
+h2 small {
+    font-weight: 400;
+    color: var(--muted);
+    margin-left: 0.5rem;
+}
 
-.empty { color: var(--muted); margin: 0; }
+.empty {
+    color: var(--muted);
+    margin: 0;
+}
 
 .row {
     display: grid;
@@ -308,23 +434,59 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
     border-top: none;
 }
 
-.row:first-of-type { border-top: 1px solid var(--line); border-radius: 6px 6px 0 0; }
-.row:last-of-type { border-radius: 0 0 6px 6px; }
-.row .scope { font-family: ui-monospace, monospace; }
-.row .node { color: var(--muted); font-family: ui-monospace, monospace; }
-.row .age { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.row:first-of-type {
+    border-top: 1px solid var(--line);
+    border-radius: 6px 6px 0 0;
+}
+.row:last-of-type {
+    border-radius: 0 0 6px 6px;
+}
+.row .scope {
+    font-family: ui-monospace, monospace;
+}
+.row .node {
+    color: var(--muted);
+    font-family: ui-monospace, monospace;
+}
+.row .age {
+    color: var(--muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
 
 /* A node's row carries its figures where an attention row carries an age:
-   one line of them, not a word per line in the age's 6rem (2026-09-29). */
-.nodes .row { grid-template-columns: 1rem 0.5fr 0.8fr 2fr 1.6fr 0; }
-.nodes .row .age { white-space: nowrap; }
+   one line of them, not a word per line in the age's 6rem (2026-09-29). Its
+   Pause or Resume keeps the attention row's 5rem: until 2026-12-09 its
+   track had no width, and the button stood over the figures (the demo's
+   finding). */
+.nodes .row {
+    grid-template-columns: 1rem 0.5fr 0.8fr 2fr 1.6fr 5rem;
+}
+.nodes .row .age {
+    white-space: nowrap;
+}
 
-.dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; display: inline-block; flex: none; }
-.dot { background: var(--mood); }
-.none .dot { background: var(--line); border: 1px solid var(--muted); }
+.dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+}
+.dot {
+    background: var(--mood);
+}
+.none .dot {
+    background: var(--line);
+    border: 1px solid var(--muted);
+}
 
-.state { color: var(--mood); }
-.none .state { color: var(--muted); }
+.state {
+    color: var(--mood);
+}
+.none .state {
+    color: var(--muted);
+}
 
 /* The banner Blazor shows when the circuit or the page itself fails, in both
    hosts. Hidden until the framework shows it; on the page's own paper and
@@ -342,14 +504,24 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
     border-top: 3px solid var(--red);
     box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.1);
 }
-#blazor-error-ui .reload { color: var(--accent-deep); margin-left: 0.5rem; }
-#blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 0.75rem; top: 0.5rem; }
+#blazor-error-ui .reload {
+    color: var(--accent-deep);
+    margin-left: 0.5rem;
+}
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}
 
 /* The circuit dropped (the web host's ReconnectModal). blazor.web.js sets
    components-reconnect-state on the element; one word shows per state, and
    nothing shows at all until it does. The estate's words and colours, not the
    framework's box (the owner, 2026-09-14). */
-#components-reconnect-modal { display: none; }
+#components-reconnect-modal {
+    display: none;
+}
 #components-reconnect-modal[components-reconnect-state="show"],
 #components-reconnect-modal[components-reconnect-state="retrying"],
 #components-reconnect-modal[components-reconnect-state="failed"],
@@ -372,21 +544,37 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
 #components-reconnect-modal[components-reconnect-state="rejected"] .reconnect-panel {
     border-top-color: var(--red);
 }
-.reconnect-word { display: none; }
+.reconnect-word {
+    display: none;
+}
 #components-reconnect-modal[components-reconnect-state="show"] .reconnect-first,
 #components-reconnect-modal[components-reconnect-state="retrying"] .reconnect-again,
 #components-reconnect-modal[components-reconnect-state="failed"] .reconnect-failed,
 #components-reconnect-modal[components-reconnect-state="rejected"] .reconnect-rejected {
     display: inline;
 }
-.reconnect-reload { color: var(--accent-deep); }
+.reconnect-reload {
+    color: var(--accent-deep);
+}
 
 /* Something went wrong on the server, or nothing is here: the two pages a
    host shows instead of the board. */
-.trouble { padding: 1.5rem; max-width: 40rem; }
-.trouble h1 { font-size: 1.15rem; margin: 0 0 0.5rem; }
-.trouble p { color: var(--muted); margin: 0 0 0.5rem; }
-.trouble code { font-family: ui-monospace, monospace; color: var(--text); }
+.trouble {
+    padding: 1.5rem;
+    max-width: 40rem;
+}
+.trouble h1 {
+    font-size: 1.15rem;
+    margin: 0 0 0.5rem;
+}
+.trouble p {
+    color: var(--muted);
+    margin: 0 0 0.5rem;
+}
+.trouble code {
+    font-family: ui-monospace, monospace;
+    color: var(--text);
+}
 
 /* Pause and resume: the operator acting, not just watching. Small, on the row,
    never the loudest thing on the page. */
@@ -400,123 +588,326 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
     border-radius: 4px;
     cursor: pointer;
 }
-.act:hover { border-color: var(--accent); background: var(--accent-tint); }
+.act:hover {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+}
 
 /* Holding says why (ADR-0052): beside the word, the worst leaf beneath the
    scope, its mood, its evidence and how old that is. The mood's colour is
    the dot's: --mood, from the color name the runtime gives the mood
    (ADR-0041). */
 .why {
-    display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem;
-    min-width: 0; font-size: 0.85rem; color: var(--muted);
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
+    min-width: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
 }
-.why .leaf { font-family: ui-monospace, monospace; color: var(--text); }
-.why .mood { font-weight: 600; }
-.why .evidence { overflow: hidden; text-overflow: ellipsis; }
-.why .age { font-variant-numeric: tabular-nums; }
+.why .leaf {
+    font-family: ui-monospace, monospace;
+    color: var(--text);
+}
+.why .mood {
+    font-weight: 600;
+}
+.why .evidence {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.why .age {
+    font-variant-numeric: tabular-nums;
+}
 /* From and to on every observation (FromToLine.razor): the runtime's words,
    beneath what they explain, quiet as evidence is. */
 .from-to {
-    display: block; font-size: 0.8rem; color: var(--muted);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
-.why:not(.fine, .holding) .mood { color: var(--mood); }
+.why:not(.fine, .holding) .mood {
+    color: var(--mood);
+}
 /* The Monitor's top line and its stage cards keep their height whatever the
    mood (Cluster.razor): the why-line holds the why's place while Fine, and
    the why in it is one line, the leaf and evidence cut with an ellipsis and
    whole in their tooltips. */
-.why-line { display: flex; min-width: 0; }
-.why-line .why { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
-.why-line .why > * { flex: none; }
-.why-line .why .leaf, .why-line .why .evidence {
-    flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+.why-line {
+    display: flex;
+    min-width: 0;
 }
-.cluster .why-line { flex: 1; }
-.stage .why-line { margin-top: 0.35rem; font-size: 0.8rem; height: 1lh; }
-.stage .why { font-size: 0.8rem; }
-.stage .items { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.branch .why { font-size: 0.85rem; }
+.why-line .why {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.why-line .why > * {
+    flex: none;
+}
+.why-line .why .leaf, .why-line .why .evidence {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cluster .why-line {
+    flex: 1;
+}
+.stage .why-line {
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    height: 1lh;
+}
+.stage .why {
+    font-size: 0.8rem;
+}
+.stage .items {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.branch .why {
+    font-size: 0.85rem;
+}
 
 /* The configuration tree: the whole cluster open, in configuration order,
    holding still (ADR-0052 amendment 2026-09-14, ruling 1). */
-.tree { padding: 1.5rem; }
-.tree-level { list-style: none; margin: 0; padding: 0; }
-.tree-level .tree-level { margin-left: 1.5rem; border-left: 1px solid var(--line); padding-left: 0.75rem; }
-.tree-item { margin: 0.3rem 0; }
-.tree-item summary { list-style: none; cursor: pointer; }
-.tree-item summary::-webkit-details-marker { display: none; }
-.tree-item details > summary .tree-row::before { content: "▸"; color: var(--muted); }
-.tree-item details[open] > summary .tree-row::before { content: "▾"; }
+.tree {
+    padding: 1.5rem;
+}
+.tree-level {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.tree-level .tree-level {
+    margin-left: 1.5rem;
+    border-left: 1px solid var(--line);
+    padding-left: 0.75rem;
+}
+.tree-item {
+    margin: 0.3rem 0;
+}
+.tree-item summary {
+    list-style: none;
+    cursor: pointer;
+}
+.tree-item summary::-webkit-details-marker {
+    display: none;
+}
+.tree-item details > summary .tree-row::before {
+    content: "▸";
+    color: var(--muted);
+}
+.tree-item details[open] > summary .tree-row::before {
+    content: "▾";
+}
 .tree-row {
-    display: grid; grid-template-columns: auto auto auto 1fr auto 2fr auto; align-items: center;
-    gap: 0.75rem; background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+    display: grid;
+    grid-template-columns: auto auto auto 1fr auto 2fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
     padding: 0.45rem 0.9rem;
 }
-.tree-row::before { content: ""; width: 0.6rem; }
-.tree-row .kind { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
-.tree-row .label { font-weight: 600; font-family: ui-monospace, monospace; }
-.tree-row .mood { color: var(--muted); font-size: 0.85rem; }
-.tree-row .evidence { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tree-row .tree-link { color: var(--accent-deep); font-size: 0.85rem; text-decoration: none; }
-.tree-row .tree-link:hover { text-decoration: underline; }
-.tree-row .tree-links { display: flex; gap: 0.75rem; justify-content: flex-end; }
-.tree-row .tree-link.problem { color: var(--red); font-weight: 600; }
-.tree-row:target { outline: 2px solid var(--red); outline-offset: 2px; scroll-margin-top: 5rem; }
-.tree-row.done .label, .tree-row.holding .mood { color: var(--mood); }
+.tree-row::before {
+    content: "";
+    width: 0.6rem;
+}
+.tree-row .kind {
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.tree-row .label {
+    font-weight: 600;
+    font-family: ui-monospace, monospace;
+}
+.tree-row .mood {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.tree-row .evidence {
+    color: var(--muted);
+    font-size: 0.85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.tree-row .tree-link {
+    color: var(--accent-deep);
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+.tree-row .tree-link:hover {
+    text-decoration: underline;
+}
+.tree-row .tree-links {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+}
+.tree-row .tree-link.problem {
+    color: var(--red);
+    font-weight: 600;
+}
+.tree-row:target {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+    scroll-margin-top: 5rem;
+}
+.tree-row.done .label, .tree-row.holding .mood {
+    color: var(--mood);
+}
 
 /* Drill-down: the path from the cluster, and what sits beneath the focus. */
-.drill { padding: 1.5rem 1.5rem 0; }
-.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-bottom: 0.75rem; }
+.drill {
+    padding: 1.5rem 1.5rem 0;
+}
+.crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+}
 .crumbs .crumb-btn {
-    border: none; background: none; color: var(--muted); cursor: pointer;
-    font: inherit; padding: 0.1rem 0.3rem; border-radius: 4px; text-decoration: none;
+    border: none;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    font: inherit;
+    padding: 0.1rem 0.3rem;
+    border-radius: 4px;
+    text-decoration: none;
 }
-.crumbs .crumb-btn:hover { color: var(--accent-deep); background: var(--accent-tint); }
-.crumbs .sep { color: var(--line); }
-.branches { display: grid; gap: 0.4rem; }
+.crumbs .crumb-btn:hover {
+    color: var(--accent-deep);
+    background: var(--accent-tint);
+}
+.crumbs .sep {
+    color: var(--line);
+}
+
+/* A Xmip URI, every step a link: it wraps at any character, as a long one must. */
+.xmip-uri {
+    overflow-wrap: anywhere;
+}
+.xmip-uri .uri-scheme, .xmip-uri .uri-sep {
+    color: var(--muted);
+}
+.branches {
+    display: grid;
+    gap: 0.4rem;
+}
 .branch, .drill-leaf {
-    display: grid; grid-template-columns: auto 1fr auto 2fr; align-items: center;
-    gap: 0.75rem; text-align: left; width: 100%;
-    background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
-    padding: 0.6rem 0.9rem; cursor: pointer; font: inherit;
-    color: inherit; text-decoration: none; box-sizing: border-box;
+    display: grid;
+    grid-template-columns: auto 1fr auto 2fr;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: left;
+    width: 100%;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    text-decoration: none;
+    box-sizing: border-box;
 }
-.branch:hover { border-color: var(--accent); }
-.branch .label, .drill-leaf .label { font-weight: 600; }
-.branch .worst, .drill-leaf .worst { color: var(--muted); font-size: 0.85rem; }
-.branch .evidence { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.branch:not(.fine) .worst, .branch.done .label { color: var(--mood); }
-.branch .dot, .drill-leaf .dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; }
+.branch:hover {
+    border-color: var(--accent);
+}
+.branch .label, .drill-leaf .label {
+    font-weight: 600;
+}
+.branch .worst, .drill-leaf .worst {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.branch .evidence {
+    color: var(--muted);
+    font-size: 0.85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.branch:not(.fine) .worst, .branch.done .label {
+    color: var(--mood);
+}
+.branch .dot, .drill-leaf .dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+}
 /* A row's figures on a line of their own beneath it, and the bottom of the
    drill — one record, whole — with its evidence unclipped. */
 .branch .figures, .drill-leaf .figures, .drill-leaf .evidence, .drill-leaf .age {
-    grid-column: 2 / -1; color: var(--muted); font-size: 0.8rem;
+    grid-column: 2 / -1;
+    color: var(--muted);
+    font-size: 0.8rem;
 }
 /* The pressure on what a node bounds, beneath a row's six figures
    (PressureLine.razor): each figure's meaning is its tooltip, which a
    dotted underline says is there. */
-.pressure { display: flex; flex-wrap: wrap; gap: 0 0.75rem; }
+.pressure {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+}
 .pressure-figure {
-    white-space: nowrap; cursor: help;
-    text-decoration: underline dotted; text-underline-offset: 0.2em;
+    white-space: nowrap;
+    cursor: help;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
 }
-.drill-leaf { cursor: default; }
-.drill-leaf .evidence { font-size: 0.9rem; color: var(--text); white-space: normal; }
-.drill-leaf:not(.fine) .worst { color: var(--mood); }
-/* Retry and Dismiss on the last Message that failed at a Send Port, beneath
-   its evidence, with what the last act came to beside them. */
+.drill-leaf {
+    cursor: default;
+}
+.drill-leaf .evidence {
+    font-size: 0.9rem;
+    color: var(--text);
+    white-space: normal;
+}
+.drill-leaf:not(.fine) .worst {
+    color: var(--mood);
+}
+/* The Messages that failed at a Send Port, beneath its evidence, each its
+   Journey to select, with the action bar over the selected. */
 .drill-leaf .message-acts {
-    grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+    grid-column: 2 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
 }
-.row a.scope { color: inherit; text-decoration: none; }
-.row a.scope:hover, .why a.leaf:hover { text-decoration: underline; }
+.row a.scope {
+    color: inherit;
+    text-decoration: none;
+}
+.row a.scope:hover, .why a.leaf:hover {
+    text-decoration: underline;
+}
 
 /* Desktop navigation and the configuration editor (desktop only). */
 /* The accent on ink: the bar is ink, the chosen view is the bar's accent
    with ink on it, and the rest of the links warm to it on hover; the logo
    is the brand's green whatever the accent. */
 .topnav {
-    display: flex; gap: 0.25rem; padding: 0.5rem 1rem; background: var(--ink);
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.5rem 1rem;
+    background: var(--ink);
     border-bottom: 3px solid var(--accent-bar);
 }
 /* No label on the bar wraps (the owner saw one split into two rows in a
@@ -528,38 +919,73 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
    link*); nothing scrolls sideways and nothing overlaps. The logo stays
    first and the cog at the bar's end, standing the bar's whole height, so
    its panel opens beneath the bar, outside the strip, never clipped. */
-.topnav .logo, .settings { flex: none; }
-.topnav-views {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem;
-    flex: 1 1 auto; min-width: 0;
+.topnav .logo, .settings {
+    flex: none;
 }
-.topnav-tab { flex: none; }
+.topnav-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.topnav-tab {
+    flex: none;
+}
 .topnav-link {
-    color: #cbd5e0; text-decoration: none; font-weight: 600; font-size: 0.9rem;
-    padding: 0.35rem 0.9rem; border-radius: 6px; white-space: nowrap;
+    color: #cbd5e0;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 6px;
+    white-space: nowrap;
 }
 .topnav-link:hover {
-    background: color-mix(in srgb, var(--accent-bar) 14%, transparent); color: var(--accent-bar);
+    background: color-mix(in srgb, var(--accent-bar) 14%, transparent);
+    color: var(--accent-bar);
 }
-.topnav-link.active { background: var(--accent-bar); color: var(--ink); }
+.topnav-link.active {
+    background: var(--accent-bar);
+    color: var(--ink);
+}
 
 /* The operator's own order (ADR-0052, amendment 2026-11-12): a view dragged
    onto another takes its place; Arrange in Settings shows a ‹ and a › beside
    each view for the keyboard (amendment 2026-12-08). The buttons are the
    links' own color and warm to the bar's accent on hover as they do, as the
    Settings cog does, which stays the bar's accent while it is open. */
-.topnav-tab { display: inline-flex; align-items: center; gap: 0.1rem; }
-.topnav-tab.dragged { opacity: 0.5; }
+.topnav-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+}
+.topnav-tab.dragged {
+    opacity: 0.5;
+}
 .topnav-move, .settings-cog {
-    color: #cbd5e0; background: none; border: 1px solid transparent;
-    font: inherit; font-size: 0.85rem; cursor: pointer;
-    padding: 0.2rem 0.45rem; border-radius: 6px;
+    color: #cbd5e0;
+    background: none;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    padding: 0.2rem 0.45rem;
+    border-radius: 6px;
 }
 .topnav-move:hover:not(:disabled), .settings-cog:hover {
-    color: var(--accent-bar); border-color: color-mix(in srgb, var(--accent-bar) 40%, transparent);
+    color: var(--accent-bar);
+    border-color: color-mix(in srgb, var(--accent-bar) 40%, transparent);
 }
-.topnav-move:disabled { opacity: 0.3; cursor: default; }
-.settings-cog[aria-expanded="true"] { color: var(--accent-bar); border-color: var(--accent-bar); }
+.topnav-move:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+.settings-cog[aria-expanded="true"] {
+    color: var(--accent-bar);
+    border-color: var(--accent-bar);
+}
 
 /* The operator's own settings (ADR-0052, amendment 2026-11-25): the cog at
    the bar's end opens a panel beneath it, a row each, the theme first. The
@@ -568,278 +994,795 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
    which never grows past the window. A press outside the panel lands on its
    backdrop, which closes it; the backdrop shows nothing but on a phone. */
 .settings {
-    position: relative; z-index: 30; display: flex; align-items: center; align-self: stretch;
+    position: relative;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
     margin-left: auto;
 }
-.settings-cog { display: inline-flex; align-items: center; justify-content: center; }
-.settings-icon { width: 1.25rem; height: 1.25rem; }
-.settings-backdrop { position: fixed; inset: 0; }
+.settings-cog {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.settings-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+.settings-backdrop {
+    position: fixed;
+    inset: 0;
+}
 .settings-panel {
-    position: absolute; top: calc(100% + 0.6rem); right: 0; z-index: 1;
-    min-width: 16rem; max-width: min(34rem, calc(100vw - 2rem));
-    padding: 0.75rem 1rem 0.25rem; color: var(--text); background: var(--paper);
-    border: 1px solid var(--line); border-radius: 10px;
+    position: absolute;
+    top: calc(100% + 0.6rem);
+    right: 0;
+    z-index: 1;
+    min-width: 16rem;
+    max-width: min(34rem, calc(100vw - 2rem));
+    padding: 0.75rem 1rem 0.25rem;
+    color: var(--text);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
     box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 25%, transparent);
 }
 .settings-title {
-    margin: 0 0 0.5rem; color: var(--muted); font-size: 0.8rem; font-weight: 600;
-    text-transform: uppercase; letter-spacing: 0.05em;
+    margin: 0 0 0.5rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
 }
 .settings-row {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 0.5rem 1.5rem; padding: 0.6rem 0; border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--line);
 }
-.settings-name { font-weight: 600; }
-.settings-choices { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+.settings-name {
+    font-weight: 600;
+}
+.settings-choices {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
 .settings-choice {
-    padding: 0.25rem 0.7rem; border: 1px solid var(--line); border-radius: 6px;
-    font: inherit; color: inherit; background: var(--paper); cursor: pointer;
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    color: inherit;
+    background: var(--paper);
+    cursor: pointer;
 }
-.settings-choice:hover { border-color: var(--accent); background: var(--accent-tint); }
+.settings-choice:hover {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+}
 /* A color offered shows itself: a dot of its own accent, outlined in the
    text's color so a light one stands off the paper. */
-.settings-choice { display: inline-flex; align-items: center; gap: 0.35rem; }
+.settings-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
 .settings-swatch {
-    width: 0.8rem; height: 0.8rem; border-radius: 50%; flex: none;
-    background: var(--accent); border: 1px solid var(--text);
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    flex: none;
+    background: var(--accent);
+    border: 1px solid var(--text);
 }
 .settings-choice[aria-pressed="true"] {
-    border-color: var(--accent); background: var(--accent-tint); font-weight: 700;
+    border-color: var(--accent);
+    background: var(--accent-tint);
+    font-weight: 700;
 }
 /* Manage: a link to each view of the administration, drawn as a choice is,
    the view open outlined in the accent as the choice in force is. */
 .settings-link {
-    display: inline-flex; align-items: center; padding: 0.25rem 0.7rem;
-    border: 1px solid var(--line); border-radius: 6px; white-space: nowrap;
-    color: inherit; background: var(--paper); text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    white-space: nowrap;
+    color: inherit;
+    background: var(--paper);
+    text-decoration: none;
 }
-.settings-link:hover { border-color: var(--accent); background: var(--accent-tint); }
+.settings-link:hover {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+}
 .settings-link.active {
-    border-color: var(--accent); background: var(--accent-tint); font-weight: 700;
+    border-color: var(--accent);
+    background: var(--accent-tint);
+    font-weight: 700;
 }
 
-.cfg { padding: 1.5rem; display: grid; gap: 1.5rem; }
-.cfg .path { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-.cfg .path label { color: var(--muted); font-size: 0.85rem; }
-.cfg .path input { flex: 1; min-width: 18rem; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-.cfg button { padding: 0.4rem 0.9rem; border: 1px solid var(--line); background: var(--paper); border-radius: 6px; cursor: pointer; font: inherit; }
-.cfg button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
-.cfg button:disabled { opacity: 0.5; cursor: default; }
+.cfg {
+    padding: 1.5rem;
+    display: grid;
+    gap: 1.5rem;
+}
+.cfg .path {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.cfg .path label {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.cfg .path input {
+    flex: 1;
+    min-width: 18rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+}
+.cfg button {
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    border-radius: 6px;
+    cursor: pointer;
+    font: inherit;
+}
+.cfg button.primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+    font-weight: 600;
+}
+.cfg button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
 /* A save that went well is the mood Fine's green, as one that failed is
    Failed's red: a mood, never the accent (the accent's split, 2026-12-08). */
-.cfg .status.ok { color: var(--green); }
-.cfg .status.bad { color: var(--red); }
-.group { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.25rem; }
-.group-head { display: flex; align-items: center; gap: 0.75rem; }
-.group h2 { margin: 0 0 0.75rem; font-size: 1rem; }
-.group-head h2 { margin: 0; }
-.group-head button { margin-left: auto; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; }
-.fields label { display: grid; gap: 0.25rem; color: var(--muted); font-size: 0.8rem; }
-.fields input { padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; color: var(--text); }
-.locs { width: 100%; border-collapse: collapse; }
-.locs th { text-align: left; color: var(--muted); font-weight: 500; font-size: 0.8rem; padding: 0.25rem 0.5rem; }
-.locs td { padding: 0.25rem 0.5rem; }
-.locs input, .locs select { width: 100%; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-.locs input.addr { min-width: 16rem; }
-.locs button.del { border-color: var(--red); color: var(--red); padding: 0.2rem 0.5rem; }
+.cfg .status.ok {
+    color: var(--green);
+}
+.cfg .status.bad {
+    color: var(--red);
+}
+.group {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+}
+.group-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.group h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+}
+.group-head h2 {
+    margin: 0;
+}
+.group-head button {
+    margin-left: auto;
+}
+.fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
+}
+.fields label {
+    display: grid;
+    gap: 0.25rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+.fields input {
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    color: var(--text);
+}
+.locs {
+    width: 100%;
+    border-collapse: collapse;
+}
+.locs th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+}
+.locs td {
+    padding: 0.25rem 0.5rem;
+}
+.locs input, .locs select {
+    width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+}
+.locs input.addr {
+    min-width: 16rem;
+}
+.locs button.del {
+    border-color: var(--red);
+    color: var(--red);
+    padding: 0.2rem 0.5rem;
+}
 
 /* Configuration editor: cluster.xmip — its overview, its nodes and
    its artifacts by kind — and the entry open beside them. */
-.cfg-layout { display: grid; grid-template-columns: 15rem 1fr; align-items: start; }
-.configs { padding: 1.25rem 1rem; border-right: 1px solid var(--line); display: grid; gap: 0.35rem; align-content: start; }
-.configs h2 { margin: 0 0 0.5rem; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.cfg-layout {
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+    align-items: start;
+}
+.configs {
+    padding: 1.25rem 1rem;
+    border-right: 1px solid var(--line);
+    display: grid;
+    gap: 0.35rem;
+    align-content: start;
+}
+.configs h2 {
+    margin: 0 0 0.5rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
 .config-item {
-    display: flex; align-items: center; gap: 0.5rem; text-align: left; width: 100%;
-    background: none; border: 1px solid transparent; border-radius: 6px;
-    padding: 0.4rem 0.6rem; cursor: pointer; font: inherit;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-align: left;
+    width: 100%;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0.4rem 0.6rem;
+    cursor: pointer;
+    font: inherit;
 }
-.config-item:hover { background: var(--accent-tint); }
-.config-item.selected { background: var(--accent-tint); border-color: var(--accent); font-weight: 600; }
-.config-item .config-name { flex: 1; }
-.config-item .badge { font-size: 0.7rem; color: var(--on-accent); background: var(--accent); padding: 0.05rem 0.4rem; border-radius: 999px; }
-.configs .dir { margin-top: 0.75rem; color: var(--muted); font-size: 0.72rem; word-break: break-all; font-family: ui-monospace, monospace; }
-.configs h2 + .config-item { margin-top: 0; }
-.config-item .count { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.config-item.undefined .config-name { color: var(--muted); }
-.cfg .changed { color: var(--muted); font-size: 0.85rem; }
+.config-item:hover {
+    background: var(--accent-tint);
+}
+.config-item.selected {
+    background: var(--accent-tint);
+    border-color: var(--accent);
+    font-weight: 600;
+}
+.config-item .config-name {
+    flex: 1;
+}
+.config-item .badge {
+    font-size: 0.7rem;
+    color: var(--on-accent);
+    background: var(--accent);
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+}
+.configs .dir {
+    margin-top: 0.75rem;
+    color: var(--muted);
+    font-size: 0.72rem;
+    word-break: break-all;
+    font-family: ui-monospace, monospace;
+}
+.configs h2 + .config-item {
+    margin-top: 0;
+}
+.config-item .count {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+.config-item.undefined .config-name {
+    color: var(--muted);
+}
+.cfg .changed {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
 /* Leaving with edits not saved: the page asks before it lets go. */
-.cfg .leaving { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.cfg .leaving p { margin: 0 auto 0 0; font-weight: 600; }
-.locs td.kind { color: var(--muted); font-size: 0.8rem; }
-/* What the key being added means, in the runtime's words, beneath it. */
-.cfg .meaning { color: var(--muted); font-size: 0.85rem; margin: 0.5rem 0 0; max-width: 60rem; }
-.deliveries tr.refused td { color: var(--red); }
-.deliveries tr.notshipped td:nth-child(2) { color: var(--muted); }
-.add-entry { margin-left: auto; display: flex; gap: 0.5rem; align-items: center; }
-.add-entry input, .add-entry select, .add-entry textarea {
-    padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; font: inherit;
+.cfg .leaving {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
 }
-.add-entry textarea { font-family: ui-monospace, monospace; font-size: 0.8rem; min-width: 16rem; }
-
+.cfg .leaving p {
+    margin: 0 auto 0 0;
+    font-weight: 600;
+}
+.locs td.kind {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+/* What the key being added means, in the runtime's words, beneath it. */
+.cfg .meaning {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin: 0.5rem 0 0;
+    max-width: 60rem;
+}
+.deliveries tr.refused td {
+    color: var(--red);
+}
+.deliveries tr.notshipped td:nth-child(2) {
+    color: var(--muted);
+}
+.add-entry {
+    margin-left: auto;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+.add-entry input, .add-entry select, .add-entry textarea {
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+}
+.add-entry textarea {
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+    min-width: 16rem;
+}
 
 /* Communication topology: structure stays visible; movement adds operational
    meaning. Pattern, origin and health each have a separate visual channel. */
 .topology-trail {
-    display: flex; align-items: center; gap: 0.5rem; margin: 1rem 1.5rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 1.5rem 0;
 }
-.inspect-links { display: flex; gap: 1rem; margin-top: 0.75rem; }
-.inspect-links a, .crumb-link { color: var(--accent-deep); font-size: 0.9rem; text-decoration: none; }
-.inspect-links a:hover, .crumb-link:hover { text-decoration: underline; }
-.crumb-link { margin-left: auto; }
-.topology-trail { color: var(--muted); }
+.inspect-links {
+    display: flex;
+    gap: 1rem;
+    margin-top: 0.75rem;
+}
+.inspect-links a, .crumb-link {
+    color: var(--accent-deep);
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+.inspect-links a:hover, .crumb-link:hover {
+    text-decoration: underline;
+}
+.crumb-link {
+    margin-left: auto;
+}
+.topology-trail {
+    color: var(--muted);
+}
 .topology-layout {
-    display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    gap: 1rem;
     padding: 1rem 1.5rem 1.5rem;
 }
 .topology-canvas, .topology-inspector, .topology-empty {
-    background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
 }
-.topology-canvas { min-width: 0; overflow: clip; }
-.topology-canvas svg { display: block; width: 100%; min-height: 34rem; }
-.topology-empty { margin: 1rem 1.5rem; padding: 2rem; }
-.topology-empty h1 { margin-top: 0; font-size: 1.15rem; }
-.topology-inspector { padding: 1rem; align-self: start; }
-.topology-inspector h2 { font-size: 1rem; margin-bottom: 1rem; }
-.topology-inspector dl { display: grid; grid-template-columns: 5rem 1fr; gap: 0.45rem 0.75rem; margin: 0 0 1rem; }
-.topology-inspector dt { color: var(--muted); font-size: 0.8rem; }
-.topology-inspector dd { margin: 0; overflow-wrap: anywhere; }
-.topology-inspector .mono { font-family: ui-monospace, monospace; font-size: 0.8rem; }
-.topology-inspector dd.capability small { display: block; color: var(--muted); font-size: 0.75rem; }
-.topology-inspector dd:is(.done, .stressed, .working) { color: var(--mood); font-weight: 700; }
-.topology-node { cursor: pointer; outline: none; }
-.topology-node .node-body { fill: var(--paper); stroke: var(--line); stroke-width: 2; }
-.topology-node:hover .node-body, .topology-node:focus .node-body { stroke: var(--accent); }
-.topology-node.configured .node-body { stroke-dasharray: 6 4; }
-.topology-node.observed .node-body { stroke-width: 3; }
-.topology-node .node-label { fill: var(--text); font-size: 13px; font-weight: 700; pointer-events: none; }
-.topology-node .node-kind { fill: var(--muted); font-size: 10px; pointer-events: none; }
-.topology-node .node-load-track { fill: var(--line); }
-.topology-node .node-load { fill: var(--green); }
-.topology-node:is(.stressed, .exhausted, .done) .node-load { fill: var(--mood); }
-.topology-node .node-state { fill: var(--mood); }
+.topology-canvas {
+    min-width: 0;
+    overflow: clip;
+}
+.topology-canvas svg {
+    display: block;
+    width: 100%;
+    min-height: 34rem;
+}
+.topology-empty {
+    margin: 1rem 1.5rem;
+    padding: 2rem;
+}
+.topology-empty h1 {
+    margin-top: 0;
+    font-size: 1.15rem;
+}
+.topology-inspector {
+    padding: 1rem;
+    align-self: start;
+}
+.topology-inspector h2 {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+}
+.topology-inspector dl {
+    display: grid;
+    grid-template-columns: 5rem 1fr;
+    gap: 0.45rem 0.75rem;
+    margin: 0 0 1rem;
+}
+.topology-inspector dt {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+.topology-inspector dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.topology-inspector .mono {
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+}
+.topology-inspector dd.capability small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+.topology-inspector dd:is(.done, .stressed, .working) {
+    color: var(--mood);
+    font-weight: 700;
+}
+.topology-node {
+    cursor: pointer;
+    outline: none;
+}
+.topology-node .node-body {
+    fill: var(--paper);
+    stroke: var(--line);
+    stroke-width: 2;
+}
+.topology-node:hover .node-body, .topology-node:focus .node-body {
+    stroke: var(--accent);
+}
+.topology-node.configured .node-body {
+    stroke-dasharray: 6 4;
+}
+.topology-node.observed .node-body {
+    stroke-width: 3;
+}
+.topology-node .node-label {
+    fill: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    pointer-events: none;
+}
+.topology-node .node-kind {
+    fill: var(--muted);
+    font-size: 10px;
+    pointer-events: none;
+}
+.topology-node .node-load-track {
+    fill: var(--line);
+}
+.topology-node .node-load {
+    fill: var(--green);
+}
+.topology-node:is(.stressed, .exhausted, .done) .node-load {
+    fill: var(--mood);
+}
+.topology-node .node-state {
+    fill: var(--mood);
+}
 /* A node's ring is the accent and never a mood, and it pulses as fast
    as what moved through it, still where nothing did (ADR-0052, amendment
    2026-11-10). A line's and a pulse's colors are said at the link rules
    below: pattern, origin and health, each a channel of its own. */
-.topology-node .node-pulse { fill: none; stroke: var(--accent); opacity: 0; pointer-events: none; }
+.topology-node .node-pulse {
+    fill: none;
+    stroke: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+}
 .topology-node.active .node-pulse {
     animation: topology-pulse calc(2.6s - var(--activity) * 1.6s) ease-out infinite;
 }
 /* How much moved through a node, in the GUI's ten bands (Motion.Band), by
    class: the Operation Web's content security policy refuses an inline
    style. */
-.topology-node.activity-0 { --activity: 0; }
-.topology-node.activity-1 { --activity: 0.1; }
-.topology-node.activity-2 { --activity: 0.2; }
-.topology-node.activity-3 { --activity: 0.3; }
-.topology-node.activity-4 { --activity: 0.4; }
-.topology-node.activity-5 { --activity: 0.5; }
-.topology-node.activity-6 { --activity: 0.6; }
-.topology-node.activity-7 { --activity: 0.7; }
-.topology-node.activity-8 { --activity: 0.8; }
-.topology-node.activity-9 { --activity: 0.9; }
-.topology-node.activity-10 { --activity: 1; }
-@keyframes topology-pulse {
-    0% { r: 34px; opacity: calc(0.12 + var(--activity) * 0.28); }
-    100% { r: 58px; opacity: 0; }
+.topology-node.activity-0 {
+    --activity: 0;
 }
-.topology-link .link-line { fill: none; stroke: var(--accent); stroke-width: 2.5; opacity: 0.85; }
-.topology-link.configured .link-line { stroke-dasharray: 7 5; opacity: 0.52; }
-.topology-link.observed .link-line { stroke-width: 3.5; }
+.topology-node.activity-1 {
+    --activity: 0.1;
+}
+.topology-node.activity-2 {
+    --activity: 0.2;
+}
+.topology-node.activity-3 {
+    --activity: 0.3;
+}
+.topology-node.activity-4 {
+    --activity: 0.4;
+}
+.topology-node.activity-5 {
+    --activity: 0.5;
+}
+.topology-node.activity-6 {
+    --activity: 0.6;
+}
+.topology-node.activity-7 {
+    --activity: 0.7;
+}
+.topology-node.activity-8 {
+    --activity: 0.8;
+}
+.topology-node.activity-9 {
+    --activity: 0.9;
+}
+.topology-node.activity-10 {
+    --activity: 1;
+}
+@keyframes topology-pulse {
+    0% {
+        r: 34px;
+        opacity: calc(0.12 + var(--activity) * 0.28);
+    }
+    100% {
+        r: 58px;
+        opacity: 0;
+    }
+}
+.topology-link .link-line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    opacity: 0.85;
+}
+.topology-link.configured .link-line {
+    stroke-dasharray: 7 5;
+    opacity: 0.52;
+}
+.topology-link.observed .link-line {
+    stroke-width: 3.5;
+}
 /* How a line's two ends are related, by their roles (ADR-0052, amendment
    2026-11-13), and said in words on the line: the path's relations — writes
    into, hands work to, copies to — keep the line their pattern gives them;
    operating and monitoring, which fan from the operation band to every member,
    are thin and muted, so the path reads first. A mood still paints over. */
 .topology-link:is(.operates, .monitors, .operates-and-monitors) .link-line {
-    stroke: var(--muted); stroke-width: 1.5;
+    stroke: var(--muted);
+    stroke-width: 1.5;
 }
-.topology-link:is(.done, .stressed) .link-line { stroke: var(--mood); }
-.topology-link.done .link-line { stroke-dasharray: 9 6; }
-.topology-link.retry .link-line { stroke: var(--red); stroke-dasharray: 4 7; }
-.topology-link.session .link-line { stroke: #805ad5; }
-.topology-link.publish-consume .link-line { stroke: var(--orange); }
-.topology-link.streaming .link-line { stroke-width: 5; }
-.topology-link .link-hit { fill: none; stroke: transparent; stroke-width: 18; cursor: pointer; }
+.topology-link:is(.done, .stressed) .link-line {
+    stroke: var(--mood);
+}
+.topology-link.done .link-line {
+    stroke-dasharray: 9 6;
+}
+.topology-link.retry .link-line {
+    stroke: var(--red);
+    stroke-dasharray: 4 7;
+}
+.topology-link.session .link-line {
+    stroke: #805ad5;
+}
+.topology-link.publish-consume .link-line {
+    stroke: var(--orange);
+}
+.topology-link.streaming .link-line {
+    stroke-width: 5;
+}
+.topology-link .link-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 18;
+    cursor: pointer;
+}
 /* What passes over a line, written on it: a used line its volume and rate,
    a configured one that has carried nothing says so (2026-09-25). */
 .topology-link .link-figure {
-    fill: var(--text); font-size: 11px; font-variant-numeric: tabular-nums;
-    paint-order: stroke; stroke: var(--paper); stroke-width: 4px; pointer-events: none;
+    fill: var(--text);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    paint-order: stroke;
+    stroke: var(--paper);
+    stroke-width: 4px;
+    pointer-events: none;
 }
-.topology-link.configured .link-figure { fill: var(--muted); font-style: italic; }
+.topology-link.configured .link-figure {
+    fill: var(--muted);
+    font-style: italic;
+}
 /* The node the view is open at frames its children, and what lies outside it
    is one marker beyond the frame, said to be outside (2026-09-25). The frame
    reads at 3 to 1 at least, in the muted text's color and long dashes (the
    owner, 2026-12-08: *the Cluster dashed line is too vague*). */
 .topology-focus .focus-frame {
-    fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 8 5;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-dasharray: 8 5;
 }
-.topology-focus .focus-label { fill: var(--text); font-size: 14px; font-weight: 700; }
-.topology-focus .focus-kind { fill: var(--muted); font-size: 11px; font-weight: 400; }
+.topology-focus .focus-label {
+    fill: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+}
+.topology-focus .focus-kind {
+    fill: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+}
 .topology-outside .outside-body {
-    fill: var(--paper); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 4;
+    fill: var(--paper);
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 4;
 }
-.topology-outside .node-label { fill: var(--muted); font-size: 13px; font-weight: 700; }
-.topology-outside .node-kind { fill: var(--muted); font-size: 10px; }
-.topology-node-link { cursor: pointer; }
-.topology-node-link:focus-visible .node-body { stroke: var(--accent); stroke-width: 3; }
-.topology-trail a { color: var(--muted); text-decoration: none; }
-.topology-trail a:hover { color: var(--accent-deep); text-decoration: underline; }
-.topology-trail a[aria-current="page"] { color: var(--text); font-weight: 600; }
-.topology-inspector h3 { font-size: 0.85rem; margin: 1rem 0 0.4rem; color: var(--muted); }
-.topology-beneath, .topology-traffic { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
+.topology-outside .node-label {
+    fill: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+.topology-outside .node-kind {
+    fill: var(--muted);
+    font-size: 10px;
+}
+.topology-node-link {
+    cursor: pointer;
+}
+.topology-node-link:focus-visible .node-body {
+    stroke: var(--accent);
+    stroke-width: 3;
+}
+.topology-trail a {
+    color: var(--muted);
+    text-decoration: none;
+}
+.topology-trail a:hover {
+    color: var(--accent-deep);
+    text-decoration: underline;
+}
+.topology-trail a[aria-current="page"] {
+    color: var(--text);
+    font-weight: 600;
+}
+.topology-inspector h3 {
+    font-size: 0.85rem;
+    margin: 1rem 0 0.4rem;
+    color: var(--muted);
+}
+.topology-beneath, .topology-traffic {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.85rem;
+}
 .topology-beneath li, .topology-traffic li {
-    display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding: 0.3rem 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.6rem;
+    padding: 0.3rem 0;
     border-top: 1px solid var(--line);
 }
-.topology-beneath a { color: var(--accent-deep); text-decoration: none; }
-.topology-beneath a:hover { text-decoration: underline; }
-.topology-beneath .beneath-open { font-weight: 700; font-family: ui-monospace, monospace; }
-.topology-beneath .kind, .topology-traffic .origin { color: var(--muted); font-size: 0.75rem; }
+.topology-beneath a {
+    color: var(--accent-deep);
+    text-decoration: none;
+}
+.topology-beneath a:hover {
+    text-decoration: underline;
+}
+.topology-beneath .beneath-open {
+    font-weight: 700;
+    font-family: ui-monospace, monospace;
+}
+.topology-beneath .kind, .topology-traffic .origin {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
 /* A Party stands outside the cluster: a pill, not a box; the one opened is
    outlined in the accent. */
-.topology-node.party .node-body { rx: 30px; }
-.topology-node.selected .node-body { stroke: var(--accent); stroke-width: 3.5; }
-.topology-inspector h4.topology-facing { font-size: 0.8rem; margin: 0.6rem 0 0.25rem; }
-.topology-traffic .ends {
-    font: inherit; font-family: ui-monospace, monospace; color: var(--accent-deep);
-    background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+.topology-node.party .node-body {
+    rx: 30px;
 }
-.topology-traffic .ends:hover { text-decoration: underline; }
-.topology-traffic .ends[aria-pressed="true"] { font-weight: 700; }
+.topology-node.selected .node-body {
+    stroke: var(--accent);
+    stroke-width: 3.5;
+}
+.topology-inspector h4.topology-facing {
+    font-size: 0.8rem;
+    margin: 0.6rem 0 0.25rem;
+}
+.topology-traffic .ends {
+    font: inherit;
+    font-family: ui-monospace, monospace;
+    color: var(--accent-deep);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+}
+.topology-traffic .ends:hover {
+    text-decoration: underline;
+}
+.topology-traffic .ends[aria-pressed="true"] {
+    font-weight: 700;
+}
 /* A line taken from the keyboard shows where the focus is. */
-.topology-link .link-hit:focus { outline: none; }
-.topology-link .link-hit:focus-visible { stroke: var(--accent); stroke-opacity: 0.35; }
-.topology-traffic li.configured .figure { color: var(--muted); font-style: italic; }
-.topology-traffic .relation { font-weight: 600; }
-.topology-traffic .evidence { flex-basis: 100%; color: var(--muted); font-size: 0.75rem; }
+.topology-link .link-hit:focus {
+    outline: none;
+}
+.topology-link .link-hit:focus-visible {
+    stroke: var(--accent);
+    stroke-opacity: 0.35;
+}
+.topology-traffic li.configured .figure {
+    color: var(--muted);
+    font-style: italic;
+}
+.topology-traffic .relation {
+    font-weight: 600;
+}
+.topology-traffic .evidence {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 0.75rem;
+}
 /* What moved over a line: pulses from its sender to its receiver, as often
    as its rate says and none where nothing moved, each outlined in the paper
    so it stands off the line it rides (ADR-0052, amendment 2026-11-10). */
 .topology-link .flow-particle {
-    fill: var(--accent); stroke: var(--paper); stroke-width: 2.5; pointer-events: none;
+    fill: var(--accent);
+    stroke: var(--paper);
+    stroke-width: 2.5;
+    pointer-events: none;
 }
-.topology-link.retry .flow-particle { fill: var(--red); }
-.topology-link:is(.done, .stressed) .flow-particle { fill: var(--mood); }
-.topology-link.publish-consume .flow-particle { fill: var(--orange); }
-.arrow-head { fill: var(--accent); }
+.topology-link.retry .flow-particle {
+    fill: var(--red);
+}
+.topology-link:is(.done, .stressed) .flow-particle {
+    fill: var(--mood);
+}
+.topology-link.publish-consume .flow-particle {
+    fill: var(--orange);
+}
+.arrow-head {
+    fill: var(--accent);
+}
 /* Where Visualize Integration is Off, or the reader asked for reduced motion
    whatever is chosen, the same pulses stand along the line and a node that
    carried traffic keeps its ring at the strength of what moved, so where
    traffic is still shows. Each rule
    here comes after the one it overrides, and is at least as specific. */
-.topology-link .pulses-still { display: none; }
-.topology-canvas.paused .topology-link .pulses-still { display: inline; }
+.topology-link .pulses-still {
+    display: none;
+}
+.topology-canvas.paused .topology-link .pulses-still {
+    display: inline;
+}
 .topology-canvas.paused .topology-node.active .node-pulse {
-    animation: none; r: 46px; opacity: calc(0.12 + var(--activity) * 0.28);
+    animation: none;
+    r: 46px;
+    opacity: calc(0.12 + var(--activity) * 0.28);
 }
 @media (prefers-reduced-motion: reduce) {
-    .topology-link .pulses-moving { display: none; }
-    .topology-link .pulses-still { display: inline; }
+    .topology-link .pulses-moving {
+        display: none;
+    }
+    .topology-link .pulses-still {
+        display: inline;
+    }
     .topology-node.active .node-pulse {
-        animation: none; r: 46px; opacity: calc(0.12 + var(--activity) * 0.28);
+        animation: none;
+        r: 46px;
+        opacity: calc(0.12 + var(--activity) * 0.28);
     }
 }
 /* The legend under the canvas stays at the view's foot, just above the
@@ -856,231 +1799,646 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
    Each entry says on hover what its line means, in the runtime's words
    (observe::Pattern::meaning and Relation::meaning). */
 .topology-legend {
-    position: sticky; bottom: calc(var(--status-bar) + env(safe-area-inset-bottom));
-    display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem;
-    padding: 0.75rem 1rem; border-top: 1px solid var(--line);
-    color: var(--muted); font-size: 0.78rem; background: var(--paper);
+    position: sticky;
+    bottom: calc(var(--status-bar) + env(safe-area-inset-bottom));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.2rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.78rem;
+    background: var(--paper);
 }
 @media (min-width: 851px) {
-    .themed:has(> .topology-layout) { display: flex; flex-direction: column; height: 100dvh; }
-    .themed:has(> .topology-layout) > * { flex: none; }
-    .themed > .topology-layout {
-        flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr);
+    .themed:has(> .topology-layout) {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
     }
-    .topology-canvas { display: flex; flex-direction: column; min-height: 0; }
-    .topology-canvas svg { flex: 1 1 0; min-height: 0; }
-    .topology-legend { flex: none; }
-    .topology-inspector { max-height: 100%; overflow-y: auto; }
+    .themed:has(> .topology-layout) > * {
+        flex: none;
+    }
+    .themed > .topology-layout {
+        flex: 1 1 0;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr);
+    }
+    .topology-canvas {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+    .topology-canvas svg {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+    .topology-legend {
+        flex: none;
+    }
+    .topology-inspector {
+        max-height: 100%;
+        overflow-y: auto;
+    }
 }
-.topology-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
-.topology-legend i { display: inline-block; width: 1.5rem; border-top: 3px solid var(--accent); }
-.topology-legend .publish-consume i { border-color: var(--orange); }
-.topology-legend .session i { border-color: #805ad5; }
-.topology-legend .retry i { border-color: var(--red); border-top-style: dashed; }
-.topology-legend .streaming i { border-top-width: 5px; }
+.topology-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.topology-legend i {
+    display: inline-block;
+    width: 1.5rem;
+    border-top: 3px solid var(--accent);
+}
+.topology-legend .publish-consume i {
+    border-color: var(--orange);
+}
+.topology-legend .session i {
+    border-color: #805ad5;
+}
+.topology-legend .retry i {
+    border-color: var(--red);
+    border-top-style: dashed;
+}
+.topology-legend .streaming i {
+    border-top-width: 5px;
+}
 .topology-legend :is(.operates, .monitors, .operates-and-monitors) i {
     border-top: 1.5px solid var(--muted);
 }
 
 @media (max-width: 850px) {
-    .topology-layout { grid-template-columns: 1fr; }
-    .topology-inspector { order: -1; }
-    .topology-canvas svg { min-height: 26rem; }
+    .topology-layout {
+        grid-template-columns: 1fr;
+    }
+    .topology-inspector {
+        order: -1;
+    }
+    .topology-canvas svg {
+        min-height: 26rem;
+    }
 }
 
 /* The Audit view (ADR-0062, amendment 2026-09-29). A severity is a word and
    a color, never the color alone: every row prints its severity beside its
    dot. Severity is not a mood, and these are not the mood's paint: an error
    in red, a warning in yellow, information in the muted ink. */
-.severity-Error { --mood: var(--red); }
-.severity-Warning { --mood: var(--yellow); }
-.severity-Information { --mood: var(--muted); }
+.severity-Error {
+    --mood: var(--red);
+}
+.severity-Warning {
+    --mood: var(--yellow);
+}
+.severity-Information {
+    --mood: var(--muted);
+}
 
 .audit-filters {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem;
-    padding: 0 1.5rem 0.5rem; color: var(--muted); font-size: 0.85rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    padding: 0 1.5rem 0.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
 }
-.audit-filters label { display: inline-flex; align-items: center; gap: 0.35rem; }
+.audit-filters label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
 .audit-filters select, .audit-filters input {
-    font: inherit; color: var(--text); background: var(--paper);
-    border: 1px solid var(--line); border-radius: 4px; padding: 0.15rem 0.35rem;
+    font: inherit;
+    color: var(--text);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.15rem 0.35rem;
 }
-.audit-filters select:focus, .audit-filters input:focus { outline: none; border-color: var(--accent); }
-.audit-filters .audit-clear { color: var(--accent-deep); text-decoration: none; }
-.audit-filters .audit-clear:hover { text-decoration: underline; }
+.audit-filters select:focus, .audit-filters input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+.audit-filters .audit-clear {
+    color: var(--accent-deep);
+    text-decoration: none;
+}
+.audit-filters .audit-clear:hover {
+    text-decoration: underline;
+}
 
-.audit-said { margin: 0 0 0.75rem; color: var(--muted); }
-.audit-said.refused { color: var(--red); font-weight: 600; }
-.audit-count { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.85rem; }
-.audit-chains { margin: 0 0 0.75rem; padding-left: 1.25rem; font-size: 0.85rem; }
-.audit-chain.broken, .audit-fragment.sealed { color: var(--red); font-weight: 600; }
-.audit-file { font-family: ui-monospace, monospace; font-size: 0.8rem; }
-.audit-groups { margin-bottom: 1rem; gap: 0.3rem; }
+.audit-said {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+}
+.audit-said.refused {
+    color: var(--red);
+    font-weight: 600;
+}
+.audit-count {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.audit-chains {
+    margin: 0 0 0.75rem;
+    padding-left: 1.25rem;
+    font-size: 0.85rem;
+}
+.audit-chain.broken, .audit-fragment.sealed {
+    color: var(--red);
+    font-weight: 600;
+}
+.audit-file {
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+}
+.audit-groups {
+    margin-bottom: 1rem;
+    gap: 0.3rem;
+}
 /* A group is one line: who, what kind and how many, its errors and
    warnings, and when it last recorded. */
 .audit-group {
     grid-template-columns: 1rem minmax(12rem, 1.4fr) 11rem minmax(10rem, 1fr) 13rem;
     padding: 0.45rem 0.9rem;
 }
-.audit-group .label { font-family: ui-monospace, monospace; }
-.audit-group .figures { grid-column: auto; text-align: right; white-space: nowrap; }
+.audit-group .label {
+    font-family: ui-monospace, monospace;
+}
+.audit-group .figures {
+    grid-column: auto;
+    text-align: right;
+    white-space: nowrap;
+}
 
 /* The records: one grid per row, the head the same grid, in the view's own
    scroll box so the pager stays near. */
-.audit-records { padding-bottom: 1.5rem; }
+.audit-records {
+    padding-bottom: 1.5rem;
+}
 .audit-row {
     display: grid;
     grid-template-columns: 1rem 12.5rem 5rem 16rem 9rem 5rem 6rem minmax(0, 1fr);
-    align-items: center; gap: 0.6rem;
-    padding: 0.4rem 0.9rem; background: var(--paper);
-    border: 1px solid var(--line); border-top: none;
-    color: inherit; text-decoration: none; font-size: 0.85rem;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.9rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: none;
+    color: inherit;
+    text-decoration: none;
+    font-size: 0.85rem;
 }
-.audit-row:hover:not(.audit-head) { background: var(--accent-tint); }
+.audit-row:hover:not(.audit-head) {
+    background: var(--accent-tint);
+}
 .audit-head {
-    border-top: 1px solid var(--line); border-radius: 6px 6px 0 0;
-    background: var(--ground); position: sticky; top: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 6px 6px 0 0;
+    background: var(--ground);
+    position: sticky;
+    top: 0;
 }
-.audit-sort { color: var(--muted); text-decoration: none; white-space: nowrap; font-weight: 500; }
-.audit-sort:hover { color: var(--accent-deep); }
-.audit-sort.sorted { color: var(--text); font-weight: 700; }
+.audit-sort {
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    font-weight: 500;
+}
+.audit-sort:hover {
+    color: var(--accent-deep);
+}
+.audit-sort.sorted {
+    color: var(--text);
+    font-weight: 700;
+}
 .audit-row .audit-at, .audit-row .audit-node, .audit-row .audit-program {
-    font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
-.audit-row .audit-node, .audit-row .audit-phase { color: var(--muted); }
-.audit-row .audit-action { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.audit-row .audit-severity { color: var(--mood); }
-.audit-row.severity-Information .audit-severity { color: var(--muted); }
-.audit-row .audit-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.audit-row .audit-node, .audit-row .audit-phase {
+    color: var(--muted);
+}
+.audit-row .audit-action {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.audit-row .audit-severity {
+    color: var(--mood);
+}
+.audit-row.severity-Information .audit-severity {
+    color: var(--muted);
+}
+.audit-row .audit-summary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .audit-pages {
-    display: flex; gap: 1rem; align-items: center; justify-content: flex-end;
-    padding: 0.5rem 0.2rem; color: var(--muted); font-size: 0.85rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0.5rem 0.2rem;
+    color: var(--muted);
+    font-size: 0.85rem;
 }
-.audit-pages a { color: var(--accent-deep); text-decoration: none; }
-.audit-pages a:hover { text-decoration: underline; }
+.audit-pages a {
+    color: var(--accent-deep);
+    text-decoration: none;
+}
+.audit-pages a:hover {
+    text-decoration: underline;
+}
 
 /* One record, whole. */
 .audit-detail {
-    background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
-    padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
 }
-.audit-detail h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1.1rem; }
-.audit-detail h2 small { color: var(--mood); font-weight: 600; }
-.audit-detail.severity-Information h2 small { color: var(--muted); }
-.audit-detail h3 { margin: 1rem 0 0.4rem; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.audit-message { margin: 0 0 0.75rem; white-space: pre-wrap; }
-.audit-fields { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
-.audit-fields dt { color: var(--muted); }
-.audit-fields dd { margin: 0; font-family: ui-monospace, monospace; font-size: 0.85rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.audit-detail h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+}
+.audit-detail h2 small {
+    color: var(--mood);
+    font-weight: 600;
+}
+.audit-detail.severity-Information h2 small {
+    color: var(--muted);
+}
+.audit-detail h3 {
+    margin: 1rem 0 0.4rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.audit-message {
+    margin: 0 0 0.75rem;
+    white-space: pre-wrap;
+}
+.audit-fields {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+    margin: 0;
+}
+.audit-fields dt {
+    color: var(--muted);
+}
+.audit-fields dd {
+    margin: 0;
+    font-family: ui-monospace, monospace;
+    font-size: 0.85rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
 
 /* The two subscriptions views, which share their shape: the Subscriptions
    (ADR-0013, amendment 2026-09-30), what picks a published Message up, and
    the Event subscriptions (ADR-0065, amendment 2026-09-29), who hears what
    Xmip did. A paused one is the Paused mood and is painted as the Monitor
    paints it, with its state said in words beside the dot. */
-.subs-said { margin: 0 0 0.75rem; color: var(--muted); }
-.subs-said.refused { color: var(--red); font-weight: 600; }
-.subs-count { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.85rem; }
-.subs-configured { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.85rem; }
-.subs-groups { margin-bottom: 1rem; gap: 0.3rem; }
+.subs-said {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+}
+.subs-said.refused {
+    color: var(--red);
+    font-weight: 600;
+}
+.subs-count {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.subs-configured {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.subs-groups {
+    margin-bottom: 1rem;
+    gap: 0.3rem;
+}
 .subs-group {
     grid-template-columns: 1rem minmax(8rem, 1fr) 12rem minmax(8rem, 1fr) 14rem;
     padding: 0.45rem 0.9rem;
 }
-.subs-group .label { font-family: ui-monospace, monospace; }
-.subs-group .figures { grid-column: auto; text-align: right; white-space: nowrap; }
-.subs-records { padding-bottom: 1.5rem; }
+.subs-group .label {
+    font-family: ui-monospace, monospace;
+}
+.subs-group .figures {
+    grid-column: auto;
+    text-align: right;
+    white-space: nowrap;
+}
+.subs-records {
+    padding-bottom: 1.5rem;
+}
 /* A member of the cluster a node does not hear: said, never acted on. */
 .unheard {
-    margin: 0 0 1rem; padding: 0.4rem 0.9rem; list-style: none;
-    border: 1px solid var(--line); background: var(--paper);
-    font-family: ui-monospace, monospace; font-size: 0.85rem;
+    margin: 0 0 1rem;
+    padding: 0.4rem 0.9rem;
+    list-style: none;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    font-family: ui-monospace, monospace;
+    font-size: 0.85rem;
 }
 .subs-row {
     display: grid;
-    align-items: center; gap: 0.6rem;
-    padding: 0.4rem 0.9rem; background: var(--paper);
-    border: 1px solid var(--line); border-top: none;
-    color: inherit; font-size: 0.85rem;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.9rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: none;
+    color: inherit;
+    font-size: 0.85rem;
 }
 /* A Subscription: its name, cluster, node, filter, where it leads, state,
-   picked up, held, since and its one act. */
+   picked up, held, since and its checkbox for the action bar. */
 .message-subs .subs-row {
     grid-template-columns:
         1rem minmax(8rem, 12rem) 4rem 4rem minmax(10rem, 1fr) minmax(10rem, 1fr) 4.5rem 5.5rem
-        4.5rem 5.5rem 6rem;
+        4.5rem 5.5rem 2rem;
 }
 /* An Event subscription: its subscriber, cluster, node, action, state,
-   queued, delivered, missed, since and its acts. */
+   queued, delivered, missed, since and its checkbox for the action bar. */
 .event-subs .subs-row {
     grid-template-columns:
         1rem minmax(8rem, 17.5rem) 4rem 4rem minmax(12rem, 1fr) 4.5rem 6rem 5.5rem 4.5rem 5.5rem
-        11rem;
+        2rem;
 }
-.subs-row:hover:not(.subs-head) { background: var(--accent-tint); }
+.subs-row:hover:not(.subs-head) {
+    background: var(--accent-tint);
+}
 .subs-head {
-    border-top: 1px solid var(--line); border-radius: 6px 6px 0 0;
-    background: var(--ground); position: sticky; top: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 6px 6px 0 0;
+    background: var(--ground);
+    position: sticky;
+    top: 0;
 }
-.subs-head span { color: var(--muted); font-weight: 500; }
-.subs-sort { color: var(--muted); text-decoration: none; white-space: nowrap; font-weight: 500; }
-.subs-sort:hover { color: var(--accent-deep); }
-.subs-sort.sorted { color: var(--text); font-weight: 700; }
-.subs-row a { color: inherit; text-decoration: none; }
-.subs-row a:hover { color: var(--accent-deep); text-decoration: underline; }
+.subs-head span {
+    color: var(--muted);
+    font-weight: 500;
+}
+.subs-sort {
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    font-weight: 500;
+}
+.subs-sort:hover {
+    color: var(--accent-deep);
+}
+.subs-sort.sorted {
+    color: var(--text);
+    font-weight: 700;
+}
+.subs-row a {
+    color: inherit;
+    text-decoration: none;
+}
+.subs-row a:hover {
+    color: var(--accent-deep);
+    text-decoration: underline;
+}
 /* The Party's declared name; its identifier where it was declared with
    none, whole, since the part that tells two apart is at its end. A
    Subscription's configured name the same. */
 .subs-row .event-subscriber, .subs-row .subs-name {
-    font-family: ui-monospace, monospace; font-size: 0.8rem; font-weight: 600;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
-.subs-row .subs-cluster, .subs-row .subs-node { font-family: ui-monospace, monospace; }
+.subs-row .subs-cluster, .subs-row .subs-node {
+    font-family: ui-monospace, monospace;
+}
 .subs-row .event-action, .subs-row .subs-filter, .subs-row .subs-destination {
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
-.subs-row .subs-state { color: var(--muted); }
-.subs-row.paused .subs-state { color: var(--mood); font-weight: 600; }
+.subs-row .subs-state {
+    color: var(--muted);
+}
+.subs-row.paused .subs-state {
+    color: var(--mood);
+    font-weight: 600;
+}
 .subs-row .subs-figure, .subs-row .subs-since {
-    font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
 }
-.subs-row .subs-since { color: var(--muted); }
-.subs-acts { display: flex; gap: 0.4rem; justify-content: flex-end; }
+.subs-row .subs-since {
+    color: var(--muted);
+}
 
 /* One subscription, whole, and its acts; a Subscription's configuration
    exactly as its TOML says it. */
 .subs-detail {
-    background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
-    padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
 }
-.subs-detail h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; font-size: 1.1rem; }
-.subs-detail h2 small { color: var(--mood); font-weight: 600; }
-.subs-fields { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0 0 1rem; }
-.subs-fields dt { color: var(--muted); }
-.subs-fields dd { margin: 0; font-family: ui-monospace, monospace; font-size: 0.85rem; overflow-wrap: anywhere; }
-.subs-detail .subs-acts { justify-content: flex-start; align-items: center; }
+.subs-detail h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    font-size: 1.1rem;
+}
+.subs-detail h2 small {
+    color: var(--mood);
+    font-weight: 600;
+}
+.subs-fields {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+    margin: 0 0 1rem;
+}
+.subs-fields dt {
+    color: var(--muted);
+}
+.subs-fields dd {
+    margin: 0;
+    font-family: ui-monospace, monospace;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
 .subs-detail h3 {
-    margin: 0 0 0.4rem; font-size: 0.8rem; color: var(--muted);
-    text-transform: uppercase; letter-spacing: 0.04em;
+    margin: 0 0 0.4rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
 }
 .subs-configuration {
-    margin: 0 0 1rem; padding: 0.75rem 1rem; background: var(--ground);
-    border: 1px solid var(--line); border-radius: 6px;
-    font-family: ui-monospace, monospace; font-size: 0.85rem; white-space: pre; overflow-x: auto;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--ground);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-family: ui-monospace, monospace;
+    font-size: 0.85rem;
+    white-space: pre;
+    overflow-x: auto;
 }
-.subs-act-said { color: var(--muted); font-size: 0.85rem; }
+.subs-act-said {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+/* The one action bar (ActionBar.razor; ADR-0052, amendment 2026-12-09):
+   the selected, grouped by type, each group under its type's name with
+   every action the type declares. One that does not apply is greyed and
+   still says why in its tooltip, so it keeps the pointer's help cursor
+   rather than looking dead, as the Monitor's greyed Pause and Resume do. The
+   preview, the confirmation and what came of each object sit beneath, quiet
+   as evidence is; a refusal in red. */
+.action-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0.9rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.85rem;
+}
+.drill-leaf .message-acts .action-bar {
+    flex: 1 1 100%;
+    margin: 0;
+}
+.action-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+.action-type {
+    font-weight: 600;
+    margin-right: 0.4rem;
+    white-space: nowrap;
+}
+.act.greyed {
+    color: var(--muted);
+    background: var(--paper);
+    cursor: help;
+}
+.act.greyed:hover {
+    border-color: var(--line);
+    background: var(--paper);
+}
+.action-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--ground);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+.action-asks {
+    flex: 1 1 100%;
+    margin: 0;
+    font-weight: 600;
+}
+.action-objects, .action-results {
+    flex: 1 1 100%;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.2rem;
+}
+.action-objects li, .action-result {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.5rem;
+}
+.action-target {
+    font-family: ui-monospace, monospace;
+}
+.action-node, .action-why, .action-said {
+    color: var(--muted);
+}
+.action-objects li.greyed .action-target {
+    color: var(--muted);
+}
+.action-outcome {
+    font-weight: 600;
+    min-width: 4.5rem;
+}
+.action-result.refused .action-outcome, .action-result.refused .action-said {
+    color: var(--red);
+}
+.action-confirm {
+    border-color: var(--accent);
+}
+/* A row's checkbox, which selects it for the action bar; the head's selects
+   every row shown. */
+.subs-pick {
+    display: flex;
+    justify-content: center;
+}
+input.pick {
+    margin: 0;
+    accent-color: var(--accent-deep);
+    cursor: pointer;
+}
+.message-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1 1 100%;
+    display: grid;
+    gap: 0.2rem;
+}
+.message-failed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.5rem;
+}
 
 /* The Dead Message Queue (ADR-0052, amendment 2026-10-01), in the
    subscriptions views' shape: when received, the Message, cluster, node,
-   Receive Location, how many declined and its one act. An entry is no mood,
-   so its row is not painted; one opened lists its pairs as a Subscription's
-   fields are listed. */
+   Receive Location, how many declined and its checkbox for the action bar.
+   An entry is no mood, so its row is not painted; one opened lists its
+   pairs as a Subscription's fields are listed. */
 .dead-messages .subs-row {
-    grid-template-columns:
-        1rem 5.5rem minmax(12rem, 1fr) 4rem 4rem minmax(8rem, 14rem) 5.5rem 6rem;
+    grid-template-columns: 1rem 5.5rem minmax(12rem, 1fr) 4rem 4rem minmax(8rem, 14rem) 5.5rem 2rem;
 }
-.dead-detail .dead-none { margin: 0 0 1rem; }
+.dead-detail .dead-none {
+    margin: 0 0 1rem;
+}
 
 /* The Secrets (ADR-0014, amendment 2026-10-30), in the subscriptions views'
    shape: a secret's name, kind, when set and by whom — never a value — and
@@ -1090,35 +2448,83 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
     grid-template-columns: minmax(10rem, 1fr) 7rem minmax(12rem, 16rem) minmax(8rem, 1fr);
 }
 .subs-row .secret-name, .subs-row .secret-by {
-    font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis;
+    font-family: ui-monospace, monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
-.subs-row .secret-name { font-weight: 600; }
-.subs-row .secret-at { font-variant-numeric: tabular-nums; color: var(--muted); }
-.secret-nodes { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; }
-.secret-node {
-    padding: 0.2rem 0.6rem; border: 1px solid var(--line); border-radius: 6px;
-    font-family: ui-monospace, monospace; color: inherit; text-decoration: none;
+.subs-row .secret-name {
+    font-weight: 600;
 }
-.secret-node:hover { border-color: var(--accent); background: var(--accent-tint); }
+.subs-row .secret-at {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+.secret-nodes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 1rem;
+}
+.secret-node {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-family: ui-monospace, monospace;
+    color: inherit;
+    text-decoration: none;
+}
+.secret-node:hover {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+}
 .secret-set {
-    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1rem;
-    background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
-    padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.6rem 1rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
 }
 .secret-set h3 {
-    flex: 1 1 100%; margin: 0; font-size: 0.8rem; color: var(--muted);
-    text-transform: uppercase; letter-spacing: 0.04em;
+    flex: 1 1 100%;
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
 }
-.secret-set label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; }
-.secret-set label span { color: var(--muted); }
+.secret-set label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.85rem;
+}
+.secret-set label span {
+    color: var(--muted);
+}
 .secret-set input, .secret-set select {
-    padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 6px;
-    font: inherit; color: var(--text);
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    color: var(--text);
 }
-.secret-set input:focus, .secret-set select:focus { outline: none; border-color: var(--accent); }
-.secret-set .act:disabled { opacity: 0.5; cursor: default; }
-.secret-set .subs-said { flex: 1 1 100%; margin: 0; }
+.secret-set input:focus, .secret-set select:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+.secret-set .act:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.secret-set .subs-said {
+    flex: 1 1 100%;
+    margin: 0;
+}
 
 /* The Reports (ADR-0072, amendment 2026-11-10): every Report in one list,
    in the subscriptions views' shape — its kind, its name, what it covers
@@ -1133,50 +2539,121 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
 .report-entries .subs-row {
     grid-template-columns: 8.5rem minmax(10rem, 16rem) minmax(12rem, 1fr) 11rem;
 }
-.report-rows .subs-row { grid-template-columns: 8rem minmax(12rem, 1fr) minmax(8rem, 16rem); }
+.report-rows .subs-row {
+    grid-template-columns: 8rem minmax(12rem, 1fr) minmax(8rem, 16rem);
+}
 .report-kind {
-    display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap;
-    color: var(--muted); font-size: 0.8rem; font-weight: 400;
-    text-transform: uppercase; letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
 }
 .icon {
     /* Every icon drawn here, a Report's kind and the Settings cog alike
        (ADR-0052, amendment 2026-11-25): a line on a grid of 16 in the
        text's own color, neither the brand nor a mood. */
     flex: none;
-    stroke: currentColor; fill: none; stroke-width: 1.5;
-    stroke-linejoin: round; stroke-linecap: round;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
 }
-.report-icon { width: 1.4em; height: 1.4em; }
+.report-icon {
+    width: 1.4em;
+    height: 1.4em;
+}
 .report-legend {
-    display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem;
-    margin: 0 0 1rem; padding: 0; list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
 }
-.report-legend li { display: flex; align-items: center; gap: 0.5rem; }
-.report-meaning { color: var(--muted); font-size: 0.85rem; }
-.subs-row .report-name, .subs-row .report-row-name { font-weight: 600; }
-.subs-row .report-covers, .subs-row .report-citation {
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+.report-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
-.subs-row .report-expect { color: var(--muted); font-variant-numeric: tabular-nums; }
-.report-entry.unavailable, .report-detail.unavailable { color: var(--muted); font-style: italic; }
-.report-entry.unavailable .report-name { font-weight: 400; }
-.report-state { font-family: ui-monospace, monospace; }
-.report-detail h2 .report-kind { margin-left: 0.25rem; }
-.report-detail .report-covers { margin: 0 0 0.75rem; }
-.report-levels { margin: 0; padding-left: 1.2rem; }
-.report-where, .report-presented { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.report-meaning {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+.subs-row .report-name, .subs-row .report-row-name {
+    font-weight: 600;
+}
+.subs-row .report-covers, .subs-row .report-row-detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.subs-row .report-expect {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+.report-entry.unavailable, .report-detail.unavailable {
+    color: var(--muted);
+    font-style: italic;
+}
+.report-entry.unavailable .report-name {
+    font-weight: 400;
+}
+.report-state {
+    font-family: ui-monospace, monospace;
+}
+.report-detail h2 .report-kind {
+    margin-left: 0.25rem;
+}
+.report-detail .report-covers {
+    margin: 0 0 0.75rem;
+}
+.report-levels {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+.report-where, .report-presented {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
 .report-choices {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 1rem;
 }
-.report-choices-said { color: var(--muted); font-size: 0.85rem; }
+.report-choices-said {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
 .report-choice {
-    padding: 0.2rem 0.6rem; border: 1px solid var(--line); border-radius: 6px;
-    font-family: ui-monospace, monospace; color: inherit; text-decoration: none;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-family: ui-monospace, monospace;
+    color: inherit;
+    text-decoration: none;
 }
-.report-choice:hover { border-color: var(--accent); background: var(--accent-tint); }
-.report-choice.current { border-color: var(--accent); font-weight: 700; }
-.report-said { margin: 0 0 1rem; padding-left: 1.2rem; font-size: 0.85rem; }
+.report-choice:hover {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+}
+.report-choice.current {
+    border-color: var(--accent);
+    font-weight: 700;
+}
+.report-said {
+    margin: 0 0 1rem;
+    padding-left: 1.2rem;
+    font-size: 0.85rem;
+}
 
 /* The phone (ADR-0014, amendment 2026-10-14): the same pages on a narrow
    screen, in one column. Every row puts its name first and its evidence
@@ -1188,43 +2665,97 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
    Last in the sheet, so it wins over every grid above. */
 @media (max-width: 600px) {
     body {
-        padding: env(safe-area-inset-top) env(safe-area-inset-right)
-            env(safe-area-inset-bottom) env(safe-area-inset-left);
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+            env(safe-area-inset-left);
     }
 
-    .topnav { padding: 0 0.5rem; }
-    .topnav-link { display: inline-flex; align-items: center; min-height: 44px; }
+    .topnav {
+        padding: 0 0.5rem;
+    }
+    .topnav-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
 
     /* The Settings cog stays at the bar's right edge while the views wrap
        beside it, as at every width, and its panel is a sheet at the screen's
        foot, over a dimmed page. */
-    .settings { padding-left: 0.25rem; }
-    .settings-cog { min-width: 44px; min-height: 44px; }
-    .settings-backdrop { background: color-mix(in srgb, var(--ink) 50%, transparent); }
+    .settings {
+        padding-left: 0.25rem;
+    }
+    .settings-cog {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .settings-backdrop {
+        background: color-mix(in srgb, var(--ink) 50%, transparent);
+    }
     .settings-panel {
-        position: fixed; top: auto; left: 0; right: 0; bottom: 0;
-        border-bottom: 0; border-radius: 10px 10px 0 0;
+        position: fixed;
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border-bottom: 0;
+        border-radius: 10px 10px 0 0;
         padding: 1rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
     }
-    .settings-choice, .settings-link { min-height: 44px; }
-
-    .cluster-chooser, .scope-filter { padding-left: 1rem; padding-right: 1rem; }
-    .status-bar { padding-left: 0.75rem; padding-right: 0.75rem; }
-    .scope-filter { flex-wrap: wrap; }
-    .scope-filter-input { flex: 1 1 100%; min-height: 44px; }
-    .cluster-pick, .crumbs .crumb-btn, .crumb-link {
-        display: inline-flex; align-items: center; min-height: 44px;
+    .settings-choice, .settings-link {
+        min-height: 44px;
     }
 
-    .cluster { flex-wrap: wrap; margin: 0.75rem 1rem 0; }
-    .cluster .why-line { order: 1; flex: 1 1 100%; height: 1lh; }
-    .cluster .detail { margin-left: 0; }
+    .cluster-chooser, .scope-filter {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+    .status-bar {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+    .scope-filter {
+        flex-wrap: wrap;
+    }
+    .scope-filter-input {
+        flex: 1 1 100%;
+        min-height: 44px;
+    }
+    .cluster-pick, .crumbs .crumb-btn, .crumb-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
 
-    .stages { grid-template-columns: 1fr; gap: 0.5rem; padding: 0.75rem 1rem 0; }
-    .stage { min-height: 44px; }
+    .cluster {
+        flex-wrap: wrap;
+        margin: 0.75rem 1rem 0;
+    }
+    .cluster .why-line {
+        order: 1;
+        flex: 1 1 100%;
+        height: 1lh;
+    }
+    .cluster .detail {
+        margin-left: 0;
+    }
 
-    .drill, .list, .nodes { padding-left: 1rem; padding-right: 1rem; }
-    .list { max-height: none; overflow-y: visible; }
+    .stages {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem 0;
+    }
+    .stage {
+        min-height: 44px;
+    }
+
+    .drill, .list, .nodes {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+    .list {
+        max-height: none;
+        overflow-y: visible;
+    }
 
     /* A row: its dot, then its name, and beneath the name what it says. */
     .row, .nodes .row, .branch, .drill-leaf {
@@ -1232,40 +2763,80 @@ h2 small { font-weight: 400; color: var(--muted); margin-left: 0.5rem; }
         gap: 0.2rem 0.75rem;
         min-height: 44px;
     }
-    .row > :not(.dot), .branch > :not(.dot), .drill-leaf > :not(.dot) { grid-column: 2; }
-    .row .age { text-align: left; }
-    .row a.scope { display: flex; align-items: center; min-height: 44px; }
-    .row .evidence, .branch .evidence, .why .evidence {
-        white-space: normal; overflow-wrap: anywhere;
+    .row > :not(.dot), .branch > :not(.dot), .drill-leaf > :not(.dot) {
+        grid-column: 2;
     }
-    .why { display: flex; }
-    .act { min-height: 44px; justify-self: start; }
+    .row .age {
+        text-align: left;
+    }
+    .row a.scope {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .row .evidence, .branch .evidence, .why .evidence {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .why {
+        display: flex;
+    }
+    .act {
+        min-height: 44px;
+        justify-self: start;
+    }
 
-    .topology-canvas, .topology-legend { display: none; }
-    .topology-trail { margin: 0.75rem 1rem 0; flex-wrap: wrap; }
-    .topology-layout { grid-template-columns: 1fr; padding: 0.75rem 1rem 1rem; }
-    .topology-beneath a, .topology-trail a { display: inline-flex; align-items: center; min-height: 44px; }
+    .topology-canvas, .topology-legend {
+        display: none;
+    }
+    .topology-trail {
+        margin: 0.75rem 1rem 0;
+        flex-wrap: wrap;
+    }
+    .topology-layout {
+        grid-template-columns: 1fr;
+        padding: 0.75rem 1rem 1rem;
+    }
+    .topology-beneath a, .topology-trail a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
 
     /* A Report: its kind and its name, and beneath them, whole, what it
        covers and what to expect; a probed row the same. */
     .report-entries .subs-row, .report-rows .subs-row {
-        grid-template-columns: minmax(0, 1fr); gap: 0.2rem; min-height: 44px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.2rem;
+        min-height: 44px;
     }
-    .report-entries .subs-head, .report-rows .subs-head { display: none; }
-    .subs-row .report-covers, .subs-row .report-citation {
-        white-space: normal; overflow-wrap: anywhere;
+    .report-entries .subs-head, .report-rows .subs-head {
+        display: none;
     }
-    .subs-row a.report-name, .subs-row a.report-row-name, .report-choice,
-    .report-presented { display: inline-flex; align-items: center; min-height: 44px; }
+    .subs-row .report-covers, .subs-row .report-row-detail {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .subs-row a.report-name, .subs-row a.report-row-name, .report-choice, .report-presented {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
 
     .cluster-pick:hover:not(.current), .crumbs .crumb-btn:hover {
-        background: none; color: var(--muted);
+        background: none;
+        color: var(--muted);
     }
     .topnav-link:hover:not(.active), .settings-cog:hover:not([aria-expanded="true"]) {
-        background: none; color: #cbd5e0; border-color: transparent;
+        background: none;
+        color: #cbd5e0;
+        border-color: transparent;
     }
     .settings-choice:hover:not([aria-pressed="true"]), .settings-link:hover:not(.active) {
-        border-color: var(--line); background: var(--paper);
+        border-color: var(--line);
+        background: var(--paper);
     }
-    .stage:hover:not(.selected), .branch:hover { border-color: var(--line); }
+    .stage:hover:not(.selected), .branch:hover {
+        border-color: var(--line);
+    }
 }

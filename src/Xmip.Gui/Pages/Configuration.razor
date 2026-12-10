@@ -66,6 +66,16 @@
 
     private HashSet<string> Opens { get; set; } = [];
 
+    // Each kind beneath a node, <node>/ReceivePort, with its place in the
+    // runtime's order — by stage, and on a stage as it holds its kinds, a
+    // Receive Port before a Receive Location — and each scope that ends at a
+    // name of the kind its stage configures, <node>/ReceiveLocation/tcp: the
+    // index's own lists (ADR-0027, amendment 2026-12-09), held so a row's
+    // kind is a lookup however many Locations a cluster has.
+    private Dictionary<string, int> KindLevels { get; set; } = [];
+
+    private HashSet<string> ConfiguredNames { get; set; } = [];
+
     protected override void Read()
     {
         Index = Surface.Index();
@@ -75,6 +85,14 @@
         // everything beneath it, because a node named whole is a node with
         // its own tree.
         Refilter(Index);
+        KindLevels = ScopeTree.Stages
+            .SelectMany(Index.StageScopes)
+            .Select((scope, place) => (scope, place))
+            .ToDictionary(one => one.scope, one => one.place, StringComparer.Ordinal);
+        ConfiguredNames =
+        [
+            with(StringComparer.Ordinal), .. ScopeTree.Stages.SelectMany(Index.Configured),
+        ];
 
         TopologySnapshot topology = Surface.Topology();
         Drawn = topology.Nodes
@@ -90,10 +108,14 @@
     }
 
     // One level of the tree beneath a scope. Configuration order, not trouble
-    // order: the three stages in the order the message path runs them,
-    // everything else by name. A branch with children is a details element,
-    // open down to the stage, and open beyond it where it lies on the way to
-    // `trouble`, the leaf that explains its parent; a leaf is its row.
+    // order: each kind by the stage of the message path it begins, in the
+    // order the path runs them — Receive Ports and Receive Locations, then
+    // Subscriptions and Work Processes, then Send Ports (ADR-0027, amendment
+    // 2026-12-09) — on a stage in the runtime's order of its kinds, and by
+    // name within a kind. A branch with children is a
+    // details element, open down to the stage, and open beyond it where it
+    // lies on the way to `trouble`, the leaf that explains its parent; a leaf
+    // is its row.
     private RenderFragment Level(
         string scope, int depth, string? trouble, Carry? cluster, string? above) =>
         __builder =>
@@ -102,7 +124,8 @@
         [
             .. Filter.Only(Index.Branches(scope))
                 .Where(branch => Configured(branch.Scope, above))
-                .OrderBy(branch => StageOrder(branch.Label))
+                .OrderBy(branch => StageOrder(branch.Scope))
+                .ThenBy(branch => KindLevels.GetValueOrDefault(branch.Scope, int.MaxValue))
                 .ThenBy(branch => branch.Label, StringComparer.Ordinal),
         ];
 
@@ -142,21 +165,25 @@
         bool troubled = !branch.IsLeaf && branch.State != HealthState.Fine;
         <div class="tree-row @MoodClass.Of(branch.State)" id="@ScopeLink.Anchor(branch.Scope)">
             <span class="dot" title="severity @branch.Worst.Severity"></span>
-            <span class="kind">@kind</span>
-            @* A stage reads by its title, Work Process (ScopeIndex.Label). *@
-            <span class="label">@Index.Label(branch.Scope)</span>
+            <span class="kind" title="@KindSaid(kind)">@kind</span>
+            @* A kind reads by its title, Work Process, a name as configured
+               (ScopeIndex.Label); the whole scope is beneath it. *@
+            <span class="label" title="@branch.Scope">@Index.Label(branch.Scope)</span>
             <span class="mood">@mood</span>
             <span class="evidence" title="@Said(branch, troubled)">@Said(branch, troubled)</span>
             <span class="tree-links">
                 @if (troubled)
                 {
                     <a class="tree-link problem"
+                       title="The row of @branch.Worst.Scope, the leaf that explains this one"
                        href="@ScopeLink.Configuration(branch.Worst.Scope, cluster)">problem</a>
                 }
-                <a class="tree-link" href="@ScopeLink.Monitor(branch.Scope, cluster)">monitor</a>
+                <a class="tree-link" title="@branch.Scope on the Monitor, drilled to"
+                   href="@ScopeLink.Monitor(branch.Scope, cluster)">monitor</a>
                 @if (Topology(branch.Scope, cluster) is { } drawn)
                 {
-                    <a class="tree-link" href="@drawn">topology</a>
+                    <a class="tree-link" title="@branch.Scope on the Topology, where it is drawn"
+                       href="@drawn">topology</a>
                 }
             </span>
         </div>
@@ -228,13 +255,16 @@
     // statement (ADR-0056); where a node publishes it is observe's to say, not
     // a leaf's name. Then what the publisher's topology says the thing is —
     // cluster, node, stage, endpoint — and beneath an endpoint, the
-    // technology. Until 2026-09-25 the kind was read from the depth alone,
-    // which a System Tests cluster, its nodes beneath a `node` segment, put one
-    // level off: the rollup branch said NODE, the node said SCOPE and the
-    // receive stage said RECEIVE LOCATION. Where no topology is published the
-    // depth is all there is: the record names cluster, node and the three
-    // stages; beneath a stage sits the Location or Work Process and beneath
-    // that the technology (ADR-0027).
+    // technology. A kind beneath a node, <node>/ReceiveLocation, begins a
+    // stage whether or not the publisher drew it. Until 2026-09-25 the kind
+    // was read from the depth alone, which a System Tests cluster, its nodes
+    // beneath a `node` segment, put one level off: the rollup branch said
+    // NODE, the node said SCOPE and the receive stage said RECEIVE LOCATION.
+    // Where no topology is published the index says it: a scope that ends at
+    // a name of the kind its stage configures is that kind — a Receive
+    // Location, a Subscription, a Send Port — and beneath it sits the
+    // technology; a name directly beneath another kind is one of it, a
+    // Receive Port, a Work Process (ADR-0027, amendment 2026-12-09).
     private string Kind(string scope, string? above)
     {
         if (NodeCapability.Declared(scope, string.Empty) is not null)
@@ -247,6 +277,11 @@
             return English.Name(drawn.Kind);
         }
 
+        if (KindLevels.ContainsKey(scope))
+        {
+            return English.Name(TopologyNodeKind.Stage);
+        }
+
         string beneathEndpoint = English.Name(TopologyNodeKind.Endpoint);
 
         if (Drawn.Count > 0)
@@ -254,22 +289,45 @@
             return above == beneathEndpoint || above == "technology" ? "technology" : "scope";
         }
 
-        string[] parts = ScopeTree.Parts(scope);
+        string? configured = ScopeTree.Location(ScopeTree.Stage(scope));
 
-        return parts.Length switch
+        if (configured is not null && ConfiguredNames.Contains(scope))
+        {
+            return configured;
+        }
+
+        // A name directly beneath a kind, <node>/ReceivePort/Orders, is one
+        // of that kind, read by its title as the index says it.
+        string parent = ScopeTree.Parent(scope);
+
+        if (KindLevels.ContainsKey(parent))
+        {
+            return Index.Label(parent);
+        }
+
+        if (above is not null && (above == configured || above == "technology"))
+        {
+            return "technology";
+        }
+
+        return ScopeTree.Parts(scope).Length switch
         {
             1 => "cluster",
             2 => "node",
-            3 when ScopeTree.Stages.Contains(parts[2]) => "stage",
-            3 => "scope",
-            4 => ScopeTree.Location(ScopeTree.Stage(scope)) ?? "technology",
-            _ => "technology",
+            _ => "scope",
         };
     }
 
-    private static int StageOrder(string label)
+    // What a row's kind column means, said on its tooltip.
+    private static string KindSaid(string kind) =>
+        $"What this scope is: {kind} — the publisher's topology where it drew the scope, "
+        + "else the kind the scope ends at (ADR-0027)";
+
+    // Where a scope stands on the message path: the stage of its first kind,
+    // receive before process before send, and a scope on no stage after them.
+    private static int StageOrder(string scope)
     {
-        int index = ScopeTree.Stages.ToList().IndexOf(label);
+        int index = ScopeTree.Stages.ToList().IndexOf(ScopeTree.Stage(scope));
         return index < 0 ? ScopeTree.Stages.Count : index;
     }
 }

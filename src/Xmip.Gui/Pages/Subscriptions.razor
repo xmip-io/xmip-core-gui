@@ -4,8 +4,6 @@
 @using System.Globalization
 @using Xmip.Gui.Surface
 @inherits ClusterView
-@inject RoleContext Role
-@inject ProgramAudit Audited
 @inject NavigationManager Nav
 
 <PageTitle>Xmip — Subscriptions</PageTitle>
@@ -23,9 +21,12 @@
    it subscribes to and where it leads — with its state and what it picked up
    and holds. The drill is in the address, as every view's is: cluster, node,
    one Subscription, the pattern and the order are a link that reproduces the
-   view. An Operator pauses and resumes; an Observer is shown the list and no
-   act; nobody removes one here. Not an Event subscription, which hears what
-   Xmip did: that is the Event subscriptions view. *@
+   view. The view only finds Subscriptions: Pause and Resume are a
+   Subscription's, in the action bar over the rows selected or the one opened
+   (ADR-0052, amendment 2026-12-09) — an Operator takes them, every role sees
+   them, greyed with why where it may not; nobody removes one here. Not an
+   Event subscription, which hears what Xmip did: that is the Event
+   subscriptions view. *@
 <section class="drill subscriptions message-subscriptions">
     <DrillTrail Top="subscriptions" Location="@Asking.Location" Carried="@Carried"
                 At="@(at => Link(Asking with { Location = at, Name = null }))"
@@ -33,10 +34,10 @@
                     ? ($"subscription {name}", Link(Asking))
                     : null)" />
 
-    <ActNotes Refusal="@Refusal" Answer="@Answer" Counted="@Counted"
+    <ActNotes Refusal="@Refusal" Counted="@Counted"
               Where="@ActSaid.Where(Surface, "the node that routes by the Subscription")" />
 
-    <p class="subs-configured">@SubscriptionOperation.Configured</p>
+    <p class="subs-configured">@SubscriptionRecord.Configured</p>
 
     @if (Detail is { } one)
     {
@@ -68,15 +69,7 @@
             </dl>
             <h3>configuration</h3>
             <pre class="subs-configuration">@one.Configuration</pre>
-            @if (Role.MayOperate())
-            {
-                <div class="subs-acts">
-                    <SubscriptionActs Subscription="one" Acted="Act" />
-                    <span class="subs-act-said">
-                        @(one.Paused ? SubscriptionActs.ResumeSaid : SubscriptionActs.PauseSaid)
-                    </span>
-                </div>
-            }
+            <ActionBar Surface="Surface" Objects="[one]" Acted="Read" />
         </article>
     }
     else
@@ -86,8 +79,10 @@
                     At="@(node => Link(Asking with { Location = node, Name = null }))"
                     Figures="Figures" />
 
-        <SubscriptionTable Records="Shown" Query="Asking" Carried="@Carried"
-                           MayAct="Role.MayOperate()" Acted="Act" />
+        <ActionBar Surface="Surface" Objects="Picked.Of(Shown)" Acted="Read" />
+
+        <SubscriptionTable Records="Shown" Query="Asking" Carried="@Carried" Picked="Picked"
+                           PickedChanged="StateHasChanged" />
     }
 </section>
 
@@ -104,11 +99,12 @@
 
     private IReadOnlyList<SubscriptionRecord> Shown { get; set; } = [];
 
-    // What the query was refused, read again with the view; and what the
-    // last act said, which stays while the publications tick under it.
-    private string Refusal { get; set; } = string.Empty;
+    // The Subscriptions selected for the action bar, held across the view
+    // reading again.
+    private Selection Picked { get; } = new();
 
-    private string Answer { get; set; } = string.Empty;
+    // What the query was refused, read again with the view.
+    private string Refusal { get; set; } = string.Empty;
 
     private SubscriptionRecord? Detail =>
         Asking.Name is not null && Shown is [var one] ? one : null;
@@ -163,34 +159,4 @@
     private static string Figures(IEnumerable<SubscriptionRecord> node) =>
         $"{English.Figure((ulong)node.Sum(s => (long)s.PickedUp))} picked up · "
         + $"{English.Figure((ulong)node.Sum(s => (long)s.Held))} held";
-
-    // An act, by a role that may act: taken through the surface, recorded in
-    // this host's audit with what came of it (ADR-0062) under the action
-    // observe::Noun::Subscription gives it — subscription.<act> — and said.
-    // An Observer is shown no act; the one gate refuses an act whose
-    // caller's role may not act, and takes it as the proven caller (ADR-0009,
-    // amendment 2026-10-06).
-    private void Act((SubscriptionRecord Subscription, SubscriptionAct Act) asked)
-    {
-        (SubscriptionRecord subscription, SubscriptionAct act) = asked;
-        string word = SubscriptionOperation.Word(act);
-        string who = Role.Who ?? string.Empty;
-
-        SubscriptionOperation done = new GatedOperator(Surface, Role, Audited)
-            .Act(subscription, act, who, Role.Caller);
-        Audited.Record(
-            $"subscription.{word}",
-            ActSaid.Recorded(done.Outcome).Phase,
-            ActSaid.Recorded(done.Outcome).Severity,
-            done.Result,
-            new Dictionary<string, string>
-            {
-                ["node"] = subscription.Node,
-                ["subscription"] = subscription.Name,
-                ["application"] = subscription.Application,
-                ["who"] = who,
-            });
-        Answer = ActSaid.Answer(done.Outcome, done.Result);
-        Read();
-    }
 }

@@ -151,10 +151,10 @@ public static class ScopeLink
 
     /// <summary>
     /// The Instances view asking <paramref name="query"/>, on this cluster:
-    /// where the drill stands, the Work Process, the one Instance opened and
-    /// the order, by the names <see cref="WorkProcessInstanceQuery"/> gives
-    /// them, so a link reproduces the view (ADR-0066, amendments 2026-11-25
-    /// and 2026-12-08).
+    /// where the drill stands, the kind, the Definition, the one Instance
+    /// opened and the order, by the names <see cref="WorkProcessInstanceQuery"/>
+    /// gives them, so a link reproduces the view (ADR-0066, amendments
+    /// 2026-11-25, 2026-12-08 and 2026-12-09).
     /// </summary>
     public static string Instances(WorkProcessInstanceQuery query, Carry? carry = null)
     {
@@ -164,6 +164,7 @@ public static class ScopeLink
             "/instances",
             carry,
             ("location", query.Location),
+            ("kind", query.Kind),
             ("work-process", query.WorkProcess),
             ("instance", query.Instance),
             ("sort", query.Sort),
@@ -189,7 +190,7 @@ public static class ScopeLink
     /// The Reports view (ADR-0072, amendment 2026-11-10) at the level the
     /// address names, on this cluster: every Report; one
     /// <paramref name="report"/> and its parameter's choices; that Report
-    /// probed for one <paramref name="parameter"/> choice on a
+    /// opened for one <paramref name="parameter"/> choice on a
     /// <paramref name="node"/>, its tally and rows; and one
     /// <paramref name="row"/> in full. Each level is a link, so a link
     /// reproduces the view.

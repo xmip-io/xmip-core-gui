@@ -11,9 +11,11 @@ namespace Xmip.Gui.Test;
 /// What the owner sees of a node the run reads, his words of 2026-11-10 held
 /// (ADR-0052, amendment 2026-11-11): the Work Process card says no Work
 /// Process is placed while the process stage holds Subscriptions alone; a
-/// stage reads as the Work Process in the drill's crumbs and in the
-/// Configuration view; every row the Monitor lists says from and to; and a
-/// test's own verdict beneath a Receive Location is no configuration.
+/// kind reads by its title, Receive Location, in the drill's crumbs and in
+/// the Configuration view (ADR-0027, amendment 2026-12-09), where undrawn a
+/// name reads as the kind it is of, the kinds in the runtime's order; every
+/// row the Monitor lists says from and to; and a test's own verdict beneath
+/// a Receive Location is no configuration.
 /// </summary>
 public sealed class ServedWordsTest : BunitContext
 {
@@ -35,17 +37,17 @@ public sealed class ServedWordsTest : BunitContext
             real = ["{{Processor}}"]
 
             [[records]]
-            scope = "{{Node}}/receive/In"
+            scope = "{{Node}}/ReceiveLocation/In"
             state = "fine"
 
             [[records]]
-            scope = "{{Node}}/receive/In/delivery"
+            scope = "{{Node}}/ReceiveLocation/In/delivery"
             state = "stressed"
             severity = 60
             evidence = "a document no Subscription takes was dropped"
 
             [[records]]
-            scope = "{{Node}}/process/onward"
+            scope = "{{Node}}/Subscription/onward"
             state = "fine"
 
             [[subscriptions]]
@@ -65,7 +67,7 @@ public sealed class ServedWordsTest : BunitContext
             id = "node/{{Processor}}/receive/In"
             parent = "node/{{Processor}}/receive"
             kind = "endpoint"
-            scope = "{{Node}}/receive/In"
+            scope = "{{Node}}/ReceiveLocation/In"
 
             [[topology.links]]
             id = "in"
@@ -88,14 +90,14 @@ public sealed class ServedWordsTest : BunitContext
     }
 
     [Fact]
-    public void TheStageReadsAsTheWorkProcessInTheCrumbsAndTheConfiguration()
+    public void AKindReadsAsItsTitleInTheCrumbsAndTheConfiguration()
     {
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo(ScopeLink.Monitor($"{Node}/process"));
+            .NavigateTo(ScopeLink.Monitor($"{Node}/ReceiveLocation"));
         IRenderedComponent<Cluster> page = Render<Cluster>();
 
         Assert.Equal(
-            "Work Process",
+            "Receive Location",
             page.FindAll("nav.crumbs a.crumb-btn")[^1].TextContent);
 
         IRenderedComponent<Configuration> tree = Render<Configuration>();
@@ -103,9 +105,51 @@ public sealed class ServedWordsTest : BunitContext
         [
             .. tree.FindAll(".tree-row .label").Select(label => label.TextContent),
         ];
-        Assert.Contains("Work Process", labels);
-        Assert.DoesNotContain("process", labels);
+        Assert.Contains("Receive Location", labels);
+        Assert.Contains("Subscription", labels);
+        Assert.DoesNotContain("ReceiveLocation", labels);
         Assert.DoesNotContain("delivery", labels);
+    }
+
+    [Fact]
+    public void UndrawnARowReadsAsTheKindItIsOfInTheOrderTheRuntimeHoldsTheKinds()
+    {
+        string path = folder.Inside("undrawn.xmip");
+        File.WriteAllText(path, $$"""
+            node = "{{Names.Scope}}"
+
+            [[records]]
+            scope = "{{Node}}/WorkProcess/Assembly"
+            state = "fine"
+
+            [[records]]
+            scope = "{{Node}}/ReceiveLocation/Returns"
+            state = "fine"
+
+            [[records]]
+            scope = "{{Node}}/ReceivePort/Orders/ReceiveLocation/In"
+            state = "fine"
+            """);
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(path)));
+        IRenderedComponent<Configuration> tree = Render<Configuration>();
+
+        string[] named =
+        [
+            "ReceivePort/Orders",
+            "WorkProcess/Assembly",
+            "ReceiveLocation/Returns",
+            "ReceivePort/Orders/ReceiveLocation/In",
+        ];
+        Assert.Equal(
+            ["Receive Port", "Work Process", "Receive Location", "Receive Location"],
+            named.Select(scope => ClusterViewsTest.KindOf(tree, $"{Node}/{scope}")));
+        string[] kinds = ["ReceivePort", "ReceiveLocation", "WorkProcess"];
+        string[] anchors = [.. kinds.Select(kind => ScopeLink.Anchor($"{Node}/{kind}"))];
+        Assert.Equal(
+            anchors,
+            tree.FindAll(".tree-row")
+                .Select(row => row.Id ?? string.Empty)
+                .Where(id => anchors.Contains(id)));
     }
 
     [Fact]
