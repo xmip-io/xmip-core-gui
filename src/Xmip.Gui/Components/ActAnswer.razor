@@ -1,0 +1,18 @@
+@* What an act came to, or what a query was refused, said once for every
+   view (ActSaid.Answer words it): one quiet line, a refusal in words and in
+   red, and nothing before there is anything to say. The subscriptions views
+   say it above their rows (ActNotes), the Monitor above the rows of the
+   section its Pause or Resume was pressed in. *@
+@if (Said.Length > 0)
+{
+    <p class="subs-said @(Said.StartsWith("REFUSED", StringComparison.Ordinal) ? "refused" : "")">
+        @Said
+    </p>
+}
+
+@code {
+    /// <summary>What to say; empty before an act, or where nothing was
+    /// refused.</summary>
+    [Parameter]
+    public string Said { get; set; } = string.Empty;
+}

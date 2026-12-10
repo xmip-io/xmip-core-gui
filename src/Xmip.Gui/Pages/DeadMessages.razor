@@ -3,8 +3,6 @@
 @using Xmip.Operate
 @using Xmip.Gui.Surface
 @inherits ClusterView
-@inject RoleContext Role
-@inject ProgramAudit Audited
 @inject NavigationManager Nav
 
 <PageTitle>Xmip — Dead Message Queue</PageTitle>
@@ -21,9 +19,12 @@
    cluster and node, as every view drills; one opened shows its gate
    verdicts, its promoted properties and every Subscription's decline. The
    drill is in the address: cluster, node, one Message, the pattern and the
-   order are a link that reproduces the view. An Operator replays once a
-   Subscription is added or fixed; an Observer is shown the list and no
-   act. *@
+   order are a link that reproduces the view. The view only finds Messages:
+   a Dead Message is a Message with no Journey, and its Replay is the
+   Message's, in the action bar over the rows selected or the one opened
+   (ADR-0052, amendment 2026-12-09) — an Operator replays once a
+   Subscription is added or fixed; every role sees it, greyed with why where
+   it may not. *@
 <section class="drill subscriptions dead-message-queue">
     <DrillTrail Top="dead message queue" Location="@Asking.Location" Carried="@Carried"
                 At="@(at => Link(Asking with { Location = at, Message = null }))"
@@ -31,12 +32,12 @@
                     ? ($"message {message}", Link(Asking))
                     : null)" />
 
-    <ActNotes Refusal="@Refusal" Answer="@Answer" Counted="@Counted"
+    <ActNotes Refusal="@Refusal" Counted="@Counted"
               Where="@ActSaid.Where(Surface, "the node whose queue keeps the Message")" />
 
     @if (Detail is { } one)
     {
-        <DeadMessageDetail Message="one" MayAct="Role.MayOperate()" Acted="Act" />
+        <DeadMessageDetail Message="one" Surface="Surface" Acted="Read" />
     }
     else
     {
@@ -46,8 +47,11 @@
                     At="@(node => Link(Asking with { Location = node, Message = null }))"
                     Figures="Figures" />
 
-        <DeadMessageTable Records="Shown" Query="Asking" Carried="@Carried"
-                          MayAct="Role.MayOperate()" Acted="Act" PathOf="Surface.FromTo" />
+        <ActionBar Surface="Surface" Objects="Picked.Of(Shown)" Acted="Read" />
+
+        <DeadMessageTable Records="Shown" Query="Asking" Carried="@Carried" Picked="Picked"
+                          PickedChanged="StateHasChanged" PathOf="Surface.FromTo"
+                          Index="Surface.Index()" />
     }
 </section>
 
@@ -64,11 +68,12 @@
 
     private IReadOnlyList<DeadMessageRecord> Shown { get; set; } = [];
 
-    // What the query was refused, read again with the view; and what the
-    // last act said, which stays while the publications tick under it.
-    private string Refusal { get; set; } = string.Empty;
+    // The Messages selected for the action bar, held across the view reading
+    // again.
+    private Selection Picked { get; } = new();
 
-    private string Answer { get; set; } = string.Empty;
+    // What the query was refused, read again with the view.
+    private string Refusal { get; set; } = string.Empty;
 
     private DeadMessageRecord? Detail =>
         Asking.Message is not null && Shown is [var one] ? one : null;
@@ -125,32 +130,4 @@
 
     private static string Figures(IEnumerable<DeadMessageRecord> node) =>
         $"{English.Figure((ulong)node.Sum(m => m.Declines.Count))} decline(s)";
-
-    // A Replay, through the one gate as the proven caller (ADR-0009,
-    // amendment 2026-10-06), which refuses one whose role may not act;
-    // recorded in this host's audit with what came of it (ADR-0062) under the
-    // action observe::Noun::DeadMessage gives it — dead-message.replay — and
-    // said. An Observer is shown no act.
-    private void Act((DeadMessageRecord Message, DeadMessageAct Act) asked)
-    {
-        (DeadMessageRecord message, DeadMessageAct act) = asked;
-        string action = $"{DeadMessageOperation.Noun}.{DeadMessageOperation.Word(act)}";
-        string who = Role.Who ?? string.Empty;
-
-        DeadMessageOperation done = new GatedOperator(Surface, Role, Audited)
-            .Act(message, act, who, Role.Caller);
-        Audited.Record(
-            action,
-            ActSaid.Recorded(done.Outcome).Phase,
-            ActSaid.Recorded(done.Outcome).Severity,
-            done.Result,
-            new Dictionary<string, string>
-            {
-                ["node"] = message.Node,
-                ["message"] = message.Message,
-                ["who"] = who,
-            });
-        Answer = ActSaid.Answer(done.Outcome, done.Result);
-        Read();
-    }
 }

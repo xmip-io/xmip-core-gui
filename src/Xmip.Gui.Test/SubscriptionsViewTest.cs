@@ -1,8 +1,9 @@
+using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Xmip.Gui.Components;
 using Xmip.Gui.Pages;
+using Xmip.Operate;
 using Xmip.Surface;
 
 namespace Xmip.Gui.Test;
@@ -14,10 +15,11 @@ namespace Xmip.Gui.Test;
 /// same date). Rendered over a publication of the test cluster whose receiving
 /// and sending nodes route by three Subscriptions: the list,
 /// the drill to a node and to one Subscription with its configuration as the
-/// file says it, the acts an Operator asks — Pause and Resume, never Remove —
+/// file says it, the actions of the selected on the one action bar — Pause
+/// and Resume, never Remove, one greyed where it does not apply with why —
 /// declined by the snapshot, which is never acted on (ADR-0014, amendment
-/// 2026-11-13), the list an Observer is shown without them, and every act in
-/// the host's audit as <c>subscription.&lt;act&gt;</c>.
+/// 2026-11-13), every action greyed for an Observer, and every action in the
+/// host's audit as <c>subscription.&lt;action&gt;</c>.
 /// </summary>
 public sealed class SubscriptionsViewTest : BunitContext
 {
@@ -43,7 +45,7 @@ public sealed class SubscriptionsViewTest : BunitContext
             + Entry(Receiver, "structured", "active", 12, 0)
             + Entry(Receiver, "edi", "paused", 3, 9)
             + Entry(Sender, "flat", "active", 40, 0));
-        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
 
@@ -147,44 +149,75 @@ public sealed class SubscriptionsViewTest : BunitContext
     }
 
     [Fact]
-    public void AnObserverIsShownTheListAndNoAct()
+    public void AnObserverIsShownEveryActionGreyedWithTheRefusal()
     {
         IRenderedComponent<Subscriptions> list = At("/subscriptions", Role.Observer);
-        Assert.Empty(list.FindAll("button"));
+        Assert.Empty(list.FindAll(".action-bar"));
+
+        list.Find(".subs-head input.pick").Change(true);
+
+        Assert.Equal(["Pause", "Resume"], Bar.Actions(list, "subscription"));
+        Assert.All(list.FindAll(".action-bar button.action"), button =>
+        {
+            Assert.Equal("true", button.GetAttribute("aria-disabled"));
+            Assert.StartsWith("REFUSED:", button.GetAttribute("title"), StringComparison.Ordinal);
+            Assert.Contains("only an Operator acts", button.GetAttribute("title"),
+                StringComparison.Ordinal);
+        });
+
+        // A greyed action asks nothing: no preview, no act.
+        list.Find(".action-bar button[data-action=pause]").Click();
+        Assert.Empty(list.FindAll(".action-preview"));
 
         Services.GetRequiredService<NavigationManager>().NavigateTo(
             $"/subscriptions?location={AtReceiver}&name=edi");
         IRenderedComponent<Subscriptions> one = Render<Subscriptions>();
         Assert.Single(one.FindAll(".subs-detail"));
-        Assert.Empty(one.FindAll("button"));
+        Assert.All(
+            one.FindAll(".subs-detail .action-bar button.action"),
+            button => Assert.Equal("true", button.GetAttribute("aria-disabled")));
         Assert.Empty(ActsAsked.Of(Audited, Receiver, "subscription"));
     }
 
     [Fact]
-    public void AnOperatorPausesAndResumesAndIsOfferedNoRemove()
+    public void AnOperatorPausesAndResumesTheSelectedAndIsOfferedNoRemove()
     {
         IRenderedComponent<Subscriptions> page = At("/subscriptions", Role.Operator);
 
+        // Nothing is selected: no bar. Every row its checkbox, the head one
+        // for every row shown.
+        Assert.Empty(page.FindAll(".action-bar"));
+        Assert.Equal(4, page.FindAll("input.pick").Count);
+
+        page.FindAll("div.subs-row:not(.subs-head) input.pick")[2].Change(true);
+
+        // structured, active: Pause applies, Resume is greyed with why.
+        Assert.Equal(["Pause", "Resume"], Bar.Actions(page, "subscription"));
         Assert.Equal(
-            ["Resume", "Pause", "Pause"],
-            page.FindAll("button").Select(button => button.TextContent.Trim()));
-        Assert.Equal(SubscriptionActs.ResumeSaid, page.FindAll("button")[0].GetAttribute("title"));
-        Assert.Equal(SubscriptionActs.PauseSaid, page.FindAll("button")[1].GetAttribute("title"));
+            "false", page.Find("button[data-action=pause]").GetAttribute("aria-disabled"));
+        Assert.Equal(
+            "true", page.Find("button[data-action=resume]").GetAttribute("aria-disabled"));
+        Assert.Contains("not paused", page.Find("button[data-action=resume]").GetAttribute("title"),
+            StringComparison.Ordinal);
         // Nothing offers to remove one; the view says where that is done.
         Assert.DoesNotContain("remove", page.Markup.Replace(
-            SubscriptionOperation.Configured, string.Empty, StringComparison.Ordinal),
+            SubscriptionRecord.Configured, string.Empty, StringComparison.Ordinal),
             StringComparison.OrdinalIgnoreCase);
         Assert.Equal(
-            SubscriptionOperation.Configured, page.Find(".subs-configured").TextContent);
+            SubscriptionRecord.Configured, page.Find(".subs-configured").TextContent);
 
-        page.FindAll("button")[2].Click();
-        page.FindAll("button")[0].Click();
+        Bar.Take(page, "pause");
+
+        page.FindAll("div.subs-row:not(.subs-head) input.pick")[2].Change(false);
+        page.FindAll("div.subs-row:not(.subs-head) input.pick")[0].Change(true);
+        Bar.Take(page, "resume");
 
         Assert.Equal(
             ["subscription.pause structured", "subscription.resume edi"],
             ActsAsked.Of(Audited, Receiver, "subscription"));
+        // A snapshot is never acted on: said per object, in its words.
         Assert.Contains(
-            SnapshotOperator.NotActed, page.Find(".subs-said").TextContent,
+            SnapshotOperator.NotActed, page.Find(".action-result .action-said").TextContent,
             StringComparison.Ordinal);
 
         string audit = File.ReadAllText(Path.Combine(Audited, "audit.toml"));
@@ -194,15 +227,19 @@ public sealed class SubscriptionsViewTest : BunitContext
     }
 
     [Fact]
-    public void AnOpenedSubscriptionIsActedOnAndSaysWhatTheActDoes()
+    public void AnOpenedSubscriptionShowsItsActionsAndPauseGreyedWhilePaused()
     {
         IRenderedComponent<Subscriptions> page = At(
             $"/subscriptions?location={AtReceiver}&name=edi", Role.Operator);
 
-        Assert.Equal("Resume", page.Find(".subs-detail button").TextContent.Trim());
-        Assert.Equal(SubscriptionActs.ResumeSaid, page.Find(".subs-act-said").TextContent.Trim());
+        IElement pause = page.Find(".subs-detail button[data-action=pause]");
+        Assert.Equal("true", pause.GetAttribute("aria-disabled"));
+        Assert.Contains("already paused", pause.GetAttribute("title"), StringComparison.Ordinal);
+        Assert.Equal(
+            "false",
+            page.Find(".subs-detail button[data-action=resume]").GetAttribute("aria-disabled"));
 
-        page.Find(".subs-detail button").Click();
+        Bar.Take(page, "resume");
 
         Assert.Equal(
             ["subscription.resume edi"], ActsAsked.Of(Audited, Receiver, "subscription"));

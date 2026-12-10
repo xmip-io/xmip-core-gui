@@ -8,49 +8,21 @@ using Xmip.Surface;
 namespace Xmip.Gui.Test;
 
 /// <summary>
-/// A probed Report's rows in the Reports view (ADR-0072, amendment
-/// 2026-12-08): shown under the columns the Quest names, each heading's
-/// tooltip what its column means and each row's what the runtime says of
-/// it; a Quest taking no parameter, as the Firewall Report, probed at once,
-/// its rows already in full and linking nowhere further.
+/// A Quest taking no parameter in the Reports view, as the Firewall Report
+/// (ADR-0072, amendments 2026-12-08 and 2026-12-09): opened at once, a row
+/// per crossing in the one shape every Report answers, each linking to
+/// itself in full, and given the publication the view follows, asked once
+/// when it opens and never on a tick.
 /// </summary>
 public sealed partial class ReportsViewTest
 {
     [Fact]
-    public void TheTallyAndTheRowsAreHeadedInTheRuntimesWords()
-    {
-        string node = Configured.WithRole("storage");
-        Hosting(desktop: true, node: node);
-        ReportEntry quest = Probing(ReportCatalog.List(Audit));
-        string choice = quest.Parameter!.Choices[0];
-        ReportProbe probe = new(quest.Name, Configured.Path) { Parameter = choice, Node = node };
-        ReportProbed probed = ReportCatalog.Open(probe, Audit);
-
-        IRenderedComponent<Reports> page = At(
-            ScopeLink.Reports(report: quest.Name, parameter: choice));
-
-        Assert.Equal(
-            probed.Tally.Select(count => (count.State, $"{count.Count}")),
-            page.FindAll(".report-tally dt.report-count").Select(state => (
-                state.TextContent.Trim(), state.NextElementSibling!.TextContent.Trim())));
-        IElement[] headings = [.. page.FindAll(".report-rows .subs-head span")];
-        Assert.Equal(
-            probed.Columns.Select(column => (column.Heading, column.Means)),
-            headings.Select(heading => (
-                heading.TextContent.Trim(), heading.GetAttribute("title") ?? string.Empty)));
-        Assert.Equal(probed.Row, page.Find(".report-rows").GetAttribute("aria-label"));
-    }
-
-    [Fact]
-    public void AQuestTakingNoParameterIsProbedAtOnceItsRowsInFullEachExplainingItself()
+    public void AQuestTakingNoParameterIsOpenedAtOnceEachRowLinkingToItselfInFull()
     {
         string node = Configured.WithRole("receiving");
         using SnapshotOperator followed = new(Fixture("cluster.xmip"));
         Hosting(desktop: true, node: node, followed: followed);
-        ReportEntry quest = ReportCatalog.List(Audit).Entries.First(entry => entry is
-        {
-            Kind: ReportKind.Quest, Available: true, Parameter: null, Levels.Count: 2,
-        });
+        ReportEntry quest = Parameterless();
         ReportProbed probed = ReportCatalog.Open(
             new ReportProbe(quest.Name, Configured.Path)
             {
@@ -62,21 +34,20 @@ public sealed partial class ReportsViewTest
         IRenderedComponent<Reports> page = At(ScopeLink.Reports(report: quest.Name));
 
         Assert.NotNull(page.Find(".report-tally"));
-        // Probed at once, with no choice to make: no Report's first level,
-        // and each node offered, as for any probe.
+        // Opened at once, with no choice to make: no Report's first level,
+        // and each node offered, as for any opening.
         Assert.Empty(page.FindAll("ol.report-levels"));
         Assert.NotEmpty(page.FindAll("nav.report-nodes a.report-choice"));
         IElement[] rows = [.. page.FindAll(".report-rows .report-row")];
         Assert.Equal(probed.Rows.Count, rows.Length);
-        Assert.Empty(page.FindAll(".report-rows a.report-row-name"));
-        Assert.All(rows, row =>
-        {
-            Assert.NotEmpty(row.GetAttribute("title") ?? string.Empty);
-            Assert.Equal(probed.Columns.Count, row.QuerySelectorAll("span").Length);
-            Assert.All(row.QuerySelectorAll("span"), cell =>
-                Assert.NotEmpty(cell.GetAttribute("title") ?? string.Empty));
-        });
-        Assert.Equal(probed.Rows[0].Says, rows[0].GetAttribute("title"));
+        Assert.Equal(
+            probed.Rows.Select(row => (row.State, row.Name, row.Detail)),
+            rows.Select(row => (
+                row.QuerySelector(".report-state")!.TextContent.Trim(),
+                row.QuerySelector("a.report-row-name")!.TextContent.Trim(),
+                row.QuerySelector(".report-row-detail")!.TextContent.Trim())));
+        Assert.All(rows, row => Assert.NotEmpty(
+            row.QuerySelector("a.report-row-name")!.GetAttribute("title") ?? string.Empty));
     }
 
     [Fact]
@@ -88,10 +59,7 @@ public sealed partial class ReportsViewTest
             Publication = File.ReadAllText(Fixture("cluster.xmip")),
         };
         Hosting(desktop: true, node: node, followed: followed);
-        ReportEntry quest = ReportCatalog.List(Audit).Entries.First(entry => entry is
-        {
-            Kind: ReportKind.Quest, Available: true, Parameter: null, Levels.Count: 2,
-        });
+        ReportEntry quest = Parameterless();
         ReportProbed counted = ReportCatalog.Open(
             new ReportProbe(quest.Name, Configured.Path)
             {
@@ -105,7 +73,17 @@ public sealed partial class ReportsViewTest
 
         Assert.Equal(1, followed.PublicationsAsked);
         Assert.Equal(
-            counted.Rows.Select(row => row.Says),
-            page.FindAll(".report-rows .report-row").Select(row => row.GetAttribute("title")));
+            counted.Rows.Select(row => row.State),
+            page.FindAll(".report-rows .report-row .report-state")
+                .Select(state => state.TextContent.Trim()));
+    }
+
+    // The first Quest built that takes no parameter, as the Firewall Report.
+    private ReportEntry Parameterless()
+    {
+        return ReportCatalog.List(Audit).Entries.First(entry => entry is
+        {
+            Kind: ReportKind.Quest, Available: true, Parameter: null,
+        });
     }
 }

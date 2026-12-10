@@ -18,20 +18,23 @@
    and what not, Quest. I just want the user to know that a report may go
    quicker than a report based on quests"). The list, each kind, every word
    and each probe are the runtime's, xmip_operate.h section 25, read through
-   ReportCatalog; this page keeps no list. A quick Report opens at the view
-   that already presents it. A Quest's opens here, and the level is in the
-   address: the Report and its parameter's choices; the Report probed for a
-   choice on a node, its tally and a row per requirement, or, one taking no
-   parameter as the Firewall Report, probed at once, a row per crossing of
+   ReportCatalog; this page keeps no list. A quick Report another view
+   presents opens at that view. One the runtime opens — a quick one it reads,
+   or a Quest's (amendment 2026-12-09) — opens here, and the level is in the
+   address: the Report and its parameter's choices; the Report opened for a
+   choice on a node, its tally and a row per item, or, one taking no
+   parameter as the Firewall Report, opened at once, a row per crossing of
    every node, counted from the publication this view follows (ADR-0072,
-   amendment 2026-12-08); one requirement in full. A Quest probes the cluster.xmip this desktop edits (ReportHosting,
-   over its SliceDelivery) and changes nothing, so every role may list and
-   probe, an Observer included; the runtime audits each probe under this
-   host's program, where the list reads its time back, and where it cannot
-   the list is shown all the same with the runtime's sentence. A host with no
-   cluster.xmip — the web — lists every Report and says where a Quest is
-   probed; a remote build — the phone — carries no Reports, and the page says
-   so in the runtime's words. *@
+   amendment 2026-12-08); one row in full. It opens
+   on the cluster.xmip this host names (ReportHosting, over its
+   SliceDelivery: the one the desktop edits, or the one a web host's gui.toml
+   names) and changes nothing, so every role may list and open, an Observer
+   included; the runtime audits each opening under this host's program, a
+   Quest's where the list reads its time back, and where it cannot the list
+   is shown all the same with the runtime's sentence. A host that names no
+   cluster.xmip lists every Report and says where one is opened; a remote
+   build — the phone — carries no Reports, and the page says so in the
+   runtime's words. *@
 <section class="drill reports">
     <DrillTrail Top="reports" At="@(_ => ScopeLink.Reports(Carried))" Carried="@Carried"
                 Steps="@(Crumbs.ToArray())" />
@@ -92,16 +95,17 @@
     // nothing again, and probes nothing again; a move does.
     private string? readAt;
 
-    // What this host hosts the view with (ReportHosting.Add on the desktop);
-    // the runtime this process loaded and no file where it registered none.
+    // What this host hosts the view with (ReportHosting.Add on the desktop,
+    // and on a web host whose gui.toml names a cluster.xmip); the runtime
+    // this process loaded and no file where it registered none.
     private ReportHosting Hosting =>
         Services.GetService<ReportHosting>() ?? ReportHosting.Loaded;
 
-    // The cluster's file this host probes, with the node configured here;
-    // null on a host that edits none.
+    // The cluster's file this host opens Reports on, with the node
+    // configured here; null on a host that names none.
     private SliceDelivery? Delivery => Hosting.Probed;
 
-    // The steps below the top: the Report, its probe and one row.
+    // The steps below the top: the Report, what it opened and one row.
     private IEnumerable<(string Label, string Href)> Crumbs
     {
         get
@@ -122,7 +126,7 @@
                 yield return (said, ScopeLink.Reports(
                     Carried, report, AskedParameter, AskedNode));
 
-                if (probed.Requirement is { } one)
+                if (probed.Full is { } one)
                 {
                     yield return (one.Name, ScopeLink.Reports(
                         Carried, report, AskedParameter, AskedNode, one.Name));
@@ -177,27 +181,27 @@
 
         if (Opened is not null && Asking(Opened))
         {
-            Probe(reports, Opened);
+            Open(reports, Opened);
         }
     }
 
-    // Whether the address asks the Report probed: a choice of its parameter
-    // or a row is named, or it is a Quest built with no parameter to choose.
-    // A quick Report, or one not available, asked so is refused by the
-    // runtime, in its words.
+    // Whether the address asks the Report opened: a choice of its parameter
+    // or a row is named, or the runtime opens it with no parameter to
+    // choose. A Report another view presents, or one not available, asked so
+    // is refused by the runtime, in its words.
     private bool Asking(ReportEntry entry) =>
         AskedParameter is not null
         || AskedRow is not null
-        || entry is { Kind: ReportKind.Quest, Available: true, Parameter: null };
+        || entry is { Opens: true, Parameter: null };
 
-    // The probe of the cluster's file this desktop edits, on the node the
-    // address names, else the one configured here, given the publication
+    // The Report opened on the cluster's file this host names, on the node
+    // the address names, else the one configured here, given the publication
     // this view follows, asked here and never on a tick, which the Firewall
     // Report counts each crossing's attempts from; the runtime refuses a
     // cluster's file with no node, naming its nodes, and every one is
-    // offered. A host with none probes nothing, and the entry says where a
-    // Quest is probed.
-    private void Probe(RuntimeReports reports, ReportEntry entry)
+    // offered. A host that names none opens nothing, and the entry says
+    // where a Report is opened.
+    private void Open(RuntimeReports reports, ReportEntry entry)
     {
         if (Delivery is not { } delivery)
         {
