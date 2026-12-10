@@ -78,13 +78,17 @@ public sealed partial class Audit
 
         try
         {
-            Found = Audited.Read(Asking with { Limit = Shown });
-            Said = Found.File.Length == 0 ? English.NoAuditDirectory() : Remote;
-        }
-        catch (ArgumentException refused)
-        {
-            Found = null;
-            Said = English.Refusal(refused);
+            if (Audited.TryRead(
+                Asking with { Limit = Shown }, out AuditRead? found, out string? refusal))
+            {
+                Found = found;
+                Said = found.File.Length == 0 ? English.NoAuditDirectory() : Remote;
+            }
+            else
+            {
+                Found = null;
+                Said = refusal;
+            }
         }
         catch (Exception unread) when (unread is IOException or InvalidOperationException)
         {
