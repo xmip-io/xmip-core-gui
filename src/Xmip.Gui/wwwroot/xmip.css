@@ -108,9 +108,10 @@
 
     /* Ink is the brand's dark: the bar's ground in either theme, the text on
        the bar's accent, and the text on the accent unless the accent says
-       otherwise (--on-accent). The page's own text and paper follow the
-       theme. */
+       otherwise (--on-accent). On ink, the bar's links and buttons are
+       --on-ink. The page's own text and paper follow the theme. */
     --ink: #1a202c;
+    --on-ink: #cbd5e0;
     --text: light-dark(#1a202c, #e2e8f0);
     --muted: light-dark(#718096, #a0aec0);
     --line: light-dark(#e2e8f0, #2d3748);
@@ -120,6 +121,10 @@
     /* The paint of whatever mood an element sits in; outside one, the text's
        own color. */
     --mood: currentColor;
+
+    /* A session's line on the topology and its entry in the legend: a
+       pattern's paint, never a mood's. */
+    --session: #805ad5;
 }
 
 /* The frame fills the window, so no edge shows the other theme's ground. */
@@ -164,7 +169,7 @@
 
 body {
     margin: 0;
-    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: 14px/1.5 system-ui, sans-serif;
     color: var(--text);
     background: var(--ground);
 }
@@ -319,7 +324,7 @@ body {
 }
 
 /* A pattern that matched nothing says so, in the estate's words, where the
-   eye already is. It is a refusal, not a mood, so it borrows no mood colour
+   eye already is. It is a refusal, not a mood, so it borrows no mood color
    but the one the estate paints a refusal with. */
 .scope-filter-said {
     color: var(--muted);
@@ -502,7 +507,7 @@ h2 small {
     color: var(--text);
     background: var(--paper);
     border-top: 3px solid var(--red);
-    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 -1px 2px rgb(0 0 0 / 10%);
 }
 #blazor-error-ui .reload {
     color: var(--accent-deep);
@@ -517,7 +522,7 @@ h2 small {
 
 /* The circuit dropped (the web host's ReconnectModal). blazor.web.js sets
    components-reconnect-state on the element; one word shows per state, and
-   nothing shows at all until it does. The estate's words and colours, not the
+   nothing shows at all until it does. The estate's words and colors, not the
    framework's box (the owner, 2026-09-14). */
 #components-reconnect-modal {
     display: none;
@@ -538,7 +543,7 @@ h2 small {
     color: var(--text);
     background: var(--paper);
     border-top: 3px solid var(--accent);
-    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 -1px 2px rgb(0 0 0 / 10%);
 }
 #components-reconnect-modal[components-reconnect-state="failed"] .reconnect-panel,
 #components-reconnect-modal[components-reconnect-state="rejected"] .reconnect-panel {
@@ -594,7 +599,7 @@ h2 small {
 }
 
 /* Holding says why (ADR-0052): beside the word, the worst leaf beneath the
-   scope, its mood, its evidence and how old that is. The mood's colour is
+   scope, its mood, its evidence and how old that is. The mood's color is
    the dot's: --mood, from the color name the runtime gives the mood
    (ADR-0041). */
 .why {
@@ -934,7 +939,7 @@ h2 small {
     flex: none;
 }
 .topnav-link {
-    color: #cbd5e0;
+    color: var(--on-ink);
     text-decoration: none;
     font-weight: 600;
     font-size: 0.9rem;
@@ -965,7 +970,7 @@ h2 small {
     opacity: 0.5;
 }
 .topnav-move, .settings-cog {
-    color: #cbd5e0;
+    color: var(--on-ink);
     background: none;
     border: 1px solid transparent;
     font: inherit;
@@ -1570,7 +1575,7 @@ h2 small {
     stroke-dasharray: 4 7;
 }
 .topology-link.session .link-line {
-    stroke: #805ad5;
+    stroke: var(--session);
 }
 .topology-link.publish-consume .link-line {
     stroke: var(--orange);
@@ -1759,8 +1764,8 @@ h2 small {
 /* Where Visualize Integration is Off, or the reader asked for reduced motion
    whatever is chosen, the same pulses stand along the line and a node that
    carried traffic keeps its ring at the strength of what moved, so where
-   traffic is still shows. Each rule
-   here comes after the one it overrides, and is at least as specific. */
+   traffic is still shows. Each rule here comes after the one it overrides,
+   and is at least as specific. */
 .topology-link .pulses-still {
     display: none;
 }
@@ -1810,7 +1815,7 @@ h2 small {
     font-size: 0.78rem;
     background: var(--paper);
 }
-@media (min-width: 851px) {
+@media (width > 850px) {
     .themed:has(> .topology-layout) {
         display: flex;
         flex-direction: column;
@@ -1855,7 +1860,7 @@ h2 small {
     border-color: var(--orange);
 }
 .topology-legend .session i {
-    border-color: #805ad5;
+    border-color: var(--session);
 }
 .topology-legend .retry i {
     border-color: var(--red);
@@ -1868,7 +1873,7 @@ h2 small {
     border-top: 1.5px solid var(--muted);
 }
 
-@media (max-width: 850px) {
+@media (width <= 850px) {
     .topology-layout {
         grid-template-columns: 1fr;
     }
@@ -2315,9 +2320,9 @@ h2 small {
 
 /* The one action bar (ActionBar.razor; ADR-0052, amendment 2026-12-09):
    the selected, grouped by type, each group under its type's name with
-   every action the type declares. One that does not apply is greyed and
+   every action the type declares. One that does not apply is grayed and
    still says why in its tooltip, so it keeps the pointer's help cursor
-   rather than looking dead, as the Monitor's greyed Pause and Resume do. The
+   rather than looking dead, as the Monitor's grayed Pause and Resume do. The
    preview, the confirmation and what came of each object sit beneath, quiet
    as evidence is; a refusal in red. */
 .action-bar {
@@ -2533,9 +2538,8 @@ input.pick {
    its name beside it in the legend alone (amendment 2026-11-12): a page for
    a Report, of data that already exists; the page under a magnifying glass
    for a Probing report, of what a Quest probes first. Neither is the brand
-   or a mood, so neither is
-   colored, and a state is a word, never painted. One not yet available is
-   muted and in italics and says so in words. */
+   or a mood, so neither is colored, and a state is a word, never painted.
+   One not yet available is muted and in italics and says so in words. */
 .report-entries .subs-row {
     grid-template-columns: 8.5rem minmax(10rem, 16rem) minmax(12rem, 1fr) 11rem;
 }
@@ -2663,7 +2667,7 @@ input.pick {
    tints, which a tap leaves stuck, are let go. The topology's drawing
    collapses: its inspector lists what it draws, each a link to its drill.
    Last in the sheet, so it wins over every grid above. */
-@media (max-width: 600px) {
+@media (width <= 600px) {
     body {
         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
             env(safe-area-inset-left);
@@ -2829,7 +2833,7 @@ input.pick {
     }
     .topnav-link:hover:not(.active), .settings-cog:hover:not([aria-expanded="true"]) {
         background: none;
-        color: #cbd5e0;
+        color: var(--on-ink);
         border-color: transparent;
     }
     .settings-choice:hover:not([aria-pressed="true"]), .settings-link:hover:not(.active) {
