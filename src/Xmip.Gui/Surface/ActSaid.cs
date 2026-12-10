@@ -34,16 +34,18 @@ public static class ActSaid
     /// as the surface said it, and anything else as a refusal.</summary>
     public static string Answer(bool applied, string result)
     {
-        return Answer(applied ? ActOutcome.Taken : ActOutcome.Refused, result);
+        return Answer(applied ? Acted.Taken : Acted.Refused, result);
     }
 
     /// <summary>What came of an act at a node's door, as the view says it:
     /// taken, and asked — <c>asked of</c> the node, <c>not taken yet</c> — as the node
     /// said them (ADR-0014, amendment 2026-11-13), and anything else as a
     /// refusal.</summary>
-    public static string Answer(ActOutcome outcome, string result)
+    public static string Answer(Acted outcome, string result)
     {
-        return outcome != ActOutcome.Refused
+        ArgumentNullException.ThrowIfNull(result);
+
+        return outcome != Acted.Refused
             || result.StartsWith("REFUSED", StringComparison.Ordinal)
                 ? result
                 : $"REFUSED: {result}";
@@ -51,15 +53,15 @@ public static class ActSaid
 
     /// <summary>The audit phase and severity a view records an act that came
     /// to <paramref name="outcome"/> with: asked is no failure.</summary>
-    public static (AuditPhase Phase, AuditSeverity Severity) Recorded(ActOutcome outcome)
+    public static (AuditPhase Phase, AuditSeverity Severity) Recorded(Acted outcome)
     {
-        return outcome == ActOutcome.Refused
+        return outcome == Acted.Refused
             ? (AuditPhase.Failure, AuditSeverity.Warning)
             : (AuditPhase.Execute, AuditSeverity.Information);
     }
 
     /// <summary>
-    /// Why every action is greyed for the person at the keyboard where they
+    /// Why every action is grayed for the person at the keyboard where they
     /// may not act: no caller proven, or a role that only watches. Every role
     /// sees every action; only a role that may operate takes one (ADR-0009;
     /// ADR-0052, amendment 2026-12-09), and the one gate refuses it again
@@ -76,15 +78,15 @@ public static class ActSaid
     }
 
     /// <summary>
-    /// Why an act is greyed before anything is asked, or empty where it is
+    /// Why an act is grayed before anything is asked, or empty where it is
     /// offered: the surface's own words where it declines every act — a
     /// snapshot is never acted on (<see cref="IOperatorSurface.Declines"/>) —
     /// else the gate's refusal where the person at the keyboard may not act
     /// (<see cref="MayNot"/>). One rule for the action bar and the Monitor's
-    /// Pause and Resume, so every role sees every act, greyed with why
+    /// Pause and Resume, so every role sees every act, grayed with why
     /// (ADR-0052, amendment 2026-12-09).
     /// </summary>
-    public static string Greyed(IOperatorSurface surface, RoleContext role)
+    public static string Grayed(IOperatorSurface surface, RoleContext role)
     {
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(role);

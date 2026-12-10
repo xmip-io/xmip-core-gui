@@ -17,27 +17,27 @@ namespace Xmip.Gui.Test;
 /// values and history of Messages; a failed Journey's Resume and Dismiss on
 /// the one action bar, declined by the snapshot, which is never acted on
 /// (ADR-0014, amendment 2026-11-13), each in the host's audit as
-/// <c>journey.resume</c> or <c>journey.dismiss</c>; greyed for an Observer.
+/// <c>journey.resume</c> or <c>journey.dismiss</c>; grayed for an Observer.
 /// </summary>
 public sealed class InstancesViewTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("work-processing");
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_processor = s_names.WithRole("work-processing");
 
     /// <summary>The work processing node's address, escaped for a query.</summary>
-    private static readonly string AtProcessor =
-        Uri.EscapeDataString($"{Names.Scope}/node/{Processor}");
+    private static readonly string s_atProcessor =
+        Uri.EscapeDataString($"{s_names.Scope}/node/{s_processor}");
 
     private readonly TestFolder _place = new("gui-instances");
 
     public InstancesViewTest()
     {
-        string snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
+        string snapshot = _place.Inside($"{s_names.Name}-snapshot.xmip");
         File.WriteAllText(
             snapshot,
-            $"node = \"{Names.Scope}\"\n"
-            + $"[[work_process_instances]]\nnode = \"{Names.Scope}/node/{Processor}\"\n"
+            $"node = \"{s_names.Scope}\"\n"
+            + $"[[work_process_instances]]\nnode = \"{s_names.Scope}/node/{s_processor}\"\n"
             + "work_process = \"Order in parts\"\nfailed_count = 1\n"
             + Instance("i-1", "state = \"waiting\"\nwaits_for = \"message or time\"\n"
                 + "until_unix_nanos = 9000000000\ncorrelations = [[\"Order\", \"A-1001\"]]\n"
@@ -50,7 +50,7 @@ public sealed class InstancesViewTest : BunitContext
                 + "started_unix_nanos = 3000000000\nstopped_unix_nanos = 4000000000\n")
             + "[[work_process_instances.failed]]\njourney = \"j-1\"\nsequence = 7\n"
             + "reason = \"Order in parts threw offline\"\n"
-            + $"[[work_process_instances]]\nnode = \"{Names.Scope}/node/{Receiver}\"\n"
+            + $"[[work_process_instances]]\nnode = \"{s_names.Scope}/node/{s_receiver}\"\n"
             + "work_process = \"Returns\"\nfailed_count = 0\n"
             + Instance("i-3", "state = \"completed\"\nstarted_unix_nanos = 2000000000\n"
                 + "stopped_unix_nanos = 6000000000\n"));
@@ -75,7 +75,7 @@ public sealed class InstancesViewTest : BunitContext
 
     private IRenderedComponent<Instances> At(string address, Role role)
     {
-        Services.AddSingleton(new RoleContext(role, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(role, RoleAssignment.ProcessCaller()));
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
         return Render<Instances>();
     }
@@ -165,11 +165,11 @@ public sealed class InstancesViewTest : BunitContext
     public void TheDrillStandsAtANodeAndOpensOneInstanceWithItsHistory()
     {
         IRenderedComponent<Instances> node =
-            At($"/instances?location={AtProcessor}", Role.Observer);
+            At($"/instances?location={s_atProcessor}", Role.Observer);
         Assert.Equal(["i-2", "i-1"], Attribute(node, "tr.instance-row", "data-instance"));
 
         Services.GetRequiredService<NavigationManager>().NavigateTo(
-            $"/instances?location={AtProcessor}&instance=i-1");
+            $"/instances?location={s_atProcessor}&instance=i-1");
         IRenderedComponent<Instances> one = Render<Instances>();
         Assert.Equal(
             "Work Process Order in parts · i-1", one.Find(".instance-detail h2").TextContent);
@@ -186,8 +186,8 @@ public sealed class InstancesViewTest : BunitContext
         Assert.Equal(
             [
                 "instances",
-                $"cluster {Names.Name}",
-                $"node {Processor}",
+                $"cluster {s_names.Name}",
+                $"node {s_processor}",
                 "Work Process Order in parts · i-1",
             ],
             one.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
@@ -218,14 +218,14 @@ public sealed class InstancesViewTest : BunitContext
 
         Assert.Equal(
             ["journey.resume j-1", "journey.dismiss j-1"],
-            ActsAsked.Of(Audited, Processor, "journey"));
+            ActsAsked.Of(Audited, s_processor, "journey"));
     }
 
     [Fact]
     public void AFailedInstanceOpenedShowsTheActionsOfTheJourneyThatFailedIt()
     {
         IRenderedComponent<Instances> page =
-            At($"/instances?location={AtProcessor}&instance=i-2", Role.Operator);
+            At($"/instances?location={s_atProcessor}&instance=i-2", Role.Operator);
 
         Assert.Contains(
             "offline: the unit cannot reach its stock",
@@ -238,18 +238,18 @@ public sealed class InstancesViewTest : BunitContext
 
         Bar.Take(page, "resume");
 
-        Assert.Equal(["journey.resume j-1"], ActsAsked.Of(Audited, Processor, "journey"));
+        Assert.Equal(["journey.resume j-1"], ActsAsked.Of(Audited, s_processor, "journey"));
     }
 
     [Fact]
-    public void AnObserverSeesTheJourneysActionsGreyed()
+    public void AnObserverSeesTheJourneysActionsGrayed()
     {
         IRenderedComponent<Instances> page =
-            At($"/instances?location={AtProcessor}&instance=i-2", Role.Observer);
+            At($"/instances?location={s_atProcessor}&instance=i-2", Role.Observer);
 
         Assert.All(
             page.FindAll(".instance-detail .action-bar button.action"),
             button => Assert.Equal("true", button.GetAttribute("aria-disabled")));
-        Assert.Empty(ActsAsked.Of(Audited, Processor, "journey"));
+        Assert.Empty(ActsAsked.Of(Audited, s_processor, "journey"));
     }
 }

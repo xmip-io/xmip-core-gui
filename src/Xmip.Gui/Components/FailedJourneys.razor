@@ -10,7 +10,8 @@
 <ul class="message-list">
     @foreach (FailedMessageRecord failed in Messages)
     {
-        <li class="message-failed" data-journey="@failed.Journey">
+        <li @key="(failed.Node, failed.Journey, failed.Sequence)" class="message-failed"
+            data-journey="@failed.Journey">
             <Pick Checked="Picked.Has(failed)" Changed="on => Pick(failed, on)"
                   Title="@($"Select the Journey {failed.Journey} for an action")" />
             <span class="subs-act-said">the Message of the Journey @failed.Journey</span>
@@ -21,25 +22,3 @@
         </li>
     }
 </ul>
-
-@code {
-    /// <summary>The Messages that failed, in the order shown.</summary>
-    [Parameter, EditorRequired]
-    public IReadOnlyList<FailedMessageRecord> Messages { get; set; } = [];
-
-    /// <summary>The Journeys selected for the action bar, which the view
-    /// holds.</summary>
-    [Parameter, EditorRequired]
-    public Selection Picked { get; set; } = new();
-
-    /// <summary>Raised once the Journeys selected change, for the view to
-    /// show the action bar on them.</summary>
-    [Parameter]
-    public EventCallback PickedChanged { get; set; }
-
-    private Task Pick(FailedMessageRecord failed, bool on)
-    {
-        Picked.Set(failed, on);
-        return PickedChanged.InvokeAsync();
-    }
-}

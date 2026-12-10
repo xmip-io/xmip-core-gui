@@ -19,10 +19,10 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class MessagePagingTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Node = $"{Names.Scope}/node/{Names.WithRole("sending")}";
-    private static readonly string Port = Node + "/send/invoices";
-    private static readonly string Other = Node + "/send/orders";
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_node = $"{s_names.Scope}/node/{s_names.WithRole("sending")}";
+    private static readonly string s_port = s_node + "/send/invoices";
+    private static readonly string s_other = s_node + "/send/orders";
 
     private readonly TestFolder _place = new("gui-paging");
 
@@ -30,7 +30,7 @@ public sealed class MessagePagingTest : BunitContext
 
     public MessagePagingTest()
     {
-        Services.AddSingleton(new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", _place.Path));
     }
 
@@ -49,7 +49,7 @@ public sealed class MessagePagingTest : BunitContext
             (1_024, [], 2_048),
             (2_048, [("j-late", 2_100)], null));
 
-        IRenderedComponent<PortFailures> acts = At(Port, "failed in its queue 1");
+        IRenderedComponent<PortFailures> acts = At(s_port, "failed in its queue 1");
 
         Assert.Equal(["j-late"], Listed(acts));
         Assert.Equal([0ul, 1_024ul, 2_048ul], _surface.Asked);
@@ -64,7 +64,7 @@ public sealed class MessagePagingTest : BunitContext
             (5, [], 9),
             (9, [("j-2", 12)], null));
 
-        IRenderedComponent<PortFailures> acts = At(Port, "failed in its queue 2");
+        IRenderedComponent<PortFailures> acts = At(s_port, "failed in its queue 2");
         Assert.Equal(["j-1"], Listed(acts));
 
         acts.Find("button.more").Click();
@@ -72,7 +72,8 @@ public sealed class MessagePagingTest : BunitContext
         Assert.Equal([0ul, 5ul, 9ul], _surface.Asked);
 
         _surface.Asked.Clear();
-        acts.Render(parameters => parameters.Add(view => view.Record, Record(Other, string.Empty)));
+        acts.Render(parameters =>
+            parameters.Add(view => view.Record, Record(s_other, string.Empty)));
         Assert.Equal(0ul, _surface.Asked[0]);
         Assert.Equal(["j-1"], Listed(acts));
     }
@@ -83,7 +84,7 @@ public sealed class MessagePagingTest : BunitContext
         _surface.Listing = Pages((0, [], null));
 
         IRenderedComponent<PortFailures> acts =
-            At(Port, "failed in its queue 1; the Message of the Journey j-old failed: refused");
+            At(s_port, "failed in its queue 1; the Message of the Journey j-old failed: refused");
 
         Assert.Empty(acts.FindAll(".message-acts"));
     }
@@ -96,12 +97,14 @@ public sealed class MessagePagingTest : BunitContext
         Assert.Equal(
             ["j-old"],
             Listed(At(
-                Port, "failed in its queue 1; the Message of the Journey j-old failed: refused")));
+                s_port,
+                "failed in its queue 1; the Message of the Journey j-old failed: refused")));
         Assert.Equal(
             ["j-old"],
-            Listed(At(Port, "sent 1, failed 1; the Message of the Journey j-old failed: refused")));
+            Listed(At(
+                s_port, "sent 1, failed 1; the Message of the Journey j-old failed: refused")));
         Assert.Empty(
-            At(Port, "failed in its queue 0; the Message of the Journey j-old failed: refused")
+            At(s_port, "failed in its queue 0; the Message of the Journey j-old failed: refused")
                 .FindAll(".message-acts"));
     }
 
@@ -112,10 +115,10 @@ public sealed class MessagePagingTest : BunitContext
             scope, () => throw new InvalidOperationException("Xmip Storage is not open"));
 
         IRenderedComponent<PortFailures> acts =
-            At(Port, "failed in its queue 1; the Message of the Journey j-old failed: refused");
+            At(s_port, "failed in its queue 1; the Message of the Journey j-old failed: refused");
 
         Assert.Equal(
-            $"FAILED: the Messages that failed at {Port} could not be read: "
+            $"FAILED: the Messages that failed at {s_port} could not be read: "
                 + "Xmip Storage is not open",
             acts.Find(".message-unanswered").TextContent);
         Assert.Empty(Listed(acts));
@@ -127,12 +130,12 @@ public sealed class MessagePagingTest : BunitContext
     {
         _surface.Listing = null;
         IRenderedComponent<PortFailures> acts =
-            At(Port, "failed in its queue 1; the Message of the Journey j-old failed: refused");
+            At(s_port, "failed in its queue 1; the Message of the Journey j-old failed: refused");
 
         acts.Find(".message-failed input.pick").Change(true);
         acts.Find(".action-bar button[data-action=resume]").Click();
         Assert.Contains(
-            Names.WithRole("sending"), acts.Find(".action-preview .action-node").TextContent,
+            s_names.WithRole("sending"), acts.Find(".action-preview .action-node").TextContent,
             StringComparison.Ordinal);
         acts.Find(".action-preview .action-confirm").Click();
 
@@ -143,7 +146,7 @@ public sealed class MessagePagingTest : BunitContext
     public void ADismissNamesTheJourneyAndIsTakenOnlyOnceConfirmed()
     {
         _surface.Listing = Pages((0, [("j-1", 3)], null));
-        IRenderedComponent<PortFailures> acts = At(Port, "failed in its queue 1");
+        IRenderedComponent<PortFailures> acts = At(s_port, "failed in its queue 1");
 
         acts.Find(".message-failed input.pick").Change(true);
         acts.Find(".action-bar button[data-action=dismiss]").Click();
@@ -198,13 +201,13 @@ public sealed class MessagePagingTest : BunitContext
             return new FailedMessageList(
                 [
                     new FailedMessagePort(
-                        Node,
+                        s_node,
                         "invoices",
                         (ulong)pages.Sum(page => page.Found.Length),
                         next,
                         [
                             .. found.Select(failed => new FailedMessageRecord(
-                                Node, "invoices", failed.Journey, failed.Place, "refused")),
+                                s_node, "invoices", failed.Journey, failed.Place, "refused")),
                         ]),
                 ]);
         };

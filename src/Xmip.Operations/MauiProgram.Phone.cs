@@ -62,6 +62,12 @@ public static partial class MauiProgram
     {
         string copy = Path.Combine(FileSystem.CacheDirectory, Document);
 
+        // CreateMauiApp is synchronous, and the open has completed before
+        // GetResult is reached: MAUI returns Task.FromResult over
+        // Assets.Open on Android and over File.OpenRead on iOS
+        // (dotnet/maui src/Essentials/src/FileSystem/FileSystem.android.cs
+        // and FileSystem.ios.tvos.watchos.macos.cs), so nothing waits on the
+        // UI thread's context.
         using Stream shipped =
             FileSystem.OpenAppPackageFileAsync(Document).GetAwaiter().GetResult();
         using FileStream written = File.Create(copy);

@@ -1,35 +1,16 @@
-﻿@using Xmip.Gui.Surface
+@using Xmip.Gui.Surface
 @inject PreferenceCookie Preferences
 
 @* The pages live in Xmip.Gui, the shared library, so the router is told to
-   look there too. This host contributes only the layout and error pages,
+   look there too. This host contributes only the layout and the error page,
    and the operator's own view the browser keeps — the bar's order and each
    choice — handed from the request that asked for the page to the circuit
    that draws it. *@
 <Router AppAssembly="typeof(Program).Assembly"
-        AdditionalAssemblies="new[] { typeof(Xmip.Gui.Pages.Cluster).Assembly }"
-        NotFoundPage="typeof(Pages.NotFound)">
+        AdditionalAssemblies="[typeof(Xmip.Gui.Pages.Cluster).Assembly]"
+        NotFoundPage="typeof(Xmip.Gui.Pages.NotFound)">
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
 </Router>
-
-@code {
-    /// <summary>What the bar's cookie held when the page was asked for
-    /// (<see cref="BarOrder.Cookie"/>); null where it held nothing.</summary>
-    [Parameter]
-    public string? BarSaid { get; set; }
-
-    /// <summary>What each choice's cookie held when the page was asked for,
-    /// by the cookie's name (<see cref="PreferenceCookie.Held"/>).</summary>
-    [Parameter]
-    public Dictionary<string, string>? ChoicesSaid { get; set; }
-
-    /// <inheritdoc />
-    protected override void OnParametersSet()
-    {
-        Preferences.SaidBar = BarSaid;
-        Preferences.SaidChoices = ChoicesSaid ?? new Dictionary<string, string>();
-    }
-}

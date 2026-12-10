@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -21,20 +20,20 @@ namespace Xmip.Gui.Test;
 /// the run and the source, and the bar above said the role and who held it.
 /// Over the surface library's cluster fixture.
 /// </summary>
-public sealed partial class StatusBarTest : BunitContext
+public sealed class StatusBarTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("work-processing");
-    private static readonly string Sender = Names.WithRole("sending");
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_processor = s_names.WithRole("work-processing");
+    private static readonly string s_sender = s_names.WithRole("sending");
 
-    private static readonly string Run =
-        $"RoundTrip · {Names.Name} · nodes {Receiver}=receiving "
-        + $"{Processor}=work-processing+sending {Sender}=sending · Node capabilities "
-        + $"{Receiver}=online · realistic";
+    private static readonly string s_run =
+        $"RoundTrip · {s_names.Name} · nodes {s_receiver}=receiving "
+        + $"{s_processor}=work-processing+sending {s_sender}=sending · Node capabilities "
+        + $"{s_receiver}=online · realistic";
 
     // Every view a host routes to.
-    private static readonly Type[] Views =
+    private static readonly Type[] s_views =
     [
         .. typeof(Cluster).Assembly.GetTypes().Where(type =>
             type.IsSubclassOf(typeof(ClusterView))
@@ -42,18 +41,19 @@ public sealed partial class StatusBarTest : BunitContext
     ];
 
     // Made here; the store's file beneath it is the store's to make.
-    private readonly TestFolder folder = new("status");
+    private readonly TestFolder _folder = new("status");
 
-    private readonly RoleContext role = new(Role.Observer, RoleAssignment.ProcessCaller());
+    private readonly RoleContext _role = new(Role.Observer, RoleAssignment.ProcessCaller());
 
     public StatusBarTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
-        Services.AddSingleton(role);
+        Services.AddSingleton(_role);
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
         Services.AddSingleton<IPreferenceStore>(
-            new PreferenceFile(folder.Inside(PreferenceFile.Name)));
+            new PreferenceFile(_folder.Inside(PreferenceFile.Name)));
     }
 
     [Fact]
@@ -71,10 +71,10 @@ public sealed partial class StatusBarTest : BunitContext
         ];
         Assert.Equal(
             routes.Order(StringComparer.Ordinal),
-            Views.Select(view => view.GetCustomAttribute<RouteAttribute>()!.Template)
+            s_views.Select(view => view.GetCustomAttribute<RouteAttribute>()!.Template)
                 .Order(StringComparer.Ordinal));
 
-        foreach (Type view in Views)
+        foreach (Type view in s_views)
         {
             IRenderedComponent<Frame> page = Render<Frame>(parameters => parameters
                 .AddChildContent(Alone(view)));
@@ -84,13 +84,13 @@ public sealed partial class StatusBarTest : BunitContext
             Assert.Equal(
                 ["signed in", "role", "cluster", "source", "run"],
                 bar.QuerySelectorAll("dt").Select(term => term.TextContent.Trim()));
-            Assert.Equal(role.Who, Fact(bar, "who"));
+            Assert.Equal(_role.Who, Fact(bar, "who"));
             Assert.Equal("Observer", Fact(bar, "role"));
             Assert.Equal(
                 Role.Observer.Describe(), bar.QuerySelector(".status-role")!.GetAttribute("title"));
-            Assert.Equal(Names.Name, Fact(bar, "cluster"));
+            Assert.Equal(s_names.Name, Fact(bar, "cluster"));
             Assert.StartsWith("SNAPSHOT — ", Fact(bar, "source"), StringComparison.Ordinal);
-            Assert.Equal(Run, Fact(bar, "run"));
+            Assert.Equal(s_run, Fact(bar, "run"));
         }
     }
 
@@ -98,19 +98,19 @@ public sealed partial class StatusBarTest : BunitContext
     public void NoViewNorTheBarAboveSaysWhatTheStatusBarSays()
     {
         string source = Render<StatusBar>().Find(".status-source").TextContent.Trim();
-        Assert.NotNull(role.Who);
+        Assert.NotNull(_role.Who);
 
-        foreach (Type view in Views)
+        foreach (Type view in s_views)
         {
             string markup = Render(Alone(view)).Markup;
 
             Assert.DoesNotContain("status-bar", markup, StringComparison.Ordinal);
-            Assert.DoesNotContain(Run, markup, StringComparison.Ordinal);
+            Assert.DoesNotContain(s_run, markup, StringComparison.Ordinal);
             Assert.DoesNotContain(source, markup, StringComparison.Ordinal);
         }
 
         string nav = Render<TopNav>().Markup;
-        Assert.DoesNotContain(role.Who, nav, StringComparison.Ordinal);
+        Assert.DoesNotContain(_role.Who, nav, StringComparison.Ordinal);
         Assert.DoesNotContain("Observer", nav, StringComparison.Ordinal);
     }
 
@@ -119,7 +119,7 @@ public sealed partial class StatusBarTest : BunitContext
     {
         using BunitContext unproven = new();
         unproven.Services.AddSingleton(Services.GetRequiredService<ClusterSurfaces>());
-        unproven.Services.AddSingleton(new RoleContext(Role.Operator, null));
+        unproven.Services.AddSingleton(_ => new RoleContext(Role.Operator, null));
 
         IElement bar = unproven.Render<StatusBar>().Find("footer.status-bar");
 
@@ -132,35 +132,32 @@ public sealed partial class StatusBarTest : BunitContext
     [Fact]
     public void TheBarIsFixedAtTheFootAndTheFrameKeepsItsHeightClearBeneathTheView()
     {
-        string sheet =
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixture", "xmip.css"));
-        IEnumerable<Match> rules = Rule().Matches(sheet);
         const string Height = "calc(var(--status-bar) + env(safe-area-inset-bottom))";
 
         // The bar's one height is what the frame leaves clear at its foot, so
         // the end of a page is never behind the bar; painted by the tokens
         // alone, never a written color and never the brand.
-        Match bar = Assert.Single(rules, rule =>
-            rule.Groups["selector"].Value.Trim() == ".status-bar"
-            && rule.Groups["body"].Value.Contains("position: fixed", StringComparison.Ordinal));
-        string body = bar.Groups["body"].Value;
-        Assert.Contains("bottom: 0", body, StringComparison.Ordinal);
-        Assert.Contains($"height: {Height}", body, StringComparison.Ordinal);
-        Assert.DoesNotMatch("#[0-9a-fA-F]{3,8}\\b", body);
-        Assert.DoesNotContain("--brand", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("--accent", body, StringComparison.Ordinal);
-        Assert.Contains(rules, rule =>
-            rule.Groups["selector"].Value.Trim() == ".themed"
-            && rule.Groups["body"].Value.Contains(
-                $"padding-bottom: {Height}", StringComparison.Ordinal));
+        CssRule bar = Assert.Single(
+            Stylesheet.Gui.For(".status-bar"), rule => rule.Says("position", "fixed"));
+        Assert.True(bar.Says("bottom", "0"));
+        Assert.True(bar.Says("height", Height));
+        Assert.All(bar.Declarations, declared =>
+        {
+            string said = $"{declared.Property}: {declared.Value}";
+
+            Assert.DoesNotMatch("#[0-9a-fA-F]{3,8}\\b", said);
+            Assert.DoesNotContain("--brand", said, StringComparison.Ordinal);
+            Assert.DoesNotContain("--accent", said, StringComparison.Ordinal);
+        });
+        Assert.True(Stylesheet.Gui.Says(".themed", "padding-bottom", Height));
     }
 
     /// <inheritdoc />
     protected override async ValueTask DisposeAsyncCore()
     {
         await base.DisposeAsyncCore();
-        role.Dispose();
-        folder.Dispose();
+        _role.Dispose();
+        _folder.Dispose();
     }
 
     // A view by its type, with nothing around it.
@@ -177,7 +174,4 @@ public sealed partial class StatusBarTest : BunitContext
     {
         return bar.QuerySelector($".status-{name}")!.TextContent.Trim();
     }
-
-    [GeneratedRegex(@"(?<selector>[^{}]+)\{(?<body>[^}]*)\}")]
-    private static partial Regex Rule();
 }

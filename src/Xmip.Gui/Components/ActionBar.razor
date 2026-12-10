@@ -9,7 +9,7 @@
    an act of its own: a view only finds objects and hands the selected here.
    The bar groups them by type, mixed types each a group of its own, and
    shows every action each type declares — the runtime's, read once
-   (RuntimeLibrary.Rules.Actions). One that does not apply is greyed, its
+   (RuntimeLibrary.Rules.Actions). One that does not apply is grayed, its
    reason its tooltip: the runtime's preview per object ("not while it is
    paused"), an action that is no act in its own words (a Configure, an
    Outside, one not yet available), over a surface that declines every act
@@ -28,16 +28,16 @@
     <section class="action-bar" aria-label="Actions on the selected">
         @foreach (Group group in Groups)
         {
-            <div class="action-group" role="group" data-type="@group.Type.Word"
-                 aria-label="@group.Type.Name">
+            <div @key="group.Type.Number" class="action-group" role="group"
+                 data-type="@group.Type.Word" aria-label="@group.Type.Name">
                 <span class="action-type" title="@Selected(group)">
                     @group.Type.Name · @group.Objects.Count
                 </span>
                 @foreach (Offer offer in group.Offers)
                 {
                     Offer held = offer;
-                    <button type="button"
-                            class="act action @(offer.Applies ? string.Empty : "greyed")"
+                    <button @key="offer.Action.Id" type="button"
+                            class="act action @(offer.Applies ? string.Empty : "grayed")"
                             data-action="@offer.Action.Word"
                             aria-disabled="@(offer.Applies ? "false" : "true")"
                             title="@offer.Title" @onclick="() => Ask(group, held)">
@@ -53,7 +53,8 @@
                 <ul class="action-objects">
                     @foreach (ObjectPreview one in asked.Preview.Objects)
                     {
-                        <li class="@(one.Applies ? "applies" : "greyed")"
+                        <li @key="(one.Node, one.Target)"
+                            class="@(one.Applies ? "applies" : "grayed")"
                             title="@(one.Applies ? asked.Offer.Action.Says : one.Said)">
                             <span class="action-target">@one.Target</span>
                             <span class="action-node">on @ScopeTree.Node(one.Node)</span>
@@ -79,7 +80,7 @@
             <ul class="action-results" aria-label="What came of it">
                 @foreach (ObjectActed done in Results)
                 {
-                    <li class="action-result @done.Outcome.Word()"
+                    <li @key="(done.Node, done.Target)" class="action-result @done.Outcome.Word()"
                         title="@($"{done.Type} '{done.Target}' on {done.Node}: {done.Said}")">
                         <span class="action-outcome">@done.Outcome.Word()</span>
                         <span class="action-target">@done.Action @done.Type @done.Target</span>
@@ -92,191 +93,4 @@
             </ul>
         }
     </section>
-}
-
-@code {
-    /// <summary>The surface the view reads and acts through.</summary>
-    [Parameter, EditorRequired]
-    public IOperatorSurface Surface { get; set; } = default!;
-
-    /// <summary>The objects selected, as the view lists them now: each in
-    /// the state it is found in, which an act carries as expected.</summary>
-    [Parameter, EditorRequired]
-    public IReadOnlyList<IActionable> Objects { get; set; } = [];
-
-    /// <summary>Raised once an action was taken, for the view to read
-    /// again.</summary>
-    [Parameter]
-    public EventCallback Acted { get; set; }
-
-    // The selected, by type, each with every action it declares and whether
-    // it applies, read once per change of what is selected.
-    private IReadOnlyList<Group> Groups { get; set; } = [];
-
-    // The action chosen and its preview, waiting for a confirmation; null
-    // where none waits.
-    private Asked? Asking { get; set; }
-
-    // What came of the last action, one per object, until the next.
-    private IReadOnlyList<ObjectActed> Results { get; set; } = [];
-
-    /// <inheritdoc />
-    protected override void OnParametersSet()
-    {
-        Groups = [.. Objects
-            .GroupBy(one => one.TypeNumber)
-            .Select(Grouped)
-            .OfType<Group>()];
-
-        // A preview stands for what was selected when it was asked, each
-        // object in the state it was found in then — what the act carries as
-        // expected, so the node refuses one that moved meanwhile. A view
-        // reading again keeps it; once the selection changes it is asked
-        // again, never confirmed over other objects.
-        if (Asking is { } asked && !Groups.Any(group => group.Type.Number == asked.Type.Number
-            && group.Objects.Select(Named).SequenceEqual(asked.Objects.Select(Named))))
-        {
-            Asking = null;
-        }
-    }
-
-    // An object by its node and what it is called there.
-    private static (string Node, string Target) Named(IActionable one) => (one.Node, one.Target);
-
-    // One type's selected and its actions; null for a type the runtime does
-    // not declare, which offers nothing.
-    private Group? Grouped(IGrouping<ushort, IActionable> selected)
-    {
-        if (RuntimeLibrary.Rules.Actions.Of(selected.Key) is not { } type)
-        {
-            return null;
-        }
-
-        IReadOnlyList<IActionable> objects = [.. selected];
-        string greyed = ActSaid.Greyed(Surface, Role);
-
-        return new Group(
-            type,
-            objects,
-            [.. type.Actions.Select(action => Offered(action, objects, greyed))]);
-    }
-
-    // Whether an action applies to any of the objects, and the tooltip that
-    // says so: what it does, else why it is greyed — the runtime's preview
-    // per object, an action that is no act in its own words, or, before any
-    // object, the surface's words where it declines every act or the gate's
-    // refusal for a role that may not act (ActSaid.Greyed).
-    private Offer Offered(
-        ActionDeclared action, IReadOnlyList<IActionable> objects, string greyed)
-    {
-        ActionPreview preview = Surface.Preview(action.Id, objects);
-        string[] why =
-        [
-            .. preview.Objects.Where(one => !one.Applies).Select(one => one.Said)
-                .Where(said => said.Length > 0).Distinct(StringComparer.Ordinal),
-        ];
-
-        if (action.Kind != ActionKind.Act)
-        {
-            return new Offer(action, preview, false, why.Length > 0 ? why[0] : action.Says);
-        }
-
-        if (greyed.Length > 0)
-        {
-            return new Offer(action, preview, false, greyed);
-        }
-
-        if (preview.Acts == 0)
-        {
-            return new Offer(action, preview, false, string.Join("; ", why));
-        }
-
-        string title = preview.Acts == objects.Count
-            ? action.Says
-            : $"{action.Says} Applies to {preview.Acts} of {objects.Count}: "
-                + string.Join("; ", why);
-
-        return new Offer(action, preview, true, title);
-    }
-
-    private static string Selected(Group group) =>
-        $"{group.Objects.Count} {group.Type.Name}(s) selected: every action {group.Type.Called} "
-        + "takes, those that do not apply greyed with why";
-
-    // An action chosen: its preview shown, nothing asked of any node yet. A
-    // greyed one asks nothing; its tooltip says why.
-    private void Ask(Group group, Offer offer)
-    {
-        if (!offer.Applies)
-        {
-            return;
-        }
-
-        Asking = new Asked(group.Type, offer, group.Objects, offer.Preview);
-        Results = [];
-    }
-
-    private void Keep()
-    {
-        Asking = null;
-    }
-
-    // Confirmed: taken through the one gate as the proven caller, once for
-    // every object it applies to, each node asked once with all of its own;
-    // an object it does not apply to is not asked, and said with why. One
-    // result and one audit record per object.
-    private async Task Confirm()
-    {
-        if (Asking is not { } asked)
-        {
-            return;
-        }
-
-        Asking = null;
-
-        string who = Role.Who ?? string.Empty;
-        IActionable[] applying =
-        [
-            .. asked.Objects.Where((_, at) => asked.Preview.Objects[at].Applies),
-        ];
-        IReadOnlyList<ObjectActed> taken = applying.Length == 0
-            ? []
-            : new GatedOperator(Surface, Role, Audited)
-                .Act(asked.Offer.Action.Id, applying, who, Role.Caller);
-        Queue<ObjectActed> answered = new(taken);
-        List<ObjectActed> results = [];
-
-        for (int at = 0; at < asked.Objects.Count; at++)
-        {
-            ObjectPreview seen = asked.Preview.Objects[at];
-            ObjectActed done = seen.Applies && answered.Count > 0
-                ? answered.Dequeue()
-                : new ObjectActed(
-                    seen.Node, seen.Target, asked.Type.Name, asked.Offer.Action.Name,
-                    ActOutcome.Refused, $"not asked: {seen.Said}");
-
-            if (seen.Applies)
-            {
-                ActSaid.Record(Audited, (asked.Type, asked.Offer.Action), done, who);
-            }
-
-            results.Add(done);
-        }
-
-        Results = results;
-        await Acted.InvokeAsync().ConfigureAwait(true);
-    }
-
-    // One type's selected objects and its actions as offered.
-    private sealed record Group(
-        ObjectType Type, IReadOnlyList<IActionable> Objects, IReadOnlyList<Offer> Offers);
-
-    // An action as offered: whether it applies to any object, and its
-    // tooltip.
-    private sealed record Offer(
-        ActionDeclared Action, ActionPreview Preview, bool Applies, string Title);
-
-    // An action chosen and its preview, waiting for a confirmation.
-    private sealed record Asked(
-        ObjectType Type, Offer Offer, IReadOnlyList<IActionable> Objects, ActionPreview Preview);
 }

@@ -18,7 +18,8 @@
         }
         else
         {
-            <span class="leaf" title="@ScopeTree.Name(Leaf.Scope)">@ScopeTree.Name(Leaf.Scope)</span>
+            <span class="leaf"
+                  title="@ScopeTree.Name(Leaf.Scope)">@ScopeTree.Name(Leaf.Scope)</span>
         }
         <span class="mood" title="@English.Meaning(Leaf.State)">@English.Mood(Leaf.State)</span>
         @if (!string.IsNullOrEmpty(Leaf.Evidence))
@@ -27,19 +28,4 @@
         }
         <span class="age">@English.Age(Leaf.Observed)</span>
     </span>
-}
-
-@code {
-    /// <summary>The worst leaf beneath the scope, or null when it has none.</summary>
-    [Parameter]
-    public HealthRecord? Leaf { get; set; }
-
-    /// <summary>Whether the leaf is a link to its place in the drill.</summary>
-    [Parameter]
-    public bool Linked { get; set; }
-
-    /// <summary>The cluster the link carries, where the host holds more than
-    /// one; null where it holds one.</summary>
-    [Parameter]
-    public Carry? Cluster { get; set; }
 }

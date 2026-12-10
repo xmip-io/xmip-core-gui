@@ -1,4 +1,5 @@
 using System.Globalization;
+using Xmip.Gui.Surface;
 
 namespace Xmip.Gui.Components;
 
@@ -7,20 +8,36 @@ namespace Xmip.Gui.Components;
 // and the element id its pulses ride by.
 public partial class TopologyGraph
 {
+    private const string SvgPrefix = "topology-";
+
     // A line's element id, which its pulses ride by: the link's id with
     // every character no id may carry a dash, and the id's hash after it, so
     // two links whose ids differ only there — a Location named with a space
     // and one with a dash — never share a line.
     private static string SvgId(string id)
     {
-        string hash = unchecked((uint)Stable(id)).ToString("x8", CultureInfo.InvariantCulture);
+        return string.Create(SvgPrefix.Length + id.Length + 9, id, static (svg, text) =>
+        {
+            SvgPrefix.CopyTo(svg);
+            ElementId.Write(text, svg[SvgPrefix.Length..]);
+            svg[SvgPrefix.Length + text.Length] = '-';
 
-        return "topology-" + string.Concat(id.Select(character =>
-            char.IsLetterOrDigit(character) ? character : '-')) + "-" + hash;
+            // A uint in eight hexadecimal digits always fits the eight left.
+            _ = Stable(text).TryFormat(svg[^8..], out _, "x8", CultureInfo.InvariantCulture);
+        });
     }
 
-    private static int Stable(string value) =>
-        value.Aggregate(17, (hash, character) => unchecked((hash * 31) + character));
+    private static uint Stable(ReadOnlySpan<char> value)
+    {
+        int hash = 17;
+
+        foreach (char character in value)
+        {
+            hash = unchecked((hash * 31) + character);
+        }
+
+        return unchecked((uint)hash);
+    }
 
     // The curve's control point: bent off the straight line by a stable
     // amount per link, so two links between one pair do not overlap.
@@ -29,7 +46,7 @@ public partial class TopologyGraph
         double dx = link.To.X - link.From.X;
         double dy = link.To.Y - link.From.Y;
         double length = Math.Max(Math.Sqrt((dx * dx) + (dy * dy)), 1D);
-        uint stable = unchecked((uint)Stable(link.Link.Id));
+        uint stable = Stable(link.Link.Id);
         double bend = ((stable % 5U) - 2D) * 14D;
 
         return (
@@ -39,11 +56,13 @@ public partial class TopologyGraph
 
     private static string Curve(RenderedLink link)
     {
-        (double controlX, double controlY) = Control(link);
+        (double bentX, double bentY) = Control(link);
+        Spot from = link.From;
+        Spot to = link.To;
 
-        return FormattableString.Invariant(
-                $"M {link.From.X:0.##} {link.From.Y:0.##} Q {controlX:0.##} {controlY:0.##} ")
-            + FormattableString.Invariant($"{link.To.X:0.##} {link.To.Y:0.##}");
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"M {from.X:0.##} {from.Y:0.##} Q {bentX:0.##} {bentY:0.##} {to.X:0.##} {to.Y:0.##}");
     }
 
     // Where the curve is at `along`, from zero at its sender to one at its

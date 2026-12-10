@@ -12,7 +12,7 @@ namespace Xmip.Gui.Test;
 internal static class Bar
 {
     /// <summary>The names of the actions the group of the type
-    /// <paramref name="type"/> shows, in order, greyed ones among
+    /// <paramref name="type"/> shows, in order, grayed ones among
     /// them.</summary>
     public static string[] Actions<TComponent>(IRenderedComponent<TComponent> view, string type)
         where TComponent : IComponent

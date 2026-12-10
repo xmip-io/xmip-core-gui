@@ -17,39 +17,39 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class ServedWordsTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Processor = Names.WithRole("work-processing");
-    private static readonly string Node = $"{Names.Scope}/node/{Processor}";
-    private readonly TestFolder folder = new("served");
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_processor = s_names.WithRole("work-processing");
+    private static readonly string s_node = $"{s_names.Scope}/node/{s_processor}";
+    private readonly TestFolder _folder = new("served");
 
     public ServedWordsTest()
     {
-        string path = folder.Inside("served.xmip");
+        string path = _folder.Inside("served.xmip");
         File.WriteAllText(path, $$"""
-            node = "{{Names.Scope}}"
+            node = "{{s_names.Scope}}"
 
             [run]
-            cluster = "{{Names.Name}}"
+            cluster = "{{s_names.Name}}"
             tests = ["Carried"]
-            nodes = ["{{Processor}}"]
-            real = ["{{Processor}}"]
+            nodes = ["{{s_processor}}"]
+            real = ["{{s_processor}}"]
 
             [[records]]
-            scope = "{{Node}}/receive/In"
+            scope = "{{s_node}}/receive/In"
             state = "fine"
 
             [[records]]
-            scope = "{{Node}}/receive/In/delivery"
+            scope = "{{s_node}}/receive/In/delivery"
             state = "stressed"
             severity = 60
             evidence = "a document no Subscription takes was dropped"
 
             [[records]]
-            scope = "{{Node}}/process/onward"
+            scope = "{{s_node}}/process/onward"
             state = "fine"
 
             [[subscriptions]]
-            node = "{{Node}}"
+            node = "{{s_node}}"
             name = "onward"
             send_ports = ["Out"]
 
@@ -57,24 +57,25 @@ public sealed class ServedWordsTest : BunitContext
             observed_unix_nanos = 5
 
             [[topology.nodes]]
-            id = "node/{{Processor}}"
+            id = "node/{{s_processor}}"
             kind = "node"
-            scope = "{{Node}}"
+            scope = "{{s_node}}"
 
             [[topology.nodes]]
-            id = "node/{{Processor}}/receive/In"
-            parent = "node/{{Processor}}/receive"
+            id = "node/{{s_processor}}/receive/In"
+            parent = "node/{{s_processor}}/receive"
             kind = "endpoint"
-            scope = "{{Node}}/receive/In"
+            scope = "{{s_node}}/receive/In"
 
             [[topology.links]]
             id = "in"
-            from = "node/{{Processor}}/receive/In"
-            to = "node/{{Processor}}/process/onward"
+            from = "node/{{s_processor}}/receive/In"
+            to = "node/{{s_processor}}/process/onward"
             """);
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(path)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 
     [Fact]
@@ -91,7 +92,7 @@ public sealed class ServedWordsTest : BunitContext
     public void TheStageReadsAsTheWorkProcessInTheCrumbsAndTheConfiguration()
     {
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo(ScopeLink.Monitor($"{Node}/process"));
+            .NavigateTo(ScopeLink.Monitor($"{s_node}/process"));
         IRenderedComponent<Cluster> page = Render<Cluster>();
 
         Assert.Equal(
@@ -116,7 +117,7 @@ public sealed class ServedWordsTest : BunitContext
         IReadOnlyList<AngleSharp.Dom.IElement> rows = page.FindAll("section.list .row");
         Assert.NotEmpty(rows);
         Assert.All(rows, row => Assert.Equal(
-            $"from In [{Processor}] → to Out",
+            $"from In [{s_processor}] → to Out",
             row.QuerySelector(".from-to")?.TextContent));
     }
 
@@ -124,6 +125,6 @@ public sealed class ServedWordsTest : BunitContext
     protected override async ValueTask DisposeAsyncCore()
     {
         await base.DisposeAsyncCore();
-        folder.Dispose();
+        _folder.Dispose();
     }
 }

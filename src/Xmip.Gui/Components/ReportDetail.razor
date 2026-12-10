@@ -28,7 +28,7 @@
                 <ol class="report-levels">
                     @foreach (string level in Entry.Levels)
                     {
-                        <li>@level</li>
+                        <li @key="level">@level</li>
                     }
                 </ol>
             </dd>
@@ -49,7 +49,7 @@
             <span class="report-choices-said">open for</span>
             @foreach (string choice in choices.Choices)
             {
-                <a class="report-choice" title="@($"Open the {Entry.Name} Report for {choice}: {Entry.Covers}")"
+                <a @key="choice" class="report-choice" title="@Opening(choice)"
                    href="@ScopeLink.Reports(Carried, Entry.Name, choice, Node)">@choice</a>
             }
         </nav>
@@ -71,31 +71,3 @@
         }
     }
 </article>
-
-@code {
-    /// <summary>The Report.</summary>
-    [Parameter, EditorRequired]
-    public ReportEntry Entry { get; set; } = default!;
-
-    /// <summary>Whether this host has a cluster's configuration to open a
-    /// Report on.</summary>
-    [Parameter]
-    public bool Probing { get; set; }
-
-    /// <summary>The node the address names, kept by each choice's
-    /// link.</summary>
-    [Parameter]
-    public string? Node { get; set; }
-
-    /// <summary>The cluster a link carries, as every view's links do.</summary>
-    [Parameter]
-    public Carry? Carried { get; set; }
-
-    /// <summary>Where a Report the runtime opens is opened, said by a host
-    /// that has no cluster's configuration to open it on.</summary>
-    public static string Where(string report) =>
-        $"The {report} Report opens where a cluster's configuration is at hand: on the "
-        + "desktop, on a web host whose gui.toml names its ClusterConfiguration, by xmip "
-        + "report and by Get-XmipReport. This host names none, so it lists the Report and "
-        + "opens nothing.";
-}

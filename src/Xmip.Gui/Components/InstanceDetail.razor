@@ -1,4 +1,4 @@
-@using System.Globalization
+@using Xmip.Gui.Surface
 
 @* One Instance of a Work Process, opened (runtime-model.md section 22;
    ADR-0066, amendment 2026-11-25), under its heading — its kind, its Work
@@ -18,16 +18,17 @@
         <dt>node</dt><dd>@Instance.Node</dd>
         <dt>state</dt><dd class="instance-state">@Instance.State</dd>
         <dt>started</dt>
-        <dd class="instance-started">@(Instance.Started.ToString("u", CultureInfo.InvariantCulture))</dd>
+        <dd class="instance-started">@PersonTime.Utc(Instance.Started)</dd>
         <dt>duration</dt>
-        <dd class="instance-duration" title="@InstanceTable.DurationSaid">@Instance.DurationSaid</dd>
+        <dd class="instance-duration"
+            title="@InstanceTable.DurationSaid">@Instance.DurationSaid</dd>
         @if (Instance.WaitsFor.Length > 0)
         {
             <dt>waits for</dt><dd>@Instance.WaitsFor</dd>
         }
         @if (Instance.Until is { } until)
         {
-            <dt>until</dt><dd>@until.ToString("u", CultureInfo.InvariantCulture)</dd>
+            <dt>until</dt><dd>@PersonTime.Utc(until)</dd>
         }
         <dt>correlation</dt><dd>@InstanceTable.Pairs(Instance.Correlations)</dd>
         @if (Instance.Code.Length > 0)
@@ -62,7 +63,7 @@
             @foreach (InstanceHandledRecord entry in Instance.History)
             {
                 <tr>
-                    <td>@entry.At.ToString("u", CultureInfo.InvariantCulture)</td>
+                    <td>@PersonTime.Utc(entry.At)</td>
                     <td>@entry.What</td>
                     <td>@entry.Message</td>
                     <td>@entry.Journey</td>
@@ -79,34 +80,3 @@
         <ActionBar Surface="Surface" Objects="FailedBy" Acted="Acted" />
     }
 </article>
-
-@code {
-    /// <summary>The Instance opened.</summary>
-    [Parameter, EditorRequired]
-    public WorkProcessInstanceRecord Instance { get; set; } = default!;
-
-    /// <summary>The surface the view reads and acts through.</summary>
-    [Parameter, EditorRequired]
-    public IOperatorSurface Surface { get; set; } = default!;
-
-    /// <summary>Raised once an action was taken, for the view to read
-    /// again.</summary>
-    [Parameter]
-    public EventCallback Acted { get; set; }
-
-    private const string FailedByTitle =
-        "The Journey whose turn failed this Instance: its Resume and Dismiss are on the "
-        + "action bar";
-
-    // The Journey whose turn failed it, as its Work Process's queue lists
-    // every failed one: the object the action bar shows its actions on.
-    private IReadOnlyList<IActionable> FailedBy =>
-    [
-        new FailedMessageRecord(
-            Instance.Node,
-            string.Empty,
-            Instance.FailedBy,
-            0,
-            $"{Instance.Code}: {Instance.Reason}"),
-    ];
-}

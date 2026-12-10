@@ -11,7 +11,7 @@
     <div class="branches subs-groups">
         @foreach (IGrouping<string, TRecord> node in Groups)
         {
-            <a class="branch subs-group @Painted(node)" href="@At(node.Key)">
+            <a @key="node.Key" class="branch subs-group @Painted(node)" href="@At(node.Key)">
                 <span class="dot"></span>
                 <span class="label">@ScopeTree.Node(node.Key)</span>
                 <span class="worst">node · @node.Count() @Noun</span>
@@ -20,60 +20,4 @@
             </a>
         }
     </div>
-}
-
-@code {
-    /// <summary>The subscriptions shown.</summary>
-    [Parameter, EditorRequired]
-    public IReadOnlyList<TRecord> Records { get; set; } = [];
-
-    /// <summary>Where the drill stands; a node there draws no groups.</summary>
-    [Parameter]
-    public string? Location { get; set; }
-
-    /// <summary>The node a subscription is on.</summary>
-    [Parameter, EditorRequired]
-    public Func<TRecord, string> NodeOf { get; set; } = _ => string.Empty;
-
-    /// <summary>Whether a subscription is paused.</summary>
-    [Parameter, EditorRequired]
-    public Func<TRecord, bool> Paused { get; set; } = _ => false;
-
-    /// <summary>The view standing at a node.</summary>
-    [Parameter, EditorRequired]
-    public Func<string, string> At { get; set; } = _ => string.Empty;
-
-    /// <summary>What a node's count is of, as in "3 subscription(s)".</summary>
-    [Parameter]
-    public string Noun { get; set; } = "subscription(s)";
-
-    /// <summary>What the kind counts of a node's subscriptions.</summary>
-    [Parameter, EditorRequired]
-    public Func<IEnumerable<TRecord>, string> Figures { get; set; } = _ => string.Empty;
-
-    /// <summary>The mood classes a node's group is painted with, for a kind
-    /// that is never paused — a Dead Message Queue's entries; null paints
-    /// Paused where any of the node's records is.</summary>
-    [Parameter]
-    public Func<IEnumerable<TRecord>, string>? Mood { get; set; }
-
-    /// <summary>What a node's group says beside its dot, for a kind that is
-    /// never paused; null says how many are paused.</summary>
-    [Parameter]
-    public Func<IEnumerable<TRecord>, string>? Evidence { get; set; }
-
-    private IReadOnlyList<IGrouping<string, TRecord>> Groups =>
-        Location is { Length: > 0 } at && ScopeTree.Node(at).Length > 0
-            ? []
-            : [.. Records.GroupBy(NodeOf, StringComparer.Ordinal)
-                .OrderBy(group => group.Key, StringComparer.Ordinal)];
-
-    private string Painted(IGrouping<string, TRecord> node) =>
-        Mood?.Invoke(node) ?? MoodClass.Paused(node.Any(Paused));
-
-    private string Saying(IGrouping<string, TRecord> node) =>
-        Evidence?.Invoke(node) ?? Said(node.Count(Paused));
-
-    private static string Said(int paused) =>
-        paused == 0 ? "none paused" : $"{paused} paused";
 }

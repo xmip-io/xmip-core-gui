@@ -1,20 +1,13 @@
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
-
 namespace Xmip.Operations.WinUI;
 
-/// <summary>
-/// Provides application-specific behavior to supplement the default Application class.
-/// </summary>
-public partial class App : MauiWinUIApplication
+/// <summary>The application on Windows: it starts the host the way every
+/// platform does, through <see cref="MauiProgram.CreateMauiApp"/>.</summary>
+public sealed partial class App : MauiWinUIApplication
 {
-    /// <summary>
-    /// Initializes the singleton application object.  This is the first line of authored code
-    /// executed, and as such is the logical equivalent of main() or WinMain().
-    /// </summary>
+    /// <summary>The first code of the desktop's own to run.</summary>
     public App()
     {
-        this.InitializeComponent();
+        InitializeComponent();
     }
 
     protected override MauiApp CreateMauiApp()
@@ -22,4 +15,3 @@ public partial class App : MauiWinUIApplication
         return MauiProgram.CreateMauiApp();
     }
 }
-

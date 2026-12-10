@@ -13,11 +13,11 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class BarOrderTest : IDisposable
 {
-    private readonly TestFolder folder = new("bar-order");
+    private readonly TestFolder _folder = new("bar-order");
 
     public void Dispose()
     {
-        folder.Dispose();
+        _folder.Dispose();
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class BarOrderTest : IDisposable
     [Fact]
     public void TheDesktopsFileKeepsAnOrderAndEachChoiceBesideWhatElseItHolds()
     {
-        string path = folder.Inside(PreferenceFile.Name);
+        string path = _folder.Inside(PreferenceFile.Name);
         File.WriteAllText(path, "# the operator's own\n[other]\nkept = \"yes\"\n");
 
         new PreferenceFile(path).Keep(BarOrder.Moved(BarOrder.Default, "reports", 0));

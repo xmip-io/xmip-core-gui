@@ -13,7 +13,7 @@ public interface IPreferenceStore
 {
     /// <summary>Raised once something kept changed, so what draws it draws
     /// it again.</summary>
-    public event Action? Changed;
+    public event EventHandler? Changed;
 
     /// <summary>The order kept, as the operator arranged it, or the
     /// default.</summary>

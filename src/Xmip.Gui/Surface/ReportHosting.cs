@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xmip.Operate;
@@ -17,22 +18,24 @@ namespace Xmip.Gui.Surface;
 /// remote build, reading the runtime refuses in its words, and the view says
 /// so.
 /// </summary>
-/// <param name="reports">The runtime's section 25: asked each time the view
-/// reads, so a refusal is the view's to say, never the host's to crash
-/// on.</param>
+/// <param name="reports">The runtime's section 25, or why there is none:
+/// asked each time the view reads, so a refusal is the view's to say, never
+/// the host's to crash on.</param>
 /// <param name="probed">The cluster's file the Reports open on, with the
 /// node configured here; null on a host that names none.</param>
-public sealed class ReportHosting(Func<RuntimeReports> reports, SliceDelivery? probed)
+public sealed class ReportHosting(ReportsReader reports, SliceDelivery? probed)
 {
     /// <summary>The runtime this process loaded, and no cluster's file: how
     /// a host that registers nothing hosts the view.</summary>
-    public static ReportHosting Loaded { get; } =
-        new(() => RuntimeLibrary.Rules.Reports, null);
+    public static ReportHosting Loaded { get; } = new(Loads, null);
 
-    /// <summary>The runtime's section 25.</summary>
-    /// <exception cref="InvalidOperationException">The runtime is not loaded,
-    /// or is a remote build: in its words.</exception>
-    public RuntimeReports Reports => reports();
+    /// <summary>The runtime's section 25; false, with why in its words, where
+    /// the runtime is not loaded or is a remote build, which has none.</summary>
+    public bool TryReports(
+        [NotNullWhen(true)] out RuntimeReports? read, [NotNullWhen(false)] out string? refusal)
+    {
+        return reports(out read, out refusal);
+    }
 
     /// <summary>The cluster's file the Reports open on; null where this host
     /// names none.</summary>
@@ -47,8 +50,24 @@ public sealed class ReportHosting(Func<RuntimeReports> reports, SliceDelivery? p
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(delivery);
 
-        return services.AddSingleton(
-            new ReportHosting(() => RuntimeLibrary.Rules.Reports, delivery));
+        return services.AddSingleton(new ReportHosting(Loads, delivery));
+    }
+
+    // The section 25 of the runtime this process loaded, or why there is
+    // none: no runtime loaded, or a build without it.
+    private static bool Loads(
+        [NotNullWhen(true)] out RuntimeReports? read, [NotNullWhen(false)] out string? refusal)
+    {
+        if (!RuntimeLibrary.TryGetRules(out RuntimeRules? rules, out refusal))
+        {
+            read = null;
+            return false;
+        }
+
+        read = rules.Reports;
+        refusal = read is null ? rules.Refusal(RuntimeReports.Entrypoints) : null;
+
+        return read is not null;
     }
 
     /// <summary>Host the Reports view on <paramref name="services"/> as the

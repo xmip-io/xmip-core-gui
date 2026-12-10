@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Text;
 using Xmip.Abi.Operate;
 using Xmip.Operate;
 using Xmip.Surface;
@@ -27,6 +29,13 @@ internal sealed class ScriptedSurface : IOperatorSurface
 
     /// <summary>How many watches were begun.</summary>
     public int Watches { get; private set; }
+
+    /// <summary>Whether a watch, past its first notice, stays open until its
+    /// token is cancelled rather than ending on its own.</summary>
+    public bool Holds { get; set; }
+
+    /// <summary>How many watches ended, their enumeration finished.</summary>
+    public int Ended { get; private set; }
 
     /// <summary>The secrets the node keeps; null where this surface reaches
     /// no node, and so lists none.</summary>
@@ -87,26 +96,35 @@ internal sealed class ScriptedSurface : IOperatorSurface
 
                 return new ObjectActed(
                     one.Node, one.Target, declared.Type.Name, declared.Action.Name,
-                    ActOutcome.Taken, "applied");
+                    Acted.Taken, "applied");
             }),
         ];
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<SecretRecord> Secrets(string node, HeldCaller? caller)
+    public bool TrySecrets(
+        string node,
+        HeldCaller? caller,
+        [NotNullWhen(true)] out IReadOnlyList<SecretRecord>? secrets,
+        [NotNullWhen(false)] out string? refusal)
     {
         Listings.Add(node);
+        secrets = Kept is { } kept ? [.. kept] : null;
+        refusal = secrets is null ? $"{Source} reaches no node, so lists no secrets" : null;
 
-        return Kept is { } kept
-            ? [.. kept]
-            : throw new InvalidOperationException($"{Source} reaches no node, so lists no secrets");
+        return secrets is not null;
     }
 
     /// <inheritdoc />
     public SecretOperation SetSecret(
-        string node, string name, string kind, string value, string who, HeldCaller? caller)
+        string node,
+        string name,
+        string kind,
+        ReadOnlySpan<byte> utf8,
+        string who,
+        HeldCaller? caller)
     {
-        SecretsSet.Add($"{node} {name} {kind} {value} {who}");
+        SecretsSet.Add($"{node} {name} {kind} {Encoding.UTF8.GetString(utf8)} {who}");
 
         if (Kept is not { } kept)
         {
@@ -124,9 +142,21 @@ internal sealed class ScriptedSurface : IOperatorSurface
         [EnumeratorCancellation] CancellationToken stop = default)
     {
         Watches++;
-        await Task.CompletedTask.ConfigureAwait(false);
 
-        yield return SurfaceChange.Initial(Source);
+        try
+        {
+            yield return SurfaceChange.Initial(Source);
+
+            if (Holds)
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, stop)
+                    .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+        }
+        finally
+        {
+            Ended++;
+        }
     }
 
     /// <inheritdoc />

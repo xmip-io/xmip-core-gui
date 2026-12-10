@@ -1,6 +1,5 @@
 using Xmip.Abi.Operate;
 using Xmip.Gui.Surface;
-using Xmip.Surface;
 
 namespace Xmip.Gui.Test;
 
@@ -17,20 +16,20 @@ public sealed class ActAskedTest
     [Fact]
     public void AnAskedActIsSaidAsTheNodeSaidItAndAuditedAsNoFailure()
     {
-        Assert.Equal(Asked, ActSaid.Answer(ActOutcome.Asked, Asked));
+        Assert.Equal(Asked, ActSaid.Answer(Acted.Asked, Asked));
         Assert.Equal(
             (AuditPhase.Execute, AuditSeverity.Information),
-            ActSaid.Recorded(ActOutcome.Asked));
+            ActSaid.Recorded(Acted.Asked));
     }
 
     [Fact]
     public void ARefusalIsSaidAsOneAndATakenActAsItWasTaken()
     {
-        Assert.Equal("REFUSED: gone", ActSaid.Answer(ActOutcome.Refused, "gone"));
-        Assert.Equal("REFUSED: gone", ActSaid.Answer(ActOutcome.Refused, "REFUSED: gone"));
-        Assert.Equal("paused", ActSaid.Answer(ActOutcome.Taken, "paused"));
+        Assert.Equal("REFUSED: gone", ActSaid.Answer(Acted.Refused, "gone"));
+        Assert.Equal("REFUSED: gone", ActSaid.Answer(Acted.Refused, "REFUSED: gone"));
+        Assert.Equal("paused", ActSaid.Answer(Acted.Taken, "paused"));
         Assert.Equal(
             (AuditPhase.Failure, AuditSeverity.Warning),
-            ActSaid.Recorded(ActOutcome.Refused));
+            ActSaid.Recorded(Acted.Refused));
     }
 }

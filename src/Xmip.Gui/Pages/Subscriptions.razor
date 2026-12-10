@@ -1,7 +1,6 @@
 @page "/subscriptions"
 @using Xmip.Abi.Operate
 @using Xmip.Operate
-@using System.Globalization
 @using Xmip.Gui.Surface
 @inherits ClusterView
 @inject NavigationManager Nav
@@ -24,7 +23,7 @@
    view. The view only finds Subscriptions: Pause and Resume are a
    Subscription's, in the action bar over the rows selected or the one opened
    (ADR-0052, amendment 2026-12-09) — an Operator takes them, every role sees
-   them, greyed with why where it may not; nobody removes one here. Not an
+   them, grayed with why where it may not; nobody removes one here. Not an
    Event subscription, which hears what Xmip did: that is the Event
    subscriptions view. *@
 <section class="drill subscriptions message-subscriptions">
@@ -62,7 +61,7 @@
                 <dt>held</dt><dd>@English.Figure(one.Held)</dd>
                 <dt>since</dt>
                 <dd>
-                    @one.Since.ToString("u", CultureInfo.InvariantCulture) ·
+                    @PersonTime.Utc(one.Since) ·
                     @English.Age(one.Since)
                 </dd>
                 <dt>file</dt><dd class="subs-file">@one.File</dd>
@@ -85,78 +84,3 @@
                            PickedChanged="StateHasChanged" />
     }
 </section>
-
-@code {
-    [SupplyParameterFromQuery(Name = "location")] public string? AskedLocation { get; set; }
-    [SupplyParameterFromQuery(Name = "name")] public string? AskedName { get; set; }
-    [SupplyParameterFromQuery(Name = "pattern")] public string? AskedPattern { get; set; }
-    [SupplyParameterFromQuery(Name = "sort")] public string? AskedSort { get; set; }
-    [SupplyParameterFromQuery(Name = "order")] public string? AskedOrder { get; set; }
-
-    private SubscriptionQuery Asking { get; set; } = new();
-
-    private SubscriptionList Listed { get; set; } = SubscriptionList.Empty;
-
-    private IReadOnlyList<SubscriptionRecord> Shown { get; set; } = [];
-
-    // The Subscriptions selected for the action bar, held across the view
-    // reading again.
-    private Selection Picked { get; } = new();
-
-    // What the query was refused, read again with the view.
-    private string Refusal { get; set; } = string.Empty;
-
-    private SubscriptionRecord? Detail =>
-        Asking.Name is not null && Shown is [var one] ? one : null;
-
-    private string Counted =>
-        $"{English.Figure((ulong)Shown.Count)} of "
-        + $"{English.Figure((ulong)Listed.Subscriptions.Count)} Subscription(s) · "
-        + $"{English.Figure((ulong)Shown.Count(s => s.Paused))} paused";
-
-    private string PatternSaid =>
-        !string.IsNullOrEmpty(Asking.Pattern)
-            ? $"{English.Figure((ulong)Shown.Count)} Subscription(s) match {Asking.Pattern}"
-            : string.Empty;
-
-    protected override void Read()
-    {
-        // A view asked for a cluster and for no one in it stands at that
-        // cluster: the scope its publisher publishes at, never a name.
-        string? location = AskedLocation;
-        if (location is null && Asked is not null)
-        {
-            location = Surface.Root();
-        }
-
-        Asking = new SubscriptionQuery
-        {
-            Location = location,
-            Name = string.IsNullOrEmpty(AskedName) ? null : AskedName,
-            Pattern = AskedPattern,
-            Sort = AskedSort,
-            Order = AskedOrder,
-        };
-
-        Listed = Surface.Subscriptions();
-        Refusal = string.Empty;
-        try
-        {
-            Shown = Asking.Apply(Listed.Subscriptions);
-        }
-        catch (ArgumentException refused)
-        {
-            Shown = [];
-            Refusal = English.Refusal(refused);
-        }
-    }
-
-    private string Link(SubscriptionQuery query) => ScopeLink.Subscriptions(query, Carried);
-
-    private void Patterned(string pattern) =>
-        Nav.NavigateTo(Link(Asking with { Pattern = pattern.Length == 0 ? null : pattern }));
-
-    private static string Figures(IEnumerable<SubscriptionRecord> node) =>
-        $"{English.Figure((ulong)node.Sum(s => (long)s.PickedUp))} picked up · "
-        + $"{English.Figure((ulong)node.Sum(s => (long)s.Held))} held";
-}

@@ -19,9 +19,6 @@
     <!-- Nothing here crosses the C ABI: Xmip.Abi holds the function pointers
          and raw structs for every surface, and Xmip.Surface the adapter over
          it. unsafe stays off, as Directory.Build.props has it. -->
-
-    <!-- Razor-generated code carries no XML documentation. -->
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -36,7 +33,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
   </ItemGroup>
 
 </Project>

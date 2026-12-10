@@ -28,27 +28,25 @@ public partial class TopologyGraph
     // deterministic, and never by a label.
     private const double Unplaced = 815D;
 
-    private IReadOnlyList<PlacedNode> PlacedNodes
+    // Each visible thing where it stands; worked out once the visible things
+    // and the frame are.
+    private List<PlacedNode> Placed()
     {
-        get
+        Dictionary<string, TopologyPlace> places = Snapshot.PlacesAt(Focus?.Id)
+            .DistinctBy(place => place.Id)
+            .ToDictionary(place => place.Id, StringComparer.Ordinal);
+        int unplaced = VisibleNodes.Count(node => !places.ContainsKey(node.Id));
+        int next = 0;
+        List<PlacedNode> placed = [];
+
+        foreach (TopologyNode node in VisibleNodes)
         {
-            IReadOnlyList<TopologyNode> visible = VisibleNodes;
-            Dictionary<string, TopologyPlace> places = Snapshot.PlacesAt(Focus?.Id)
-                .DistinctBy(place => place.Id)
-                .ToDictionary(place => place.Id, StringComparer.Ordinal);
-            int unplaced = visible.Count(node => !places.ContainsKey(node.Id));
-            int next = 0;
-            List<PlacedNode> placed = [];
-
-            foreach (TopologyNode node in visible)
-            {
-                placed.Add(places.TryGetValue(node.Id, out TopologyPlace? place)
-                    ? Scaled(node, place)
-                    : Fallback(node, next++, unplaced));
-            }
-
-            return placed;
+            placed.Add(places.TryGetValue(node.Id, out TopologyPlace? place)
+                ? Scaled(node, place)
+                : Fallback(node, next++, unplaced));
         }
+
+        return placed;
     }
 
     // A place in the unit square, x left to right and y top to bottom, on the

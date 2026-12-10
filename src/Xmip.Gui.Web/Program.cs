@@ -79,12 +79,17 @@ try
     audit = new ProgramAudit(
         Name, ProgramAudit.Stated(builder.Configuration, basePath));
     audit.WatchUnhandled();
-    builder.Logging.AddProvider(new AuditLoggerProvider(audit));
     builder.Services.AddSingleton(audit);
+    // The container makes the audit's logger, so it disposes it with the host.
+    builder.Services.AddSingleton<ILoggerProvider>(
+        services => new AuditLoggerProvider(services.GetRequiredService<ProgramAudit>()));
     builder.Services.AddScoped<CircuitHandler, AuditCircuitHandler>();
 
     builder.Services.AddRazorComponents()
         .AddInteractiveServerComponents();
+
+    // The one clock the views read, the system's; a test hands its own.
+    builder.Services.AddSingleton(TimeProvider.System);
 
     // The web offers what the desktop offers, by role (ADR-0014 and ADR-0052,
     // amendments of 2026-09-14): an Observer watches, an Operator also acts.

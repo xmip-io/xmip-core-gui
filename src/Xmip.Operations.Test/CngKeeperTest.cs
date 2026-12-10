@@ -41,11 +41,11 @@ public sealed class CngKeeperTest
             }
 
             RuntimeCertificates certificates = RuntimeLibrary.Rules.Certificates;
-            Assert.True(certificates.Information(
-                "alice@example.org", publicKey, out byte[] information, out string no), no);
+            Assert.True(certificates.TryInformation(
+                "alice@example.org", publicKey, out byte[]? information, out string? no), no);
             Assert.True(
-                certificates.Assemble(
-                    information, keeper.Sign(alias, information), out string request, out no),
+                certificates.TryAssemble(
+                    information, keeper.Sign(alias, information), out string? request, out no),
                 no);
             Assert.Contains("CERTIFICATE REQUEST", request, StringComparison.Ordinal);
         }

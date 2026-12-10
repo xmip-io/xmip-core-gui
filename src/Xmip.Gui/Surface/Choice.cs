@@ -50,7 +50,7 @@ public interface IChoice
 public sealed class Choice<T> : IChoice
     where T : struct, Enum
 {
-    private readonly (T Value, Offered Offer)[] offered;
+    private readonly (T Value, Offered Offer)[] _offered;
 
     /// <summary>A choice keyed <paramref name="key"/>, named
     /// <paramref name="name"/>, which <paramref name="said"/> says,
@@ -65,7 +65,7 @@ public sealed class Choice<T> : IChoice
         Name = name;
         Said = said;
         Painted = painted;
-        offered = offers;
+        _offered = offers;
         Offers = [.. offers.Select(each => each.Item2)];
     }
 
@@ -88,14 +88,22 @@ public sealed class Choice<T> : IChoice
     public string Cookie => "xmip-" + Key;
 
     /// <summary>The default: the first offered.</summary>
-    public T Default => offered[0].Value;
+    public T Default => _offered[0].Value;
 
     /// <inheritdoc />
     public string Word(string? said)
     {
-        string? trimmed = said?.Trim();
+        ReadOnlySpan<char> trimmed = said.AsSpan().Trim();
 
-        return Offers.FirstOrDefault(offer => offer.Word == trimmed)?.Word ?? Offers[0].Word;
+        foreach (Offered offer in Offers)
+        {
+            if (trimmed.SequenceEqual(offer.Word))
+            {
+                return offer.Word;
+            }
+        }
+
+        return Offers[0].Word;
     }
 
     /// <inheritdoc />
@@ -124,11 +132,19 @@ public sealed class Choice<T> : IChoice
     {
         string word = Word(said);
 
-        return offered.First(each => each.Offer.Word == word).Value;
+        return _offered.First(each => each.Offer.Word == word).Value;
     }
 
     private Offered Offer(T value)
     {
-        return offered.FirstOrDefault(each => each.Value.Equals(value)).Offer ?? offered[0].Offer;
+        foreach ((T each, Offered offer) in _offered)
+        {
+            if (EqualityComparer<T>.Default.Equals(each, value))
+            {
+                return offer;
+            }
+        }
+
+        return _offered[0].Offer;
     }
 }

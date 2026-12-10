@@ -1,4 +1,4 @@
-@using System.Globalization
+@using Xmip.Gui.Surface
 @using Xmip.Operate
 
 @* One Message in a Dead Message Queue, opened (ADR-0052, amendment
@@ -18,7 +18,7 @@
         <dt>Receive Location</dt><dd>@Message.ReceiveLocation</dd>
         <dt>received</dt>
         <dd>
-            @Message.Received.ToString("u", CultureInfo.InvariantCulture) ·
+            @PersonTime.Utc(Message.Received) ·
             @English.Age(Message.Received)
         </dd>
         <dt>place in the queue</dt><dd>@English.Figure(Message.Sequence)</dd>
@@ -43,29 +43,3 @@
     }
     <ActionBar Surface="Surface" Objects="Opened" Acted="Acted" />
 </article>
-
-@code {
-    /// <summary>The Message opened.</summary>
-    [Parameter, EditorRequired]
-    public DeadMessageRecord Message { get; set; } = default!;
-
-    /// <summary>The surface the view reads and acts through.</summary>
-    [Parameter, EditorRequired]
-    public IOperatorSurface Surface { get; set; } = default!;
-
-    /// <summary>Raised once an action was taken, for the view to read
-    /// again.</summary>
-    [Parameter]
-    public EventCallback Acted { get; set; }
-
-    // The Message opened, the one object of the action bar.
-    private IReadOnlyList<IActionable> Opened => [Message];
-
-    private (string Heading, string Kind, IReadOnlyList<KeyValuePair<string, string>> Pairs)[]
-        Sections =>
-    [
-        ("gate verdicts", "validation", Message.Validation),
-        ("promoted properties", "promoted", Message.Promoted),
-        ("declines", "declines", Message.Declines),
-    ];
-}

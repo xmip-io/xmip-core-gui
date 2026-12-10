@@ -19,16 +19,17 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class MonitorDrillTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Sender = Names.WithRole("sending");
-    private static readonly string Leaf = $"{Names.Scope}/node/{Sender}/send/tcp/json";
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_sender = s_names.WithRole("sending");
+    private static readonly string s_leaf = $"{s_names.Scope}/node/{s_sender}/send/tcp/json";
 
     public MonitorDrillTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 
     [Fact]
@@ -65,16 +66,16 @@ public sealed class MonitorDrillTest : BunitContext
 
         // One cluster, named once: no "cluster" crumb above it, and the rows
         // are what is beneath it rather than the cluster alone.
-        Assert.Equal([Names.Name], Crumbs(page));
+        Assert.Equal([s_names.Name], Crumbs(page));
         Assert.Equal(
-            [ScopeLink.Monitor($"{Names.Scope}/node")],
+            [ScopeLink.Monitor($"{s_names.Scope}/node")],
             page.FindAll("section.drill a.branch").Select(row => row.GetAttribute("href")));
     }
 
     [Fact]
     public void TheWorstRowAtEveryLevelLeadsToTheLeafAndTheLeafShowsItsRecord()
     {
-        string at = Names.Scope;
+        string at = s_names.Scope;
 
         for (int step = 0; step < 8; step++)
         {
@@ -92,8 +93,8 @@ public sealed class MonitorDrillTest : BunitContext
             at = Uri.UnescapeDataString(next["/monitor?scope=".Length..]);
         }
 
-        Assert.Equal(Leaf, at);
-        Address(ScopeLink.Monitor(Leaf));
+        Assert.Equal(s_leaf, at);
+        Address(ScopeLink.Monitor(s_leaf));
         IRenderedComponent<Cluster> bottom = Render<Cluster>();
         AngleSharp.Dom.IElement record = bottom.Find("section.drill .drill-leaf");
         Assert.Contains(
@@ -101,7 +102,7 @@ public sealed class MonitorDrillTest : BunitContext
         Assert.Contains("severity 40", record.TextContent, StringComparison.Ordinal);
         // A stage's crumb reads by its title (ScopeIndex.Label; ADR-0052,
         // amendment 2026-11-11): until 2026-11-11 it said the word, send.
-        Assert.Equal([Names.Name, "node", Sender, "Send", "tcp", "json"], Crumbs(bottom));
+        Assert.Equal([s_names.Name, "node", s_sender, "Send", "tcp", "json"], Crumbs(bottom));
     }
 
     [Fact]
@@ -110,8 +111,8 @@ public sealed class MonitorDrillTest : BunitContext
         IRenderedComponent<Cluster> page = Render<Cluster>();
         AngleSharp.Dom.IElement why = page.Find("section.cluster .why a.leaf");
 
-        Assert.Equal(ScopeLink.Monitor(Leaf), why.GetAttribute("href"));
-        Assert.Equal($"node/{Sender}/send/tcp/json", why.TextContent);
+        Assert.Equal(ScopeLink.Monitor(s_leaf), why.GetAttribute("href"));
+        Assert.Equal($"node/{s_sender}/send/tcp/json", why.TextContent);
 
         // The leaf's mood says what it means as its tooltip, the runtime's
         // words (observe::Health::meaning).
@@ -149,16 +150,19 @@ public sealed class MonitorDrillTest : BunitContext
     public void ANeedsAttentionRowAndANodeRowAreLinksIntoTheDrill()
     {
         IRenderedComponent<Cluster> page = Render<Cluster>();
+        // The fixture's three nodes.
+        string[] nodes =
+            [s_names.WithRole("receiving"), s_names.WithRole("work-processing"), s_sender];
 
         Assert.Contains(
-            ScopeLink.Monitor(Leaf),
+            ScopeLink.Monitor(s_leaf),
             page.FindAll("section.list .row a.scope").Select(link => link.GetAttribute("href")));
         Assert.Equal(
-            // The fixture's three nodes, by name.
+            // By name.
             [
-                .. new[] { Names.WithRole("receiving"), Names.WithRole("work-processing"), Sender }
+                .. nodes
                     .Order(StringComparer.Ordinal)
-                    .Select(name => ScopeLink.Monitor($"{Names.Scope}/node/{name}")),
+                    .Select(name => ScopeLink.Monitor($"{s_names.Scope}/node/{name}")),
             ],
             page.FindAll("section.nodes .row a.scope").Select(link => link.GetAttribute("href")));
     }
@@ -166,12 +170,12 @@ public sealed class MonitorDrillTest : BunitContext
     [Fact]
     public void TheTopologysOpenNodeNamesItsProblemAndLinksToIt()
     {
-        Address(ScopeLink.TopologyAt($"node/{Sender}"));
+        Address(ScopeLink.TopologyAt($"node/{s_sender}"));
 
         AngleSharp.Dom.IElement problem =
             Render<Topology>().Find("aside.topology-inspector dd .why a.leaf");
 
-        Assert.Equal(ScopeLink.Monitor(Leaf), problem.GetAttribute("href"));
+        Assert.Equal(ScopeLink.Monitor(s_leaf), problem.GetAttribute("href"));
     }
 
     [Fact]
@@ -181,9 +185,9 @@ public sealed class MonitorDrillTest : BunitContext
         // only its fine identity step, and the cause was gone.
         using TestFolder folder = new("own");
         string path = folder.Inside("own.xmip");
-        string location = $"{Names.Scope}/node/{Sender}/send/dns/regex";
+        string location = $"{s_names.Scope}/node/{s_sender}/send/dns/regex";
         File.WriteAllText(path, $"""
-            node = "{Names.Scope}"
+            node = "{s_names.Scope}"
             [[records]]
             scope = "{location}"
             state = "done"
@@ -195,8 +199,10 @@ public sealed class MonitorDrillTest : BunitContext
             """);
         using BunitContext own = new();
         own.Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(path)));
-        own.Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        own.Services.AddSingleton(_ =>
+            new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         own.Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        own.Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
         own.Services.GetRequiredService<NavigationManager>()
             .NavigateTo(ScopeLink.Monitor(location));
 

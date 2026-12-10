@@ -1,0 +1,188 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Xmip.Gui.Surface;
+using Xmip.Operate;
+using Xmip.Surface;
+
+namespace Xmip.Gui.Pages;
+
+// The Reports page's code; the page itself is Reports.razor.
+public sealed partial class Reports
+{
+    [SupplyParameterFromQuery(Name = "report")] public string? AskedReport { get; set; }
+    [SupplyParameterFromQuery(Name = "parameter")] public string? AskedParameter { get; set; }
+    [SupplyParameterFromQuery(Name = "node")] public string? AskedNode { get; set; }
+    [SupplyParameterFromQuery(Name = "row")] public string? AskedRow { get; set; }
+
+    private ReportListing? Listing { get; set; }
+
+    private ReportEntry? Opened { get; set; }
+
+    private ReportProbed? Probed { get; set; }
+
+    private IReadOnlyList<string> Nodes { get; set; } = [];
+
+    private string Said { get; set; } = string.Empty;
+
+    private bool Refused =>
+        Said.StartsWith("REFUSED", StringComparison.Ordinal)
+        || Said.StartsWith("FAILED", StringComparison.Ordinal);
+
+    // The address last read: a tick of the publication asks the runtime
+    // nothing again, and probes nothing again; a move does.
+    private string? _readAt;
+
+    // What this host hosts the view with (ReportHosting.Add on the desktop,
+    // and on a web host whose gui.toml names a cluster.xmip); the runtime
+    // this process loaded and no file where it registered none.
+    private ReportHosting Hosting =>
+        Services.GetService<ReportHosting>() ?? ReportHosting.Loaded;
+
+    // The cluster's file this host opens Reports on, with the node
+    // configured here; null on a host that names none.
+    private SliceDelivery? Delivery => Hosting.Probed;
+
+    // The steps below the top: the Report, what it opened and one row.
+    private IEnumerable<(string Label, string Href)> Crumbs
+    {
+        get
+        {
+            if (AskedReport is not { Length: > 0 } report)
+            {
+                yield break;
+            }
+
+            yield return (report, ScopeLink.Reports(Carried, report));
+
+            if (Probed is { } probed)
+            {
+                string said = probed.Parameter is { } choice
+                    ? $"{choice} on {probed.Node}"
+                    : probed.Node;
+
+                yield return (said, ScopeLink.Reports(
+                    Carried, report, AskedParameter, AskedNode));
+
+                if (probed.Full is { } one)
+                {
+                    yield return (one.Name, ScopeLink.Reports(
+                        Carried, report, AskedParameter, AskedNode, one.Name));
+                }
+            }
+        }
+    }
+
+    protected override void Read()
+    {
+        string at = $"{AskedReport}\n{AskedParameter}\n{AskedNode}\n{AskedRow}";
+
+        if (at == _readAt)
+        {
+            return;
+        }
+
+        _readAt = at;
+        Said = string.Empty;
+        Opened = null;
+        Probed = null;
+        Nodes = [];
+
+        Listing = null;
+
+        if (!Hosting.TryReports(out RuntimeReports? reports, out string? unread))
+        {
+            Said = $"NATIVE — the Reports cannot be read here: {unread}";
+            return;
+        }
+
+        // The one Report the address names is the runtime's to find, and a
+        // name that is none its to refuse, naming those there are.
+        if (AskedReport is { Length: > 0 } report)
+        {
+            if (!ReportCatalog.TryNamed(
+                reports, Audited, report, out ReportListing? named, out string? refused))
+            {
+                Said = refused;
+                return;
+            }
+
+            Listing = named;
+            Opened = named.Entries[0];
+        }
+        else
+        {
+            if (!ReportCatalog.TryList(
+                reports, Audited, out ReportListing? all, out string? refused))
+            {
+                Said = refused;
+                return;
+            }
+
+            Listing = all;
+            Opened = null;
+        }
+
+        if (Opened is not null && Asking(Opened))
+        {
+            Open(reports, Opened);
+        }
+    }
+
+    // Whether the address asks the Report opened: a choice of its parameter
+    // or a row is named, or the runtime opens it with no parameter to
+    // choose. A Report another view presents, or one not available, asked so
+    // is refused by the runtime, in its words.
+    private bool Asking(ReportEntry entry) =>
+        AskedParameter is not null
+        || AskedRow is not null
+        || entry is { Opens: true, Parameter: null };
+
+    // The Report opened on the cluster's file this host names, on the node
+    // the address names, else the one configured here; the runtime refuses a
+    // cluster's file with no node, naming its nodes, and every one is
+    // offered. A host that names none opens nothing, and the entry says
+    // where a Report is opened.
+    private void Open(RuntimeReports reports, ReportEntry entry)
+    {
+        if (Delivery is not { } delivery)
+        {
+            return;
+        }
+
+        Nodes = NodesOf(delivery.ClusterPath);
+
+        ReportProbe probe = new(entry.Name, delivery.ClusterPath)
+        {
+            Parameter = AskedParameter,
+            Row = AskedRow,
+            Node = AskedNode ?? delivery.Node,
+        };
+
+        if (ReportCatalog.TryOpen(
+            reports, probe, Audited, out ReportProbed? probed, out string? refused))
+        {
+            Probed = probed;
+        }
+        else
+        {
+            Said = refused;
+        }
+    }
+
+    // The nodes the cluster's file declares, as the runtime's views list
+    // them; none for a node's own file, or one not there.
+    private static IReadOnlyList<string> NodesOf(string path)
+    {
+        try
+        {
+            return ClusterConfiguration.Open(path).Nodes;
+        }
+        catch (Exception unread) when (unread is IOException or InvalidOperationException)
+        {
+            return [];
+        }
+    }
+
+    private string AtNode(string node) =>
+        ScopeLink.Reports(Carried, AskedReport, AskedParameter, node, AskedRow);
+}

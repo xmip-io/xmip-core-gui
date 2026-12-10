@@ -18,20 +18,20 @@ namespace Xmip.Gui.Test;
 /// promoted properties and declines in the order written, Replay a Message's
 /// action on the one action bar over the selected, asked of the snapshot as
 /// a node's door is asked and declined by it, which is never acted on
-/// (ADR-0014, amendment 2026-11-13), greyed for an Observer, and every Replay
+/// (ADR-0014, amendment 2026-11-13), grayed for an Observer, and every Replay
 /// in the host's audit as <c>message.replay</c>. Over the snapshot itself the
-/// bar offers no Replay: it is greyed in the snapshot's words and nothing is
+/// bar offers no Replay: it is grayed in the snapshot's words and nothing is
 /// asked (ADR-0052, amendment 2026-12-09).
 /// </summary>
 public sealed class DeadMessagesViewTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Processor = Names.WithRole("work-processing");
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_processor = s_names.WithRole("work-processing");
 
     /// <summary>The receiving node's address, escaped for a query.</summary>
-    private static readonly string AtReceiver =
-        Uri.EscapeDataString($"{Names.Scope}/node/{Receiver}");
+    private static readonly string s_atReceiver =
+        Uri.EscapeDataString($"{s_names.Scope}/node/{s_receiver}");
 
     private readonly TestFolder _place = new("gui-dead-messages");
 
@@ -40,18 +40,18 @@ public sealed class DeadMessagesViewTest : BunitContext
 
     public DeadMessagesViewTest()
     {
-        string snapshot = _snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
+        string snapshot = _snapshot = _place.Inside($"{s_names.Name}-snapshot.xmip");
         File.WriteAllText(
             snapshot,
-            $"node = \"{Names.Scope}\"\n"
-            + Entry(Receiver, "m-1", 1, "declines = [[\"structured\", \"no MessageType\"]]\n")
+            $"node = \"{s_names.Scope}\"\n"
+            + Entry(s_receiver, "m-1", 1, "declines = [[\"structured\", \"no MessageType\"]]\n")
             + Entry(
-                Receiver, "m-2", 2,
+                s_receiver, "m-2", 2,
                 "validation = [[\"schema\", \"valid\"], [\"signature\", \"valid\"]]\n"
                 + "promoted = [[\"MessageType\", \"Invoice\"], [\"Party\", \"partner-x\"]]\n"
                 + "declines = [[\"structured\", \"MessageType is Invoice, not json\"], "
                 + "[\"edi\", \"paused\"]]\n")
-            + Entry(Processor, "m-3", 3, string.Empty));
+            + Entry(s_processor, "m-3", 3, string.Empty));
         Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(snapshot)));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Audited));
     }
@@ -60,7 +60,7 @@ public sealed class DeadMessagesViewTest : BunitContext
 
     private static string Entry(string node, string message, int sequence, string rest)
     {
-        return $"[[dead_messages]]\nnode = \"{Names.Scope}/node/{node}\"\n"
+        return $"[[dead_messages]]\nnode = \"{s_names.Scope}/node/{node}\"\n"
             + $"message = \"{message}\"\nsequence = {sequence}\nlocation = \"orders\"\n"
             + $"received_unix_nanos = {sequence * 1_000_000_000L}\n{rest}";
     }
@@ -74,7 +74,7 @@ public sealed class DeadMessagesViewTest : BunitContext
 
     private IRenderedComponent<DeadMessages> At(string address, Role role)
     {
-        Services.AddSingleton(new RoleContext(role, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(role, RoleAssignment.ProcessCaller()));
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
         return Render<DeadMessages>();
     }
@@ -94,15 +94,15 @@ public sealed class DeadMessagesViewTest : BunitContext
         IRenderedComponent<DeadMessages> page = At("/dead-messages", Role.Observer);
 
         Assert.Equal(["m-1", "m-2", "m-3"], Column(page, "dead-message"));
-        Assert.Equal([Names.Name, Names.Name, Names.Name], Column(page, "subs-cluster"));
-        Assert.Equal([Receiver, Receiver, Processor], Column(page, "subs-node"));
+        Assert.Equal([s_names.Name, s_names.Name, s_names.Name], Column(page, "subs-cluster"));
+        Assert.Equal([s_receiver, s_receiver, s_processor], Column(page, "subs-node"));
         Assert.Equal(["orders", "orders", "orders"], Column(page, "dead-location"));
         Assert.Equal(["1", "2", "0"], Column(page, "dead-declines"));
         Assert.Equal(
             ["received ↑", "message", "cluster", "node", "Receive Location", "declines"],
             page.FindAll("a.subs-sort").Select(head => head.TextContent.Trim()));
         Assert.Equal(
-            new[] { Receiver, Processor }.Order(StringComparer.Ordinal),
+            new[] { s_receiver, s_processor }.Order(StringComparer.Ordinal),
             page.FindAll("a.subs-group .label").Select(label => label.TextContent.Trim()));
         Assert.All(
             page.FindAll("a.subs-group"), group => Assert.Contains("none", group.ClassList));
@@ -114,12 +114,12 @@ public sealed class DeadMessagesViewTest : BunitContext
     public void TheDrillStandsAtANode()
     {
         IRenderedComponent<DeadMessages> node =
-            At($"/dead-messages?location={AtReceiver}", Role.Observer);
+            At($"/dead-messages?location={s_atReceiver}", Role.Observer);
 
         Assert.Equal(["m-1", "m-2"], Column(node, "dead-message"));
         Assert.Empty(node.FindAll("a.subs-group"));
         Assert.Equal(
-            ["dead message queue", $"cluster {Names.Name}", $"node {Receiver}"],
+            ["dead message queue", $"cluster {s_names.Name}", $"node {s_receiver}"],
             node.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
     }
 
@@ -127,10 +127,10 @@ public sealed class DeadMessagesViewTest : BunitContext
     public void OneMessageShowsItsVerdictsPropertiesAndDeclinesInTheOrderWritten()
     {
         IRenderedComponent<DeadMessages> page = At(
-            $"/dead-messages?location={AtReceiver}&message=m-2", Role.Observer);
+            $"/dead-messages?location={s_atReceiver}&message=m-2", Role.Observer);
 
         Assert.Contains(
-            $"Message m-2 on {Receiver}", page.Find(".dead-detail h2").TextContent,
+            $"Message m-2 on {s_receiver}", page.Find(".dead-detail h2").TextContent,
             StringComparison.Ordinal);
         Assert.Equal(
             ["schema", "valid", "signature", "valid"], Pairs(page, "validation"));
@@ -140,12 +140,12 @@ public sealed class DeadMessagesViewTest : BunitContext
             ["structured", "MessageType is Invoice, not json", "edi", "paused"],
             Pairs(page, "declines"));
         Assert.Equal(
-            ["dead message queue", $"cluster {Names.Name}", $"node {Receiver}", "message m-2"],
+            ["dead message queue", $"cluster {s_names.Name}", $"node {s_receiver}", "message m-2"],
             page.FindAll(".crumbs .crumb-btn").Select(crumb => crumb.TextContent.Trim()));
     }
 
     [Fact]
-    public void AnObserverIsShownReplayGreyed()
+    public void AnObserverIsShownReplayGrayed()
     {
         IRenderedComponent<DeadMessages> list = At("/dead-messages", Role.Observer);
         Assert.Empty(list.FindAll(".action-bar"));
@@ -156,13 +156,13 @@ public sealed class DeadMessagesViewTest : BunitContext
         Assert.StartsWith("REFUSED:", replay.GetAttribute("title"), StringComparison.Ordinal);
 
         Services.GetRequiredService<NavigationManager>().NavigateTo(
-            $"/dead-messages?location={AtReceiver}&message=m-2");
+            $"/dead-messages?location={s_atReceiver}&message=m-2");
         IRenderedComponent<DeadMessages> one = Render<DeadMessages>();
         Assert.Single(one.FindAll(".dead-detail"));
         Assert.Equal(
             "true",
             one.Find(".dead-detail button[data-action=replay]").GetAttribute("aria-disabled"));
-        Assert.Empty(ActsAsked.Of(Audited, Receiver, "message"));
+        Assert.Empty(ActsAsked.Of(Audited, s_receiver, "message"));
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class DeadMessagesViewTest : BunitContext
 
         Bar.Take(page, "replay");
 
-        Assert.Equal(["message.replay m-2"], ActsAsked.Of(Audited, Receiver, "message"));
+        Assert.Equal(["message.replay m-2"], ActsAsked.Of(Audited, s_receiver, "message"));
         Assert.Contains(
             SnapshotOperator.NotActed, page.Find(".action-result .action-said").TextContent,
             StringComparison.Ordinal);
@@ -198,7 +198,7 @@ public sealed class DeadMessagesViewTest : BunitContext
     public void AnOpenedMessageIsReplayedAndSaysWhatAReplayDoes()
     {
         IRenderedComponent<DeadMessages> page = At(
-            $"/dead-messages?location={AtReceiver}&message=m-1", Role.Operator);
+            $"/dead-messages?location={s_atReceiver}&message=m-1", Role.Operator);
 
         Assert.Equal(
             Replay.Says,
@@ -206,11 +206,11 @@ public sealed class DeadMessagesViewTest : BunitContext
 
         Bar.Take(page, "replay");
 
-        Assert.Equal(["message.replay m-1"], ActsAsked.Of(Audited, Receiver, "message"));
+        Assert.Equal(["message.replay m-1"], ActsAsked.Of(Audited, s_receiver, "message"));
     }
 
     [Fact]
-    public void OverTheSnapshotItselfReplayIsGreyedInItsWordsAndNothingIsAsked()
+    public void OverTheSnapshotItselfReplayIsGrayedInItsWordsAndNothingIsAsked()
     {
         // The demo of 2026-12-09 found the views over a roll's snapshot
         // drawing Replay as if it would be taken, every press refused. The
@@ -221,7 +221,7 @@ public sealed class DeadMessagesViewTest : BunitContext
         page.Find(".subs-head input.pick").Change(true);
         IElement replay = page.Find(".action-bar button[data-action=replay]");
         Assert.Equal("true", replay.GetAttribute("aria-disabled"));
-        Assert.Contains("greyed", replay.ClassList);
+        Assert.Contains("grayed", replay.ClassList);
         Assert.Equal(SnapshotOperator.NotActed, replay.GetAttribute("title"));
         Assert.Contains(
             SnapshotOperator.NotActed, page.Find(".subs-count").TextContent,
@@ -229,7 +229,7 @@ public sealed class DeadMessagesViewTest : BunitContext
 
         replay.Click();
         Assert.Empty(page.FindAll(".action-preview"));
-        Assert.Empty(ActsAsked.Of(Audited, Receiver, "message"));
+        Assert.Empty(ActsAsked.Of(Audited, s_receiver, "message"));
     }
 
     // Replay, as the runtime declares it on a Message.

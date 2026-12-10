@@ -6,10 +6,10 @@ namespace Xmip.Gui.Surface;
 /// for Dead Message Queue … Use tools we have, tooltips</i>). The Dead
 /// Message Queue alone is short; the Event subscriptions are named whole
 /// since the bar holds fewer views (ADR-0052, amendment 2026-12-08).</summary>
-public sealed record BarTab(string Word, string Href, string Name, string? Short = null)
+public sealed record BarTab(string Word, string Href, string Name, string? ShortName = null)
 {
     /// <summary>What the bar shows: the short name where there is one.</summary>
-    public string Shown => Short ?? Name;
+    public string Shown => ShortName ?? Name;
 }
 
 /// <summary>
@@ -50,13 +50,12 @@ public static class BarOrder
     /// nothing.</summary>
     public static IReadOnlyList<BarTab> Read(string? said)
     {
+        ReadOnlySpan<char> text = said;
         List<BarTab> order = [];
 
-        foreach (string word in (said ?? string.Empty).Split(
-            ',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (Range part in text.Split(','))
         {
-            if (Default.FirstOrDefault(tab => tab.Word == word) is { } tab
-                && !order.Contains(tab))
+            if (Named(text[part].Trim()) is { } tab && !order.Contains(tab))
             {
                 order.Add(tab);
             }
@@ -97,6 +96,8 @@ public static class BarOrder
     /// <summary>Where the bare address opens: the first view.</summary>
     public static string Start(IReadOnlyList<BarTab> order)
     {
+        ArgumentNullException.ThrowIfNull(order);
+
         return order.Count > 0 ? order[0].Href : Default[0].Href;
     }
 
@@ -107,5 +108,20 @@ public static class BarOrder
         string said = Say(Read(asked));
 
         return said == Say(Default) ? null : said;
+    }
+
+    // The view a word names; null where none is called so, an empty word
+    // among them.
+    private static BarTab? Named(ReadOnlySpan<char> word)
+    {
+        foreach (BarTab tab in Default)
+        {
+            if (word.SequenceEqual(tab.Word))
+            {
+                return tab;
+            }
+        }
+
+        return null;
     }
 }

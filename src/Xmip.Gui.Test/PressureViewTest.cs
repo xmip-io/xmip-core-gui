@@ -22,10 +22,10 @@ public sealed class PressureViewTest : BunitContext
 {
     private const string Why = "holds 40 of 48 threads";
 
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Node =
-        $"{Names.Scope}/node/{Names.WithRole("sending")}";
-    private static readonly string Pool = $"{Node}/pressure/send-pool";
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_node =
+        $"{s_names.Scope}/node/{s_names.WithRole("sending")}";
+    private static readonly string s_pool = $"{s_node}/pressure/send-pool";
 
     // The mood's tooltip: what Stressed means, the runtime's words, then the
     // evidence on a line of its own.
@@ -35,12 +35,12 @@ public sealed class PressureViewTest : BunitContext
 
     public PressureViewTest()
     {
-        string snapshot = _place.Inside($"{Names.Name}-snapshot.xmip");
+        string snapshot = _place.Inside($"{s_names.Name}-snapshot.xmip");
         File.WriteAllText(snapshot, $"""
-            node = "{Names.Scope}"
+            node = "{s_names.Scope}"
 
             [[records]]
-            scope = "{Pool}"
+            scope = "{s_pool}"
             state = "stressed"
             severity = 83
             evidence = "{Why}"
@@ -49,27 +49,28 @@ public sealed class PressureViewTest : BunitContext
             [[counts]]
             counted = "threads"
             value = 40
-            scope = "{Pool}"
+            scope = "{s_pool}"
 
             [[counts]]
             counted = "threads_most"
             value = 48
-            scope = "{Pool}"
+            scope = "{s_pool}"
 
             [[counts]]
             counted = "room_bytes"
             value = 7000
-            scope = "{Node}/storage"
+            scope = "{s_node}/storage"
             """);
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(snapshot)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 
     [Fact]
     public void ABranchSaysItsPressureEachFigureWithItsMeaningAsItsTooltip()
     {
-        Address(ScopeLink.Monitor($"{Node}/pressure"));
+        Address(ScopeLink.Monitor($"{s_node}/pressure"));
         IRenderedComponent<Cluster> page = Render<Cluster>();
 
         AngleSharp.Dom.IElement pool = page.Find("section.drill a.branch");
@@ -92,7 +93,7 @@ public sealed class PressureViewTest : BunitContext
     [Fact]
     public void TheDrillEndsAtTheStressedResourceWithItsEvidenceAndItsFigures()
     {
-        Address(ScopeLink.Monitor(Pool));
+        Address(ScopeLink.Monitor(s_pool));
         AngleSharp.Dom.IElement leaf = Render<Cluster>().Find("section.drill .drill-leaf");
 
         AngleSharp.Dom.IElement? mood = leaf.QuerySelector(".worst");

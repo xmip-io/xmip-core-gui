@@ -18,14 +18,15 @@
    cluster and the node whose hub holds it, the one its subscriber connected
    to, which hears every node's matching Events (ADR-0065, amendment
    2026-10-02) — the links between nodes are the cluster's and never listed,
-   and a member a node here does not hear is one read-only line;
-   the action it subscribes to — with its state and what its queue has done. The drill is in the address,
-   as every view's is: cluster, node, one Event subscription, the pattern and
-   the order are a link that reproduces the view. The view only finds Event
+   and a member a node here does not hear is one read-only line; the action
+   it subscribes to — with its state and what its queue has done. The drill
+   is in the address, as every view's is: cluster, node, one Event
+   subscription, the pattern and the order are a link that reproduces the
+   view. The view only finds Event
    subscriptions: Pause, Resume and Remove are an Event subscription's, in
    the action bar over the rows selected or the one opened (ADR-0052,
    amendment 2026-12-09) — an Operator takes them, every role sees them,
-   greyed with why where it may not. Not a Subscription, which picks up a
+   grayed with why where it may not. Not a Subscription, which picks up a
    published Message: that is the Subscriptions view. *@
 <section class="drill subscriptions event-subscriptions">
     <DrillTrail Top="event subscriptions" Location="@Asking.Location" Carried="@Carried"
@@ -45,7 +46,7 @@
         <ul class="unheard" aria-label="Members not heard">
             @foreach (UnheardRecord gone in Unheard)
             {
-                <li>@EventSubscriptionQuery.Line(gone)</li>
+                <li @key="(gone.By, gone.Node)">@EventSubscriptionQuery.Line(gone)</li>
             }
         </ul>
     }
@@ -71,7 +72,7 @@
                 <dt>missed</dt><dd>@English.Figure(one.Missed)</dd>
                 <dt>since</dt>
                 <dd>
-                    @one.Since.ToString("u", CultureInfo.InvariantCulture) ·
+                    @PersonTime.Utc(one.Since) ·
                     @English.Age(one.Since)
                 </dd>
             </dl>
@@ -91,82 +92,3 @@
                                 Picked="Picked" PickedChanged="StateHasChanged" />
     }
 </section>
-
-@code {
-    [SupplyParameterFromQuery(Name = "location")] public string? AskedLocation { get; set; }
-    [SupplyParameterFromQuery(Name = "id")] public string? AskedId { get; set; }
-    [SupplyParameterFromQuery(Name = "pattern")] public string? AskedPattern { get; set; }
-    [SupplyParameterFromQuery(Name = "sort")] public string? AskedSort { get; set; }
-    [SupplyParameterFromQuery(Name = "order")] public string? AskedOrder { get; set; }
-
-    private EventSubscriptionQuery Asking { get; set; } = new();
-
-    private EventSubscriptionList Listed { get; set; } = EventSubscriptionList.Empty;
-
-    private IReadOnlyList<EventSubscriptionRecord> Shown { get; set; } = [];
-
-    private IReadOnlyList<UnheardRecord> Unheard { get; set; } = [];
-
-    // The Event subscriptions selected for the action bar, held across the
-    // view reading again.
-    private Selection Picked { get; } = new();
-
-    // What the query was refused, read again with the view.
-    private string Refusal { get; set; } = string.Empty;
-
-    private EventSubscriptionRecord? Detail =>
-        Asking.Id is not null && Shown is [var one] ? one : null;
-
-    private string Counted =>
-        $"{English.Figure((ulong)Shown.Count)} of "
-        + $"{English.Figure((ulong)Listed.EventSubscriptions.Count)} Event subscription(s) · "
-        + $"{English.Figure((ulong)Shown.Count(s => s.Paused))} paused";
-
-    private string PatternSaid =>
-        !string.IsNullOrEmpty(Asking.Pattern)
-            ? $"{English.Figure((ulong)Shown.Count)} Event subscription(s) match {Asking.Pattern}"
-            : string.Empty;
-
-    protected override void Read()
-    {
-        // A view asked for a cluster and for no one in it stands at that
-        // cluster: the scope its publisher publishes at, never a name.
-        string? location = AskedLocation;
-        if (location is null && Asked is not null)
-        {
-            location = Surface.Root();
-        }
-
-        Asking = new EventSubscriptionQuery
-        {
-            Location = location,
-            Id = ulong.TryParse(AskedId, CultureInfo.InvariantCulture, out ulong id) ? id : null,
-            Pattern = AskedPattern,
-            Sort = AskedSort,
-            Order = AskedOrder,
-        };
-
-        Listed = Surface.EventSubscriptions();
-        Unheard = Asking.Unheard(Listed.Unheard);
-        Refusal = string.Empty;
-        try
-        {
-            Shown = Asking.Apply(Listed.EventSubscriptions);
-        }
-        catch (ArgumentException refused)
-        {
-            Shown = [];
-            Refusal = English.Refusal(refused);
-        }
-    }
-
-    private string Link(EventSubscriptionQuery query) =>
-        ScopeLink.EventSubscriptions(query, Carried);
-
-    private void Patterned(string pattern) =>
-        Nav.NavigateTo(Link(Asking with { Pattern = pattern.Length == 0 ? null : pattern }));
-
-    private static string Figures(IEnumerable<EventSubscriptionRecord> node) =>
-        $"{English.Figure((ulong)node.Sum(s => (long)s.Queued))} queued · "
-        + $"{English.Figure((ulong)node.Sum(s => (long)s.Missed))} missed";
-}

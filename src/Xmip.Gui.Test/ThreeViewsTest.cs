@@ -20,29 +20,30 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class ThreeViewsTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string Fixture =
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_fixture =
         Path.Combine(AppContext.BaseDirectory, "Fixture", "snapshot.xmip");
-    private static readonly HealthRecord[] Records =
-        [.. new SnapshotOperator(Fixture).Health(ScopeTree.Root)];
+    private static readonly HealthRecord[] s_records =
+        [.. new SnapshotOperator(s_fixture).Health(ScopeTree.Root)];
 
     /// <summary>The done Receive Location.</summary>
-    private static readonly string Done =
-        Records.Single(record => record.State == HealthState.Done).Scope;
+    private static readonly string s_done =
+        s_records.Single(record => record.State == HealthState.Done).Scope;
 
     /// <summary>The node holding it, the first segment of its scope.</summary>
-    private static readonly string Troubled = $"{ScopeTree.Root}{ScopeTree.Segment(Done, 0)}";
+    private static readonly string s_troubled = $"{ScopeTree.Root}{ScopeTree.Segment(s_done, 0)}";
 
     /// <summary>The fine Send Location on the other node.</summary>
-    private static readonly string Fine = Records.Single(record =>
+    private static readonly string s_fine = s_records.Single(record =>
         record.State == HealthState.Fine
-        && !record.Scope.StartsWith($"{Troubled}/", StringComparison.Ordinal)).Scope;
+        && !record.Scope.StartsWith($"{s_troubled}/", StringComparison.Ordinal)).Scope;
 
     public ThreeViewsTest()
     {
-        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(Fixture)));
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(s_fixture)));
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 
     [Fact]
@@ -52,14 +53,15 @@ public sealed class ThreeViewsTest : BunitContext
 
         // The owner, 2026-09-18: the severity was there and the way to the
         // problem area was not.
-        AngleSharp.Dom.IElement node = page.Find($"#{ScopeLink.Anchor(Troubled)}");
+        AngleSharp.Dom.IElement node = page.Find($"#{ScopeLink.Anchor(s_troubled)}");
         AngleSharp.Dom.IElement problem = node.QuerySelector("a.tree-link.problem")
             ?? throw new InvalidOperationException("no problem link on a troubled node");
 
-        Assert.Equal(ScopeLink.Configuration(Done), problem.GetAttribute("href"));
-        Assert.Contains(Done[(Troubled.Length + 1)..], node.TextContent, StringComparison.Ordinal);
+        Assert.Equal(ScopeLink.Configuration(s_done), problem.GetAttribute("href"));
+        Assert.Contains(
+            s_done[(s_troubled.Length + 1)..], node.TextContent, StringComparison.Ordinal);
         Assert.Contains("connection refused", node.TextContent, StringComparison.Ordinal);
-        Assert.NotNull(page.Find($"#{ScopeLink.Anchor(Done)}"));
+        Assert.NotNull(page.Find($"#{ScopeLink.Anchor(s_done)}"));
     }
 
     [Fact]
@@ -67,10 +69,10 @@ public sealed class ThreeViewsTest : BunitContext
     {
         IRenderedComponent<Configuration> page = Render<Configuration>();
 
-        AngleSharp.Dom.IElement fine = page.Find($"#{ScopeLink.Anchor(Fine)}");
+        AngleSharp.Dom.IElement fine = page.Find($"#{ScopeLink.Anchor(s_fine)}");
         Assert.Null(fine.QuerySelector("a.tree-link.problem"));
         Assert.Equal(
-            ScopeLink.Monitor(Fine),
+            ScopeLink.Monitor(s_fine),
             fine.QuerySelector("a.tree-link")?.GetAttribute("href"));
 
         // Branch or leaf, a row is somewhere a link from another view can land.
@@ -131,21 +133,21 @@ public sealed class ThreeViewsTest : BunitContext
 
         // Beneath the root it lands on the row itself, and the row is there.
         Services.GetRequiredService<NavigationManager>()
-            .NavigateTo(ScopeLink.Monitor($"{Troubled}/receive"));
+            .NavigateTo(ScopeLink.Monitor($"{s_troubled}/receive"));
         string? deeper = Render<Cluster>().Find("nav.crumbs a.crumb-link").GetAttribute("href");
-        Assert.Equal(ScopeLink.Configuration($"{Troubled}/receive"), deeper);
+        Assert.Equal(ScopeLink.Configuration($"{s_troubled}/receive"), deeper);
         Assert.NotNull(
-            Render<Configuration>().Find($"#{ScopeLink.Anchor($"{Troubled}/receive")}"));
+            Render<Configuration>().Find($"#{ScopeLink.Anchor($"{s_troubled}/receive")}"));
     }
 
     [Fact]
     public void AScopeIsWrittenTheSameWayByEveryView()
     {
-        string node = Names.NodeScope(0);
-        string anchor = $"s-xmip----{Names.Name}-node-{Names.Nodes[0]}";
+        string node = s_names.NodeScope(0);
+        string anchor = $"s-xmip----{s_names.Name}-node-{s_names.Nodes[0]}";
         Assert.Equal(anchor, ScopeLink.Anchor(node));
         Assert.Equal($"configuration#{anchor}", ScopeLink.Configuration(node));
         Assert.Equal(
-            $"/monitor?scope=xmip%3A%2F%2F%2F{Names.Name}", ScopeLink.Monitor(Names.Scope));
+            $"/monitor?scope=xmip%3A%2F%2F%2F{s_names.Name}", ScopeLink.Monitor(s_names.Scope));
     }
 }

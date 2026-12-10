@@ -18,22 +18,35 @@ namespace Xmip.Gui.Test;
 /// </summary>
 public sealed class TwoClustersTest : BunitContext
 {
-    private static readonly TestCluster Names = TestCluster.Read();
-    private static readonly string First = Names.Name;
-    private static readonly string Receiver = Names.WithRole("receiving");
-    private static readonly string Sender = Names.WithRole("sending");
+    private static readonly TestCluster s_names = TestCluster.Read();
+    private static readonly string s_first = s_names.Name;
+    private static readonly string s_receiver = s_names.WithRole("receiving");
+    private static readonly string s_sender = s_names.WithRole("sending");
+
+    // The two clusters the views read; the test disposes the set, and the
+    // set its operators.
+    private readonly ClusterSurfaces _surfaces;
 
     /// <summary>The second cluster's name, as its publication says it.</summary>
-    private readonly string second;
+    private readonly string _second;
 
     public TwoClustersTest()
     {
-        ClusterSurfaces surfaces = ClusterSurfaces.Over(
-            [Snapshot("cluster.xmip"), Snapshot("cluster-cl2.xmip")]);
-        second = surfaces.Clusters.Single(name => name != First);
-        Services.AddSingleton(surfaces);
-        Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+#pragma warning disable CA2000 // ClusterSurfaces disposes the operators it is given.
+        _surfaces = ClusterSurfaces.Over([Snapshot("cluster.xmip"), Snapshot("cluster-cl2.xmip")]);
+#pragma warning restore CA2000
+        _second = _surfaces.Clusters.Single(name => name != s_first);
+        Services.AddSingleton(_surfaces);
+        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+    }
+
+    /// <inheritdoc />
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        await base.DisposeAsyncCore();
+        _surfaces.Dispose();
     }
 
     private static SnapshotOperator Snapshot(string fixture)
@@ -66,8 +79,8 @@ public sealed class TwoClustersTest : BunitContext
             (IRenderedComponent<IComponent>[])
                 [Render<Cluster>(), Render<Configuration>(), Render<Topology>()])
         {
-            Assert.Equal([First, second], Picked(page));
-            Assert.Equal(First, Current(page));
+            Assert.Equal([s_first, _second], Picked(page));
+            Assert.Equal(s_first, Current(page));
             Assert.Single(page.FindAll("nav.cluster-chooser"));
         }
     }
@@ -83,32 +96,32 @@ public sealed class TwoClustersTest : BunitContext
             row => row.QuerySelector(".scope")?.TextContent ?? string.Empty,
             row => row.QuerySelector(".node")?.TextContent ?? string.Empty);
 
-        Assert.Equal(Sender, nodeOf[$"node/{Sender}/send/tcp/json"]);
+        Assert.Equal(s_sender, nodeOf[$"node/{s_sender}/send/tcp/json"]);
         Assert.Equal(string.Empty, nodeOf["node"]);
-        Assert.DoesNotContain(First, nodeOf.Values);
+        Assert.DoesNotContain(s_first, nodeOf.Values);
     }
 
     [Fact]
     public void AViewToldAClusterReadsThatClustersPublicationAndNoOther()
     {
-        Address($"/configuration?cluster={second}");
+        Address($"/configuration?cluster={_second}");
         IRenderedComponent<Configuration> page = Render<Configuration>();
 
-        Assert.Equal(second, Current(page));
+        Assert.Equal(_second, Current(page));
 
         // The status bar follows the cluster the address names, as the view does.
         IRenderedComponent<StatusBar> bar = Render<StatusBar>();
-        Assert.Equal(second, bar.Find(".status-cluster").TextContent.Trim());
+        Assert.Equal(_second, bar.Find(".status-cluster").TextContent.Trim());
         Assert.Equal(
-            $"RoundTrip · {second} · nodes {Receiver}=receiving {Sender}=sending"
-                + $" · Node capabilities {Receiver}=online · harsh",
+            $"RoundTrip · {_second} · nodes {s_receiver}=receiving {s_sender}=sending"
+                + $" · Node capabilities {s_receiver}=online · harsh",
             bar.Find(".status-run").TextContent.Trim());
 
         // The second's tree, and nothing of the first's: two clusters are two
         // scope trees.
         Assert.NotEmpty(
-            page.FindAll($"#{ScopeLink.Anchor($"{ScopeTree.Root}{second}/node/{Receiver}")}"));
-        Assert.Empty(page.FindAll($"#{ScopeLink.Anchor($"{Names.Scope}/node/{Receiver}")}"));
+            page.FindAll($"#{ScopeLink.Anchor($"{ScopeTree.Root}{_second}/node/{s_receiver}")}"));
+        Assert.Empty(page.FindAll($"#{ScopeLink.Anchor($"{s_names.Scope}/node/{s_receiver}")}"));
     }
 
     [Fact]
@@ -116,18 +129,18 @@ public sealed class TwoClustersTest : BunitContext
     {
         // A scope of the cluster being left names nothing in the one being
         // entered, so the address carries the cluster and nothing else.
-        Address($"/topology?cluster={First}");
+        Address($"/topology?cluster={s_first}");
         IRenderedComponent<Topology> topology = Render<Topology>();
 
         Assert.Equal(
-            $"/topology?cluster={second}",
+            $"/topology?cluster={_second}",
             topology.FindAll("a.cluster-pick")[1].GetAttribute("href"));
 
-        Address($"/?scope={Uri.EscapeDataString(Names.Scope)}&cluster={First}");
+        Address($"/?scope={Uri.EscapeDataString(s_names.Scope)}&cluster={s_first}");
         IRenderedComponent<Cluster> monitor = Render<Cluster>();
 
         Assert.Equal(
-            $"/?cluster={second}", monitor.FindAll("a.cluster-pick")[1].GetAttribute("href"));
+            $"/?cluster={_second}", monitor.FindAll("a.cluster-pick")[1].GetAttribute("href"));
     }
 
     [Fact]
@@ -136,20 +149,20 @@ public sealed class TwoClustersTest : BunitContext
         // The three views lead to one another (ADR-0052, amendment 2026-09-18);
         // a link that dropped the cluster would land on the other cluster's
         // tree at a scope that is not in it.
-        string root = $"{ScopeTree.Root}{second}";
-        string leaf = $"{root}/node/{Sender}/send/tcp/json";
-        Address($"/configuration?cluster={second}");
+        string root = $"{ScopeTree.Root}{_second}";
+        string leaf = $"{root}/node/{s_sender}/send/tcp/json";
+        Address($"/configuration?cluster={_second}");
         IElement row = Render<Configuration>().Find($"#{ScopeLink.Anchor(leaf)}");
 
         Assert.Equal(
-            ScopeLink.Monitor(leaf, second),
+            ScopeLink.Monitor(leaf, _second),
             row.QuerySelector("a.tree-link:not(.problem)")?.GetAttribute("href"));
         Assert.Contains(
-            $"cluster={second}", ScopeLink.Monitor(root, second), StringComparison.Ordinal);
+            $"cluster={_second}", ScopeLink.Monitor(root, _second), StringComparison.Ordinal);
         Assert.Equal(
-            $"configuration?cluster={second}#s-xmip----{second}",
-            ScopeLink.Configuration(root, second));
-        Assert.Equal($"/topology?cluster={second}", ScopeLink.Topology(second));
+            $"configuration?cluster={_second}#s-xmip----{_second}",
+            ScopeLink.Configuration(root, _second));
+        Assert.Equal($"/topology?cluster={_second}", ScopeLink.Topology(_second));
     }
 
     [Fact]
@@ -157,31 +170,33 @@ public sealed class TwoClustersTest : BunitContext
     {
         // A roll that ended leaves a link behind. The answer is the other
         // cluster, never an error page.
-        Address($"/configuration?cluster={First}{second}");
+        Address($"/configuration?cluster={s_first}{_second}");
         IRenderedComponent<Configuration> page = Render<Configuration>();
 
-        Assert.Equal(First, Current(page));
-        Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor($"{Names.Scope}/node/{Receiver}")}"));
+        Assert.Equal(s_first, Current(page));
+        Assert.NotEmpty(page.FindAll($"#{ScopeLink.Anchor($"{s_names.Scope}/node/{s_receiver}")}"));
     }
 
     [Fact]
     public void AHostWithOneClusterDrawsNoChooserAndWritesTheAddressesItAlwaysWrote()
     {
         using BunitContext alone = new();
-        alone.Services.AddSingleton(ClusterSurfaces.Over(Snapshot("cluster.xmip")));
-        alone.Services.AddSingleton(new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
+        alone.Services.AddSingleton(_ => ClusterSurfaces.Over(Snapshot("cluster.xmip")));
+        alone.Services.AddSingleton(_ =>
+            new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         alone.Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
+        alone.Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
 
         IRenderedComponent<Configuration> page = alone.Render<Configuration>();
 
-        string node = $"{Names.Scope}/node/{Receiver}";
+        string node = $"{s_names.Scope}/node/{s_receiver}";
         Assert.Empty(page.FindAll("a.cluster-pick"));
         Assert.Equal(
             ScopeLink.Monitor(node),
             page.Find($"#{ScopeLink.Anchor(node)}")
                 .QuerySelector("a.tree-link:not(.problem)")?.GetAttribute("href"));
         Assert.Equal(
-            $"configuration#s-xmip----{First}", ScopeLink.Configuration(Names.Scope));
+            $"configuration#s-xmip----{s_first}", ScopeLink.Configuration(s_names.Scope));
         Assert.Equal("/topology", ScopeLink.Topology());
     }
 }

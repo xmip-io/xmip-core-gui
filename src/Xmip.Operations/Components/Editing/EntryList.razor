@@ -16,7 +16,7 @@ else
             {
                 ArtifactEntry held = entry;
                 string name = string.IsNullOrEmpty(held.Name) ? "(unnamed)" : held.Name;
-                <tr>
+                <tr @key="string.Join('/', held.Section)">
                     <td>@name</td>
                     <td>@held.Scope</td>
                     <td>
@@ -26,7 +26,7 @@ else
                     <td>
                         <button class="del" aria-label="@($"Remove {name}, {held.Scope}")"
                                 title="@($"Remove {name}")"
-                                @onclick="() => Edit(new ClusterEdit.RemoveEntry(held.Section))">
+                                @onclick="() => Edit(new EntryRemoval(held.Section))">
                             <span aria-hidden="true">✕</span>
                         </button>
                     </td>
@@ -34,20 +34,4 @@ else
             }
         </tbody>
     </table>
-}
-
-@code {
-    /// <summary>The entries, as the runtime's views answer them.</summary>
-    [Parameter, EditorRequired]
-    public IReadOnlyList<ArtifactEntry> Entries { get; set; } = [];
-
-    /// <summary>Opens an entry to edit its values: the page's callback, which
-    /// renders the page again, as an <see cref="Action{T}"/> called from here
-    /// would render only this list.</summary>
-    [Parameter, EditorRequired]
-    public EventCallback<ArtifactEntry> Open { get; set; }
-
-    /// <summary>Sends an edit to the runtime; true when it was made.</summary>
-    [Parameter, EditorRequired]
-    public Func<ClusterEdit, bool> Edit { get; set; } = default!;
 }

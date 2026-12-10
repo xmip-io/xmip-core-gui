@@ -1,4 +1,4 @@
-﻿<Application xmlns:local="clr-namespace:Xmip.Operations"
+<Application xmlns:local="clr-namespace:Xmip.Operations"
              x:Class="Xmip.Operations.App">
     <Application.Resources>
         <ResourceDictionary>

@@ -43,28 +43,3 @@
         </dl>
     }
 </section>
-
-@code {
-    /// <summary>The record.</summary>
-    [Parameter, EditorRequired]
-    public AuditEntry Entry { get; set; } = default!;
-
-    private IEnumerable<(string Name, string? Value)> Fields =>
-    [
-        ("at", Entry.At),
-        ("program", Entry.Program),
-        ("host", Entry.Host),
-        ("process", Entry.Process),
-        ("location", Entry.Location),
-        ("cluster", Entry.Cluster),
-        ("node", Entry.Node),
-        ("action", Entry.Action),
-        ("phase", Entry.Phase),
-        ("severity", Entry.Severity),
-        ("audit id", Entry.AuditId),
-    ];
-
-    private static IEnumerable<KeyValuePair<string, string>> Ordered(
-        IReadOnlyDictionary<string, string> said) =>
-        said.OrderBy(pair => pair.Key, StringComparer.Ordinal);
-}

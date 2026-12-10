@@ -1,6 +1,14 @@
 @page "/monitor"
 @using Xmip.Gui.Surface
 @inherits ClusterView
+@* The role decides whether an act is taken (ADR-0009): an Operator acts; an
+   Observer watches, and sees every Pause and Resume grayed with why
+   (ADR-0052, amendment 2026-12-09). Every act is recorded where the audit
+   keeps it, taken or refused (ADR-0062). The clock times the flow between
+   two reads; a test sets it. *@
+@inject RoleContext Role
+@inject ProgramAudit Audited
+@inject TimeProvider Clock
 
 <PageTitle>Xmip — Monitor</PageTitle>
 
@@ -34,7 +42,7 @@
    drain as received, and called every leaf beneath the stage, each contract
    and identity step, a thing configured. *@
 <section class="stages">
-    @foreach (Stage stage in Stages)
+    @foreach (Stage stage in s_stages)
     {
         IReadOnlyList<HealthRecord> inStage = InStage(stage);
         Figures counted = Surface.Stage(stage.Segment);
@@ -74,8 +82,10 @@
                name, the tooltip carrying the rest (ADR-0028, amendment
                2026-11-28). *@
             bool atCluster = crumb.Scope == ScopeTree.Join([Cluster]);
-            <a class="crumb-btn" href="@ScopeLink.Monitor(crumb.Scope, Carried)"
-               title="@(atCluster ? ShownCluster.Title : null)">@(atCluster ? ShownCluster.Shown : crumb.Label)</a>
+            string? title = atCluster ? ShownCluster.Title : null;
+            string label = atCluster ? ShownCluster.Shown : crumb.Label;
+            <a class="crumb-btn" href="@ScopeLink.Monitor(crumb.Scope, Carried)" @key="crumb.Scope"
+               title="@title">@label</a>
             <span class="sep">/</span>
         }
         <a class="crumb-link" href="@ScopeLink.Configuration(Focus, Carried)">configuration</a>
@@ -95,10 +105,11 @@
             @* The mood carries as its tooltip what it means, the runtime's
                words, and why: its evidence, said beneath it too, a pressure
                mood's the figures that made it so. *@
-            <span class="worst" title="@English.MoodTooltip(own.State, own.Evidence)">@English.Mood(own.State) · severity @own.Severity</span>
+            <span class="worst"
+                  title="@English.MoodTooltip(own.State, own.Evidence)">@Severity(own)</span>
             <span class="evidence">@Evidence(own)</span>
             <span class="age">@English.Age(own.Observed)</span>
-            <span class="figures">@English.Figures(Surface.Figures(own.Scope))<PressureLine Pressure="Surface.Pressure(own.Scope)" /></span>
+            <span class="figures">@FiguresOf(own.Scope)</span>
             @* A Send Port's record names the last Message that failed there:
                the Messages that failed are listed on the spot, each its
                Journey, selected for the action bar. *@
@@ -124,13 +135,14 @@
                 string worst = branch.IsLeaf
                     ? English.Mood(branch.State)
                     : $"{branch.Count} beneath · {English.Mood(branch.State)}";
-                <a class="branch @MoodClass.Of(branch.State)"
+                string mood = English.MoodTooltip(branch.State, branch.Worst.Evidence);
+                <a class="branch @MoodClass.Of(branch.State)" @key="branch.Scope"
                    href="@ScopeLink.Monitor(branch.Scope, Carried)">
                     <span class="dot" title="severity @branch.Worst.Severity"></span>
                     @* A stage reads by its title: Work Process, never a bare
                        process (ScopeIndex.Label; ADR-0052, amendment 2026-11-11). *@
                     <span class="label">@Index.Label(branch.Scope)</span>
-                    <span class="worst" title="@English.MoodTooltip(branch.State, branch.Worst.Evidence)">@worst</span>
+                    <span class="worst" title="@mood">@worst</span>
                     <FromToLine Said="Surface.FromTo(branch.Scope)" />
                     @if (branch.IsLeaf)
                     {
@@ -140,7 +152,7 @@
                     {
                         <Why Leaf="branch.Worst" />
                     }
-                    <span class="figures">@English.Figures(Surface.Figures(branch.Scope))<PressureLine Pressure="Surface.Pressure(branch.Scope)" /></span>
+                    <span class="figures">@FiguresOf(branch.Scope)</span>
                 </a>
             }
         </div>
@@ -168,12 +180,12 @@
            and the rest counted; the filter narrows to them. *@
         @foreach (HealthRecord record in shown.Take(Shown))
         {
-            <div class="row @MoodClass.Of(record.State)">
+            string link = ScopeLink.Monitor(record.Scope, Carried);
+            <div class="row @MoodClass.Of(record.State)" @key="record.Scope">
                 <span class="dot" title="severity @record.Severity"></span>
-                <a class="scope"
-                   href="@ScopeLink.Monitor(record.Scope, Carried)">@ScopeTree.Name(record.Scope)</a>
+                <a class="scope" href="@link">@ScopeTree.Name(record.Scope)</a>
                 <span class="node">@ScopeTree.Node(record.Scope)</span>
-                <span class="evidence">@Evidence(record)<FromToLine Said="Surface.FromTo(record.Scope)" /></span>
+                <span class="evidence">@EvidenceOf(record)</span>
                 <span class="age">@English.Age(record.Observed)</span>
                 @* Paused is a mood (ADR-0041): the record says so itself. *@
                 @if (ScopeTree.Pausable(record.Scope))
@@ -188,7 +200,9 @@
         }
         @if (shown.Count > Shown)
         {
-            <p class="empty">@English.Figure((ulong)(shown.Count - Shown)) more below these @Shown; the filter narrows to them.</p>
+            string more = $"{English.Figure((ulong)(shown.Count - Shown))} more below these "
+                + $"{Shown}; the filter narrows to them.";
+            <p class="empty">@more</p>
         }
     }
 </section>
@@ -213,17 +227,17 @@
         @foreach (string nodeScope in ShownNodes)
         {
             IReadOnlyList<HealthRecord> onNode = OnNode(nodeScope);
-            <div class="row @Class(onNode)" title="@Purpose(nodeScope)">
+            <div class="row @Class(onNode)" title="@Purpose(nodeScope)" @key="nodeScope">
                 <span class="dot"></span>
                 <a class="scope" href="@ScopeLink.Monitor(nodeScope, Carried)">
                     @ScopeTree.Parts(nodeScope).LastOrDefault()
                 </a>
                 <span class="node">@onNode.Count thing(s) · @English.Rollup(onNode)</span>
                 <span class="evidence">@WorstEvidence(onNode)</span>
-                <span class="age">@English.Figures(Surface.Figures(nodeScope))<PressureLine Pressure="Surface.Pressure(nodeScope)" /></span>
+                <span class="age">@FiguresOf(nodeScope)</span>
                 @* An Operator can pause a whole node: it pauses everything
-                   beneath the scope (ADR-0027). An Observer sees it greyed,
-                   in the gate's words (ActSaid.Greyed). *@
+                   beneath the scope (ADR-0027). An Observer sees it grayed,
+                   in the gate's words (ActSaid.Grayed). *@
                 @ScopeAct(NodeRows, nodeScope, onNode.Any(r => r.State == HealthState.Paused))
             </div>
         }
@@ -231,241 +245,41 @@
 </section>
 
 @code {
-    /// <summary>How many rows the list draws before it counts the rest.</summary>
-    private const int Shown = 200;
-
-    /// <summary>A stage of the message path, what it counts — the tree's own
-    /// (ADR-0027 clause 5), read from ScopeTree, so the card and the figures
-    /// cannot name different things — and what a thing configured at it is
-    /// called.</summary>
-    private sealed record Stage(string Name, string Segment, Counted Counted, string Location);
-
-    private static readonly Stage[] Stages =
-    [
-        .. ScopeTree.Stages.Select(segment => new Stage(
-            English.Stage(segment),
-            segment,
-            ScopeTree.CountedAt(segment),
-            ScopeTree.Location(segment) ?? segment)),
-    ];
-
-    // The role decides whether an act is taken (ADR-0009): an Operator acts;
-    // an Observer watches, and sees every Pause and Resume greyed with why
-    // (ADR-0052, amendment 2026-12-09).
-    [Inject]
-    private RoleContext Role { get; set; } = default!;
-
-    // Where every act is recorded, taken or refused (ADR-0062).
-    [Inject]
-    private ProgramAudit Audited { get; set; } = default!;
-
-    // Read once per publication, not once per property access: the index is
-    // the publication as its tree, and every question here is a lookup in it
-    // (ADR-0052, amendment 2026-09-15).
-    private ScopeIndex Index { get; set; } = ScopeIndex.Empty("nothing read yet");
-
-    private IReadOnlyList<HealthRecord> All { get; set; } = [];
-
-    private IReadOnlyDictionary<string, IReadOnlyList<HealthRecord>> ByStage { get; set; } =
-        new Dictionary<string, IReadOnlyList<HealthRecord>>(StringComparer.Ordinal);
-
-    private IReadOnlyDictionary<string, IReadOnlyList<HealthRecord>> ByNode { get; set; } =
-        new Dictionary<string, IReadOnlyList<HealthRecord>>(StringComparer.Ordinal);
-
-    // The nodes by their scopes: what the publisher draws as a node, not the
-    // scopes beneath the root, which over a cluster are the cluster itself
-    // (the owner, 2026-09-25: a cluster of three said "1 node(s)").
-    private IReadOnlyList<string> Nodes { get; set; } = [];
-
-    private IReadOnlyList<string> ShownNodes =>
-        [.. Nodes.Where(Filter.Shows)];
-
-    // What each node is for, by its scope, as the surface says it declares —
-    // published, else what the run started it with (NodeCapability.Purpose);
-    // read once per publication.
-    private IReadOnlyDictionary<string, string> Purposes { get; set; } =
-        new Dictionary<string, string>(StringComparer.Ordinal);
-
-    // A node row's title: its purpose, or no title where nothing is said.
-    private string? Purpose(string nodeScope) =>
-        Purposes.GetValueOrDefault(nodeScope) is { Length: > 0 } said ? said : null;
-
-    // Where the drill starts: the scope the publisher publishes at, the
-    // cluster, and never the root above it (IOperatorSurface.Root).
-    private string Top { get; set; } = ScopeTree.Root;
-
-    protected override void Read()
-    {
-        Index = Surface.Index();
-        Top = Surface.Root();
-        Refilter(Index);
-        All = Index.Health(ScopeTree.Root);
-
-        // The address says where the drill is. A scope of the cluster being
-        // left, or none, is the cluster itself.
-        Focus = !string.IsNullOrWhiteSpace(RequestedScope) && Index.Contains(RequestedScope)
-            ? RequestedScope
-            : Top;
-
-        Nodes = Surface.NodeScopes();
-        ByNode = Nodes.ToDictionary(
-            node => node,
-            node => Index.Health(node),
-            StringComparer.Ordinal);
-        Purposes = Nodes.ToDictionary(
-            node => node,
-            node => Surface.Capability(ScopeTree.Node(node)).Purpose(),
-            StringComparer.Ordinal);
-        ByStage = ScopeTree.Stages.ToDictionary(
-            stage => stage,
-            stage => (IReadOnlyList<HealthRecord>)
-                [.. All.Where(record => ScopeTree.Stage(record.Scope) == stage)],
-            StringComparer.Ordinal);
-        Watch();
-    }
-
-    private Stage? Selected { get; set; }
-
-    private string Focus { get; set; } = ScopeTree.Root;
-
-    // A link from any view, a crumb, a row or the leaf of a Why lands the
-    // drill at that scope (ADR-0052 amendment 2026-09-14: links end where the
-    // thing is).
-    [SupplyParameterFromQuery(Name = "scope")]
-    public string? RequestedScope { get; set; }
-
-    // What each stage of the cluster in view is moving, per second: the one
-    // watch every surface keeps between two reads (FigureWatch), never a
-    // last value and a delta of the board's own. A drill redraws the same
-    // publication and is no interval; another cluster starts over.
-    private readonly Dictionary<string, FigureWatch> _watches = new(StringComparer.Ordinal);
-
-    private string _watching = string.Empty;
-
-    private FigureWatch Watch(Stage stage)
-    {
-        if (!_watches.TryGetValue(stage.Segment, out FigureWatch? watch))
-        {
-            watch = new FigureWatch();
-            _watches[stage.Segment] = watch;
-        }
-
-        return watch;
-    }
-
-    private void Watch()
-    {
-        if (!string.Equals(_watching, Cluster, StringComparison.Ordinal))
-        {
-            _watches.Clear();
-            _watching = Cluster;
-        }
-
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-
-        foreach (Stage stage in Stages)
-        {
-            Watch(stage).See(Surface.Stage(stage.Segment), now, Index.Revision);
-        }
-    }
-
-    private void Select(Stage stage)
-    {
-        Selected = Selected == stage ? null : stage;
-    }
-
-    // The two sections whose rows carry Pause or Resume.
-    private const string Attention = "attention";
-    private const string NodeRows = "nodes";
-
-    // What the last Pause or Resume came to, and the section it was pressed
-    // in: said above that section's rows, a refusal in red (ActAnswer).
-    // Until 2026-12-09 the answer was dropped, so a press the node refused
-    // said nothing (the demo's finding).
-    private (string Section, string Said) Answered { get; set; } = (string.Empty, string.Empty);
-
-    private string AnswerIn(string section) =>
-        Answered.Section == section ? Answered.Said : string.Empty;
-
     // Pause, or Resume where the scope is paused, with what it does as its
-    // tooltip; greyed with why, as the action bar greys an act
-    // (ActSaid.Greyed): in the surface's own words where it declines every
+    // tooltip; grayed with why, as the action bar grays an act
+    // (ActSaid.Grayed): in the surface's own words where it declines every
     // act — a snapshot is never acted on — read from what the surface says
     // it takes, never its kind (IOperatorSurface.Declines), and in the gate's
     // words for a role that may not act (ADR-0052, amendment 2026-12-09); a
-    // greyed press asks nothing.
+    // grayed press asks nothing.
     private RenderFragment ScopeAct(string section, string scope, bool paused)
     {
         ScopeAction action = paused ? ScopeAction.Resume : ScopeAction.Pause;
         string word = paused ? "Resume" : "Pause";
-        string why = ActSaid.Greyed(Surface, Role);
-        bool greyed = why.Length > 0;
-        string title = greyed
+        string why = ActSaid.Grayed(Surface, Role);
+        bool grayed = why.Length > 0;
+        string title = grayed
             ? why
             : $"{word} everything at and beneath {ScopeTree.Name(scope)}, asked at its "
                 + "node's door; what it answers is said above these rows";
 
-        return @<button type="button" class="act @(greyed ? "greyed" : string.Empty)"
-                        aria-disabled="@(greyed ? "true" : "false")" title="@title"
+        return @<button type="button" class="act @(grayed ? "grayed" : string.Empty)"
+                        aria-disabled="@(grayed ? "true" : "false")" title="@title"
                         @onclick="() => Control(section, scope, action)">@word</button>;
     }
 
-    // Through the one gate as the proven caller, which refuses one whose
-    // role may not act and audits both (ADR-0009, amendment 2026-10-06).
-    private void Control(string section, string scope, ScopeAction action)
+    // A scope's figures and the pressure beside them, as each row says them.
+    private RenderFragment FiguresOf(string scope) => __builder =>
     {
-        if (ActSaid.Greyed(Surface, Role).Length > 0)
-        {
-            return;
-        }
+        <text>@English.Figures(Surface.Figures(scope))</text>
+        <PressureLine Pressure="Surface.Pressure(scope)" />
+    };
 
-        ScopeOperation done = new GatedOperator(Surface, Role, Audited)
-            .Control(scope, action, Role.Who ?? string.Empty, Role.Caller);
-        Answered = (section, ActSaid.Answer(done.Applied, done.Result));
-        Read();
-    }
-
-    private IReadOnlyList<HealthRecord> InStage(Stage stage) =>
-        ByStage.TryGetValue(stage.Segment, out IReadOnlyList<HealthRecord>? records)
-            ? records
-            : [];
-
-    private IReadOnlyList<HealthRecord> OnNode(string node) =>
-        ByNode.TryGetValue(node, out IReadOnlyList<HealthRecord>? records) ? records : [];
-
-    private string Heading => Selected is null ? "Needs attention" : Selected.Name;
-
-    private string Subheading =>
-        Selected is null ? "everything not fine, worst first" : "every node, worst first";
-
-    private string NothingShown =>
-        Filter.Filtering
-            ? "Nothing here matches the filter."
-            : Selected is null
-                ? "Nothing needs attention."
-                : $"No {Selected.Name.ToLowerInvariant()} configured on any node.";
-
-    // A leaf shows its own evidence, as it does; a node row shows the worst
-    // leaf's beneath it, named, not the first record's (ADR-0052 clause 2).
-    private static string Evidence(HealthRecord record) =>
-        string.IsNullOrEmpty(record.Evidence) ? "—" : record.Evidence;
-
-    // A fine node has nothing to explain (Why says nothing for Fine either);
-    // until 2026-09-26 its row showed whichever fine leaf stood first, as if
-    // it were the reason for something.
-    private static string WorstEvidence(IReadOnlyList<HealthRecord> records)
+    // A record's evidence, and from and to beside it where the runtime says
+    // them.
+    private RenderFragment EvidenceOf(HealthRecord record) => __builder =>
     {
-        HealthRecord? worst = ScopeTree.Worst(records);
-
-        return worst is null || worst.State == HealthState.Fine
-            || string.IsNullOrEmpty(worst.Evidence)
-            ? "—"
-            : $"{ScopeTree.Name(worst.Scope)}: {worst.Evidence}";
-    }
-
-    // The classes carry the mood and its color's name, and the stylesheet
-    // paints the name (ADR-0041): the rollup for a set of leaves, or "none"
-    // when nothing is recorded.
-    private static string Class(IReadOnlyList<HealthRecord> records) =>
-        MoodClass.Of(records);
+        <text>@Evidence(record)</text>
+        <FromToLine Said="Surface.FromTo(record.Scope)" />
+    };
 }

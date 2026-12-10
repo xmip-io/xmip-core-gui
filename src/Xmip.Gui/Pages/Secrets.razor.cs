@@ -1,0 +1,132 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Components;
+using Xmip.Abi.Operate;
+using Xmip.Gui.Surface;
+using Xmip.Surface;
+
+namespace Xmip.Gui.Pages;
+
+// The Secrets page's code; the page itself is Secrets.razor.
+public sealed partial class Secrets
+{
+    /// <summary>Where a secret is named, and where it is kept.</summary>
+    public const string Named =
+        "A Location names the secret it presents with secret = \"<name>\"; the node keeps "
+        + "it sealed in its Administration Database and never shows its value.";
+
+    /// <summary>What an Observer is told instead of the listing.</summary>
+    public const string ForOperators =
+        "The secrets are listed and set by an Operator and up.";
+
+    [SupplyParameterFromQuery(Name = "location")] public string? AskedLocation { get; set; }
+
+    private IReadOnlyList<SecretRecord> Listed { get; set; } = [];
+
+    private IReadOnlyList<string> Nodes { get; set; } = [];
+
+    // What the listing was refused, and what the last act said, which stays
+    // while the publications tick under it.
+    private string Refusal { get; set; } = string.Empty;
+
+    private string Answer { get; set; } = string.Empty;
+
+    // The cluster and node last listed: a tick of the publication asks the
+    // node nothing again; a move, or an act, does.
+    private string? _listedAt;
+
+    // The node the view stands at: the one the address names, or empty, the
+    // one node the surface reaches.
+    private string Node => AskedLocation ?? string.Empty;
+
+    private string Counted => $"{English.Figure((ulong)Listed.Count)} secret(s)";
+
+    private string Where => Node.Length == 0
+        ? "a secret is set through the node this view reaches"
+        : $"a secret is set through {Node}";
+
+    protected override void Read()
+    {
+        string at = $"{Cluster}\n{Node}";
+
+        if (at == _listedAt)
+        {
+            return;
+        }
+
+        _listedAt = at;
+        List();
+    }
+
+    private void List()
+    {
+        Refusal = string.Empty;
+        Listed = [];
+
+        if (!Role.MayOperate())
+        {
+            return;
+        }
+
+        Nodes = Surface.NodeScopes();
+
+        if (Surface.TrySecrets(
+            Node, Role.Caller, out IReadOnlyList<SecretRecord>? secrets, out string? refusal))
+        {
+            Listed = secrets;
+        }
+        else
+        {
+            Refusal = Said(refusal);
+        }
+    }
+
+    // The node's words as they came, where they say what they are; else a
+    // refusal.
+    private static string Said(string words) =>
+        words.StartsWith("REFUSED", StringComparison.Ordinal)
+            || words.StartsWith("FAILED", StringComparison.Ordinal)
+            ? words
+            : $"REFUSED: {words}";
+
+    // A set, through the one gate as the proven caller (ADR-0009, amendment
+    // 2026-10-06), which refuses one whose role may not act; recorded in this
+    // host's audit with what came of it (ADR-0062) as secret.set, with the
+    // secret's name and kind — never its value — and said. The value is this
+    // call's alone and is kept nowhere: it crosses as UTF-8 in a pinned array
+    // of its own, overwritten once the node has answered. The string the form
+    // bound it as is Blazor's, and goes with the call.
+    private void Set((string Name, string Kind, string Value) asked)
+    {
+        string who = Role.Who ?? string.Empty;
+        byte[] utf8 =
+            GC.AllocateArray<byte>(Encoding.UTF8.GetByteCount(asked.Value), pinned: true);
+        SecretOperation done;
+
+        try
+        {
+            Encoding.UTF8.GetBytes(asked.Value, utf8);
+            done = new GatedOperator(Surface, Role, Audited)
+                .SetSecret(Node, asked.Name, asked.Kind, utf8, who, Role.Caller);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(utf8);
+        }
+
+        Audited.Record(
+            $"secret.{SecretOperation.Act}",
+            done.Applied ? AuditPhase.Execute : AuditPhase.Failure,
+            done.Applied ? AuditSeverity.Information : AuditSeverity.Warning,
+            done.Result,
+            new Dictionary<string, string>
+            {
+                ["node"] = Node,
+                ["secret"] = asked.Name,
+                ["kind"] = asked.Kind,
+                ["who"] = who,
+            });
+        Answer = ActSaid.Answer(done.Applied, done.Result);
+        List();
+    }
+}

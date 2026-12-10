@@ -1,8 +1,8 @@
 using Android.Content.PM;
-using Signature = Java.Security.Signature;
 using Android.Security.Keystore;
 using Java.Security;
 using Java.Security.Spec;
+using Signature = Java.Security.Signature;
 
 namespace Xmip.Operations;
 
@@ -23,7 +23,7 @@ namespace Xmip.Operations;
 /// documentation says to. Keystore calls may take time, so the page calls
 /// this away from the main thread.
 /// </remarks>
-public sealed class AndroidKeeper : IOperatorKeeper
+internal sealed class AndroidKeeper : IOperatorKeeper
 {
     private const string Store = "AndroidKeyStore";
 
