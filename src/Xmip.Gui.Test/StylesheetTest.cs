@@ -25,8 +25,9 @@ public sealed partial class StylesheetTest
         {
             string color = English.Color(mood);
 
-            Assert.Contains(
-                $".{color} {{ --mood: var(--{color}); }}", Sheet, StringComparison.Ordinal);
+            // The rule, however Format Document lays it out (ADR-0021,
+            // amendment 2026-12-09).
+            Assert.True(Says($".{color}", $"--mood: var(--{color});"), color);
         }
     }
 
