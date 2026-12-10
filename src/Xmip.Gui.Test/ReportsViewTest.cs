@@ -190,8 +190,9 @@ public sealed partial class ReportsViewTest : BunitContext
 
         IElement[] rows = Rows(At("/reports"));
 
-        Assert.Contains(listing.Entries, entry => !entry.Available);
-
+        // Every Report of Xmip's own is available since the Firewall & Proxy
+        // Report (ADR-0072, amendment 2026-12-10); one not yet available is
+        // a module's, and is marked so.
         foreach ((ReportEntry entry, IElement row) in listing.Entries.Zip(rows))
         {
             if (entry.Available)
