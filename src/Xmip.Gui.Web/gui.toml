@@ -53,7 +53,7 @@ Surface = "local"
 # <cluster>-snapshot.xmip, named for the cluster the roll's file names, under
 # .local-work/system-test at the estate root; name the same file here. A path
 # with no file behind it is said so on the page, not silently replaced.
-# Snapshot = "D:/Repos/Xmip/.local-work/system-test/CL1-snapshot.xmip"
+# Snapshot = "../../../../../../.local-work/system-test/CL1-snapshot.xmip"
 
 # Several clusters, one surface each, each of its own kind: a table each,
 # naming its Surface and the Local, Address or Snapshot that word reads, the
@@ -67,7 +67,7 @@ Surface = "local"
 # Start-XmipOperationWeb -Local and -Snapshot name its entries.
 # Clusters = [
 #   { Surface = "local", Local = "xmip-<node>" },
-#   { Surface = "snapshot", Snapshot = "D:/Repos/Xmip/.local-work/system-test/CL2-snapshot.xmip" },
+#   { Surface = "snapshot", Snapshot = "../../../../../../.local-work/system-test/CL2-snapshot.xmip" },
 # ]
 
 # The node to follow when Surface = "remote", at its operate address,
@@ -86,16 +86,16 @@ Surface = "local"
 # keys are what this host presents and trusts when it
 # follows another. Each else XMIP_CERTIFICATE, XMIP_PRIVATE_KEY and
 # XMIP_TRUST_ANCHOR. Where the files come from is provisioning's (ADR-0034).
-# Certificate = "D:/Repos/Xmip/.local-work/tls/node.pem"
-# PrivateKey = "D:/Repos/Xmip/.local-work/tls/node.key"
-# TrustAnchor = "D:/Repos/Xmip/.local-work/tls/anchor.pem"
+# Certificate = "../../../../../../.local-work/tls/node.pem"
+# PrivateKey = "../../../../../../.local-work/tls/node.key"
+# TrustAnchor = "../../../../../../.local-work/tls/anchor.pem"
 
 # Where this host's audit records go (ADR-0062): its start and stop, every
 # error it logs — a circuit that dies among them — and every viewer's
 # circuit, as <AuditDirectory>/audit.toml. Unset, the audit capability
 # decides: XMIP_AUDIT_DIRECTORY, which Start-XmipOperationWeb's session sets
 # to .local-work/audit, else the operating system's log.
-# AuditDirectory = "D:/Repos/Xmip/.local-work/audit"
+# AuditDirectory = "../../../../../../.local-work/audit"
 
 # Where this host listens. Plain http is refused anywhere but loopback; for
 # another machine, https://0.0.0.0:5443 with Certificate and PrivateKey above.

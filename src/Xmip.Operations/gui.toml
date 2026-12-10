@@ -53,7 +53,7 @@ Node = "edge-01"
 # <cluster>-snapshot.xmip, named for the cluster the roll's file names;
 # name the file yours writes. A path with no file behind it is said so on the
 # page, not silently replaced.
-# Snapshot = "D:/Repos/Xmip/.local-work/system-test/CL1-snapshot.xmip"
+# Snapshot = ".local-work/system-test/CL1-snapshot.xmip"
 
 # One surface per cluster, each of its own kind, as the web host's gui.toml
 # names them: a table each, its Surface and the Local, Address or Snapshot
@@ -62,7 +62,7 @@ Node = "edge-01"
 # The list wins over Surface; Configure plans on the first.
 # Clusters = [
 #   { Surface = "local", Local = "xmip-<node>" },
-#   { Surface = "snapshot", Snapshot = "D:/Repos/Xmip/.local-work/system-test/CL2-snapshot.xmip" },
+#   { Surface = "snapshot", Snapshot = ".local-work/system-test/CL2-snapshot.xmip" },
 # ]
 
 # The node to follow when Surface = "remote", at its operate address,
