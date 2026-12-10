@@ -22,13 +22,7 @@
     <!-- Directory.Build.props names one framework for the repository; this
          project names its own, per platform, so the one is cleared. -->
     <TargetFramework></TargetFramework>
-    <XmipOnMac>$([MSBuild]::IsOSPlatform('osx'))</XmipOnMac>
-    <XmipOnWindows>$([MSBuild]::IsOSPlatform('windows'))</XmipOnWindows>
-    <XmipDesktop>net11.0-windows10.0.19041.0</XmipDesktop>
-    <XmipMobile>net11.0-android</XmipMobile>
-    <XmipMobile Condition="$(XmipOnMac)">$(XmipMobile);net11.0-ios</XmipMobile>
-    <TargetFrameworks>$(XmipMobile)</TargetFrameworks>
-    <TargetFrameworks Condition="$(XmipOnWindows)">$(XmipDesktop);$(XmipMobile)</TargetFrameworks>
+    <TargetFrameworks>net11.0-android</TargetFrameworks>
 
     <OutputType>Exe</OutputType>
     <RootNamespace>Xmip.Operations</RootNamespace>
@@ -49,6 +43,15 @@
     <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
     <WindowsPackageType>None</WindowsPackageType>
+  </PropertyGroup>
+
+  <!-- Each framework written out, as Dotnet.Target.Test.ps1 reads it: iOS
+       added on macOS, and Windows first on Windows. -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('osx'))">
+    <TargetFrameworks>$(TargetFrameworks);net11.0-ios</TargetFrameworks>
+  </PropertyGroup>
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('windows'))">
+    <TargetFrameworks>net11.0-windows10.0.19041.0;$(TargetFrameworks)</TargetFrameworks>
   </PropertyGroup>
 
   <!-- Which platform this build is for, said once and read below. -->
