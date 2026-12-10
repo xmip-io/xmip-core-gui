@@ -10,10 +10,12 @@ namespace Xmip.Gui.Test;
 /// Each choice of a Quest's parameter as the runtime lists it — the
 /// Regulation Report's every regulation, 23 of them each a module of its own,
 /// a name holding a space among them (ADR-0072, amendments 2026-12-08 and
-/// 2026-12-09) — named on the web, and on the desktop a
-/// link that probes for it by its name, through the address and back, with
-/// a record behind a requirement said by its kind. Which choices there are is
-/// <c>xmip-core-report</c>'s and tested there.
+/// 2026-12-09) — named on the web, and on the desktop a link for each that
+/// probes for it by its name; the first name holding a space is probed
+/// through the address and back, with a record behind a requirement said by
+/// its kind. One probe is what the link needs: probing every choice and each
+/// row in full probes again on every page this test keeps open. Which
+/// choices there are is <c>xmip-core-report</c>'s and tested there.
 /// </summary>
 public sealed partial class ReportsViewTest
 {
@@ -33,7 +35,7 @@ public sealed partial class ReportsViewTest
     }
 
     [Fact]
-    public void TheDesktopProbesForEveryChoiceByItsNameAndSaysARecordBehindIt()
+    public void TheDesktopOffersEveryChoiceAndProbesOneByItsNameWithARecordBehindIt()
     {
         Hosting(desktop: true, node: Configured.WithRole("storage"));
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
@@ -44,25 +46,29 @@ public sealed partial class ReportsViewTest
         Assert.All(offered, link => Assert.Contains(
             link.TextContent.Trim(), link.GetAttribute("title"), StringComparison.Ordinal));
 
-        List<string> records = [];
-        foreach (string address in offered.Select(link => link.GetAttribute("href")!).ToList())
+        IElement spaced = offered.First(
+            link => link.TextContent.Trim().Contains(' ', StringComparison.Ordinal));
+        IRenderedComponent<Reports> probed = At(spaced.GetAttribute("href")!);
+        Assert.NotNull(probed.Find(".report-tally"));
+        string[] rows =
+        [
+            .. probed.FindAll(".report-rows a.report-row-name")
+                .Select(row => row.GetAttribute("href")!),
+        ];
+        Assert.NotEmpty(rows);
+
+        string? record = null;
+        foreach (string row in rows)
         {
-            IRenderedComponent<Reports> probed = At(address);
-            Assert.NotNull(probed.Find(".report-tally"));
-            string[] rows =
-            [
-                .. probed.FindAll(".report-rows a.report-row-name")
-                    .Select(row => row.GetAttribute("href")!),
-            ];
-            Assert.NotEmpty(rows);
-            foreach (string row in rows)
+            record = At(row).FindAll(".report-behind li")
+                .Select(behind => behind.TextContent.Trim())
+                .FirstOrDefault(said => said.StartsWith("record: ", StringComparison.Ordinal));
+            if (record is not null)
             {
-                records.AddRange(At(row).FindAll(".report-behind li")
-                    .Select(behind => behind.TextContent.Trim())
-                    .Where(said => said.StartsWith("record: ", StringComparison.Ordinal)));
+                break;
             }
         }
 
-        Assert.NotEmpty(records);
+        Assert.NotNull(record);
     }
 }

@@ -488,16 +488,17 @@ and shows whether it was read or probed, the tally, each state in the
 runtime's words with its count, and a row per item with its state and
 detail, each column headed by the runtime's word; `&row=<name>` shows one in
 full, what was found, what is behind it and the actions that close it. The
-Firewall Report takes no parameter: `?report=Firewall` probes at once, a row
-per crossing every node of the file makes, open, closed or not declared,
-with how often Xmip attempted it, how often it was refused and when last,
-counted from the publication this view follows, which the probe is given as
-its TOML (`IOperatorSurface.Published`), asked when the view probes and
-never at a tick (ADR-0072, amendment 2026-12-08). The Proxy Report,
-`?report=Proxy`, probes at once too: the same crossings, each reached or
-accepted within the proxy settings the file names beside it and each node's
-own `[proxy]`, and each one through a proxy probed through it, an
-inspecting proxy's certificate flagged (ADR-0079). What a Report does not
+Firewall & Proxy Report takes no parameter: `?report=Firewall%20%26%20Proxy`
+probes at once, a row per crossing every node of the file makes or accepts,
+open or blocked, by the firewall, the proxy or both, and the cause: the
+firewall's opening or its absence, and the proxy settings the file names
+beside it and each node's own `[proxy]`; with how often Xmip attempted it,
+how often it was refused and when last, counted from the publication this
+view follows, which the probe is given as its TOML
+(`IOperatorSurface.Published`), asked when the view probes and never at a
+tick (ADR-0072, amendments 2026-12-08 and 2026-12-10). A crossing opened in
+full through a proxy is probed through it, an inspecting proxy's
+certificate flagged (ADR-0079). What a Report does not
 answer is left out, never shown as nothing found. Opening reads and changes
 nothing, so every role may list and open, an Observer included; the runtime
 records each in this host's audit, a probe as `quest.probe` and a read as

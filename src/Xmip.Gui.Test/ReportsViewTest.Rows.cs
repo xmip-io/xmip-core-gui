@@ -8,11 +8,11 @@ using Xmip.Surface;
 namespace Xmip.Gui.Test;
 
 /// <summary>
-/// A Quest taking no parameter in the Reports view, as the Firewall Report
-/// (ADR-0072, amendments 2026-12-08 and 2026-12-09): opened at once, a row
-/// per crossing in the one shape every Report answers, each linking to
-/// itself in full, and given the publication the view follows, asked once
-/// when it opens and never on a tick.
+/// A Quest taking no parameter in the Reports view, as the Firewall &amp;
+/// Proxy Report (ADR-0072, amendments 2026-12-08, 2026-12-09 and
+/// 2026-12-10): opened at once, a row per crossing in the one shape every
+/// Report answers, each linking to itself in full, and given the publication
+/// the view follows, asked once when it opens and never on a tick.
 /// </summary>
 public sealed partial class ReportsViewTest
 {
@@ -78,7 +78,8 @@ public sealed partial class ReportsViewTest
                 .Select(state => state.TextContent.Trim()));
     }
 
-    // The first Quest built that takes no parameter, as the Firewall Report.
+    // The first Quest built that takes no parameter, as the Firewall & Proxy
+    // Report.
     private ReportEntry Parameterless()
     {
         return ReportCatalog.List(Audit).Entries.First(entry => entry is
