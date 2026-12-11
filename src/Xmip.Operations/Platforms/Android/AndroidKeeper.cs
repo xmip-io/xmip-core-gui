@@ -35,7 +35,8 @@ internal sealed class AndroidKeeper : IOperatorKeeper
     /// <inheritdoc />
     public bool Holds(string alias)
     {
-        return Opened().ContainsAlias(alias);
+        using KeyStore store = Opened();
+        return store.ContainsAlias(alias);
     }
 
     /// <inheritdoc />
@@ -67,7 +68,8 @@ internal sealed class AndroidKeeper : IOperatorKeeper
     public byte[] PublicKey(string alias)
     {
         // X.509's SubjectPublicKeyInfo, as Java encodes a public key.
-        return Opened().GetCertificate(alias)?.PublicKey?.GetEncoded()
+        using KeyStore store = Opened();
+        return store.GetCertificate(alias)?.PublicKey?.GetEncoded()
             ?? throw new InvalidOperationException(
                 $"the Android Keystore keeps no key named {alias}");
     }
@@ -79,7 +81,9 @@ internal sealed class AndroidKeeper : IOperatorKeeper
 
         try
         {
-            if (Opened().GetEntry(alias, null) is not KeyStore.PrivateKeyEntry entry)
+            using KeyStore store = Opened();
+
+            if (store.GetEntry(alias, null) is not KeyStore.PrivateKeyEntry entry)
             {
                 throw new InvalidOperationException(
                     $"the Android Keystore keeps no key named {alias}");
@@ -102,7 +106,7 @@ internal sealed class AndroidKeeper : IOperatorKeeper
     /// <inheritdoc />
     public void Forget(string alias)
     {
-        KeyStore store = Opened();
+        using KeyStore store = Opened();
 
         if (store.ContainsAlias(alias))
         {
@@ -112,9 +116,10 @@ internal sealed class AndroidKeeper : IOperatorKeeper
 
     private static void Generate(string alias, bool strongBox)
     {
-        KeyGenParameterSpec.Builder builder = new(
+        using KeyGenParameterSpec.Builder builder = new(
             alias, KeyStorePurpose.Sign | KeyStorePurpose.Verify);
-        builder.SetAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"));
+        using ECGenParameterSpec curve = new("secp256r1");
+        builder.SetAlgorithmParameterSpec(curve);
         builder.SetDigests(KeyProperties.DigestSha256);
 
         if (strongBox && OperatingSystem.IsAndroidVersionAtLeast(28))

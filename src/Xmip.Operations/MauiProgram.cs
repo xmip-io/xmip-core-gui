@@ -50,7 +50,8 @@ public static partial class MauiProgram
         // audit capability (ADR-0062): every error the host logs is a record,
         // and so is every exception nothing handled.
         audit.WatchUnhandled();
-        builder.Logging.AddProvider(new AuditLoggerProvider(audit));
+        // The container makes the audit's logger, so it disposes it with the host.
+        builder.Services.AddSingleton<ILoggerProvider>(_ => new AuditLoggerProvider(audit));
         builder.Services.AddSingleton(audit);
 
 #if DEBUG

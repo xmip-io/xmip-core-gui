@@ -32,7 +32,7 @@ public static partial class MauiProgram
         // Observer, and not configurable: the phone watches and offers no
         // act and no configuration (the owner, 2026-10-14). Nothing on the
         // phone proved who holds it.
-        builder.Services.AddSingleton(new RoleContext(Role.Observer, null));
+        builder.Services.AddSingleton(_ => new RoleContext(Role.Observer, null));
 
         // The operator's key, kept by the phone's own keeper and never read
         // here: the request is signed there and so is every handshake

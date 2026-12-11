@@ -3,7 +3,9 @@ using Xmip.Abi.Operate;
 
 namespace Xmip.Operations;
 
+#pragma warning disable CA1724 // MAUI's name for the application; Android.App is the platform's.
 public sealed partial class App : Application
+#pragma warning restore CA1724
 {
     private readonly ProgramAudit _audit;
 
