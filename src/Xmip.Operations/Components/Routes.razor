@@ -2,7 +2,7 @@
    serves. The router is told to look there; this host contributes the
    window, the layout and its own pages. *@
 <Router AppAssembly="typeof(MauiProgram).Assembly"
-        AdditionalAssemblies="[typeof(Xmip.Gui.Pages.Cluster).Assembly]"
+        AdditionalAssemblies="(System.Reflection.Assembly[])[typeof(Xmip.Gui.Pages.Cluster).Assembly]"
         NotFoundPage="typeof(Xmip.Gui.Pages.NotFound)">
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />

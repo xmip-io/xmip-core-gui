@@ -9,7 +9,7 @@ namespace Xmip.Operations;
 /// it does not act, and it configures nothing — the Configure page and what
 /// it calls are not compiled into it. Compiled for Android and iOS only.
 /// </summary>
-public static partial class MauiProgram
+internal static partial class MauiProgram
 {
     /// <summary>The document shipped inside the app
     /// (<c>Resources/Raw/gui.toml</c>).</summary>

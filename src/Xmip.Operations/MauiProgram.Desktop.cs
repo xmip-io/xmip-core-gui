@@ -6,7 +6,7 @@ namespace Xmip.Operations;
 /// The desktop's part of the start: it monitors and configures (ADR-0014).
 /// Compiled for Windows only; the phone observes and nothing else.
 /// </summary>
-public static partial class MauiProgram
+internal static partial class MauiProgram
 {
     private static partial ProgramAudit Platform(MauiAppBuilder builder)
     {

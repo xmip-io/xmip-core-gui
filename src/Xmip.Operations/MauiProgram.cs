@@ -13,7 +13,7 @@ namespace Xmip.Operations;
 /// Android and iOS, one of them compiled into any build (ADR-0014, amendment
 /// 2026-10-14).
 /// </summary>
-public static partial class MauiProgram
+internal static partial class MauiProgram
 {
     /// <summary>The System Process (ADR-0053), and the program every audit
     /// record of this host names.</summary>
