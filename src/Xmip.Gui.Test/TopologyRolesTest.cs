@@ -97,9 +97,11 @@ public sealed class TopologyRolesTest : BunitContext
         // and a line no relation explains observed beside them.
         IRenderedComponent<TopologyGraph> busy = Drawn(Mapped(busy: true));
         Assert.Equal(Transforms(canvas), Transforms(busy));
-        Assert.Contains(
-            $"{English.Name(TopologyRelation.CopiesTo)} · 48,213 · 310/s",
-            busy.FindAll("g.topology-link .link-figure").Select(figure => figure.TextContent));
+        IEnumerable<string> figures = busy.FindAll("g.topology-link .link-figure")
+            .Select(figure => figure.TextContent.Trim());
+        Assert.Contains("48,213", figures);
+        Assert.Contains(busy.FindAll("g.topology-link > title"), title =>
+            title.TextContent.Contains("310/s", StringComparison.Ordinal));
     }
 
     [Fact]

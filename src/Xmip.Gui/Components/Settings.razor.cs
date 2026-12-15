@@ -22,24 +22,22 @@ public sealed partial class Settings
 
     // Arrange's tooltip: what it does, and that it closes the panel.
     private const string ArrangeSaid =
-        "Arrange the views; drag one onto another, or move it with ‹ and ›. "
+        "Arrange the task menus; drag one onto another, or move it with ‹ and ›. "
         + "Settings closes so the bar is free; choose Arrange again to end it";
-
-    // What Manage is, and what each of the administration's views opens.
-    private const string ManageSaid =
-        "The administration: the Configuration, the Secrets and what this host adds";
-
-    private const string ConfigurationSaid =
-        "The Configuration: the cluster as configured, the classic tree, each scope "
-        + "linked to the same scope in the other views";
-
-    private const string SecretsSaid =
-        "The Secrets: what each Location presents to the party it connects to, kept "
-        + "by its node, set there and never read back";
 
     private ElementReference _cog;
 
-    private bool _open;
+    /// <summary>Whether the preference panel is open.</summary>
+    [Parameter]
+    public bool Open { get; set; }
+
+    /// <summary>Asks the bar to open or close the preference panel.</summary>
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    private Task Toggle() => OpenChanged.InvokeAsync(!Open);
+
+    private Task Close() => OpenChanged.InvokeAsync(false);
 
     /// <summary>Whether the bar is being arranged, a ‹ and a › beside each
     /// view: the bar's to hold, this panel's to turn.</summary>
@@ -54,16 +52,11 @@ public sealed partial class Settings
     [Parameter]
     public EventCallback Reset { get; set; }
 
-    /// <summary>What the host adds to Manage after the Configuration and the
-    /// Secrets: its own links, each with its tooltip.</summary>
-    [Parameter]
-    public RenderFragment? Links { get; set; }
-
     // Arranging turned, and the panel closed so nothing stands over the bar
     // being arranged; focus back on the cog, as Escape leaves it.
     private async Task Arrange()
     {
-        _open = false;
+        await Close();
         await ArrangingChanged.InvokeAsync(!Arranging);
         await _cog.FocusAsync();
     }
@@ -80,9 +73,9 @@ public sealed partial class Settings
 
     private async Task Pressed(KeyboardEventArgs key)
     {
-        if (_open && key.Key == "Escape")
+        if (Open && key.Key == "Escape")
         {
-            _open = false;
+            await Close();
             await _cog.FocusAsync();
         }
     }

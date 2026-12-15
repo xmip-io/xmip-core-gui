@@ -21,6 +21,14 @@ public sealed partial class ReportDetail
     [Parameter]
     public string? Node { get; set; }
 
+    /// <summary>The selected parameter value, kept in the address.</summary>
+    [Parameter]
+    public string? Choice { get; set; }
+
+    /// <summary>Open a selected parameter through the host's Report contract.</summary>
+    [Parameter]
+    public ReportProbeAsync? ProbeAsync { get; set; }
+
     /// <summary>The cluster a link carries, as every view's links do.</summary>
     [Parameter]
     public Carry? Carried { get; set; }
@@ -33,7 +41,4 @@ public sealed partial class ReportDetail
         + "report and by Get-XmipReport. This host names none, so it lists the Report and "
         + "opens nothing.";
 
-    // What a choice's link opens, as its tooltip says.
-    private string Opening(string choice) =>
-        $"Open the {Entry.Name} Report for {choice}: {Entry.Covers}";
 }

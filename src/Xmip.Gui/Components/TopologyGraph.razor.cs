@@ -72,6 +72,19 @@ public partial class TopologyGraph
     [Parameter]
     public EventCallback<CommunicationLink> OnSelectLink { get; set; }
 
+    /// <summary>Controls the page adds beside the canvas's zoom controls.</summary>
+    [Parameter]
+    public RenderFragment? Tools { get; set; }
+
+    // A readable drawing by default; fitting the whole map is an explicit
+    // choice. The level stays put when a new publication arrives.
+    private int Zoom { get; set; } = 100;
+
+    private void ZoomBy(int change)
+    {
+        Zoom = Math.Clamp((Zoom == 0 ? 100 : Zoom) + change, 50, 200);
+    }
+
     private Extent Frame { get; set; } = new(150, 700);
 
     private TopologyNode? Focus { get; set; }

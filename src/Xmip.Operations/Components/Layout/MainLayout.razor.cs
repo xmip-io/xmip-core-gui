@@ -5,13 +5,24 @@ namespace Xmip.Operations.Components.Layout;
 public sealed partial class MainLayout
 #pragma warning restore CA1515
 {
-    // What each of the desktop's own links opens.
-    private const string ConfigureSaid =
-        "Configure: edit cluster.xmip, its nodes and its artifacts";
+    // The host chooses availability; the shared menu owns names and order.
+    private IReadOnlyList<string> Administration
+    {
+        get
+        {
+            List<string> links = [];
+            if (Role.MayConfigure())
+            {
+                links.Add("configure");
+            }
 
-    private const string CertificateSaid =
-        "Certificate: your own certificate, its key in this device's keeper";
+            links.Add("certificate");
+            if (Role.MayConfigure() && !(OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()))
+            {
+                links.Add("authority");
+            }
 
-    private const string AuthoritySaid =
-        "Authority: the cluster's own authority, kept on this machine";
+            return links;
+        }
+    }
 }

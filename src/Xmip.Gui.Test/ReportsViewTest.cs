@@ -77,7 +77,9 @@ public sealed partial class ReportsViewTest : BunitContext
     private IRenderedComponent<Reports> At(string address)
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
-        return Render<Reports>();
+        IRenderedComponent<Reports> page = Render<Reports>();
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".report-opening")));
+        return page;
     }
 
     private static IElement[] Rows(IRenderedComponent<Reports> page)
@@ -172,6 +174,8 @@ public sealed partial class ReportsViewTest : BunitContext
         IElement[] rows = Rows(At("/reports"));
 
         Assert.Equal(listing.Entries.Select(entry => entry.Name),
+            rows.Select(row => row.QuerySelector(".report-name")!.TextContent.Trim()));
+        Assert.Equal(listing.Entries.Select(entry => entry.Name).Order(StringComparer.Ordinal),
             rows.Select(row => row.QuerySelector(".report-name")!.TextContent.Trim()));
 
         foreach ((ReportEntry entry, IElement row) in listing.Entries.Zip(rows))
@@ -328,8 +332,8 @@ public sealed partial class ReportsViewTest : BunitContext
         // A move to another address, on the same page, probes once.
         Services.GetRequiredService<NavigationManager>().NavigateTo(
             ScopeLink.Reports(report: quest.Name, parameter: choice, row: row));
-        Assert.Contains(
-            row, page.Find(".report-full h2").TextContent, StringComparison.Ordinal);
+        page.WaitForAssertion(() => Assert.Contains(
+            row, page.Find(".report-full h2").TextContent, StringComparison.Ordinal));
         Assert.Equal(2, Probes());
     }
 

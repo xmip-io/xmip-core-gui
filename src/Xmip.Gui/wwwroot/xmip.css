@@ -309,6 +309,7 @@ body {
 
 .scope-filter-input {
     flex: 0 1 26rem;
+    min-width: 0;
     padding: 0.2rem 0.5rem;
     font: inherit;
     color: var(--text);
@@ -360,7 +361,7 @@ body {
 
 .stages {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
     padding: 1rem 1.5rem 0;
 }
@@ -368,6 +369,7 @@ body {
 .stage {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     gap: 0.15rem;
     padding: 1rem 1.25rem;
     text-align: left;
@@ -430,7 +432,7 @@ h2 small {
 
 .row {
     display: grid;
-    grid-template-columns: 1rem 1.2fr 0.8fr 2fr 6rem 5rem;
+    grid-template-columns: 1rem minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 2fr) 6rem 5rem;
     align-items: center;
     gap: 0.75rem;
     padding: 0.6rem 1rem;
@@ -465,10 +467,18 @@ h2 small {
    track had no width, and the button stood over the figures (the demo's
    finding). */
 .nodes .row {
-    grid-template-columns: 1rem 0.5fr 0.8fr 2fr 1.6fr 5rem;
+    grid-template-columns:
+        1rem minmax(0, 0.5fr) minmax(0, 0.8fr) minmax(0, 2fr)
+        minmax(0, 1.6fr) 5rem;
 }
 .nodes .row .age {
-    white-space: nowrap;
+    white-space: normal;
+}
+/* A long scope, evidence or counter can shrink within its own track;
+   publishing a longer value must never widen or scroll the whole view. */
+.row > *, .branch > *, .drill-leaf > *, .stage > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .dot {
@@ -815,7 +825,7 @@ h2 small {
 }
 .branch, .drill-leaf {
     display: grid;
-    grid-template-columns: auto 1fr auto 2fr;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, auto) minmax(0, 2fr);
     align-items: center;
     gap: 0.75rem;
     text-align: left;
@@ -914,6 +924,8 @@ h2 small {
     padding: 0.5rem 1rem;
     background: var(--ink);
     border-bottom: 3px solid var(--accent-bar);
+    position: relative;
+    z-index: 40;
 }
 /* No label on the bar wraps (the owner saw one split into two rows in a
    narrow window on 2026-12-08, the tabs shrunk to their longest word). The
@@ -934,6 +946,8 @@ h2 small {
     gap: 0.25rem;
     flex: 1 1 auto;
     min-width: 0;
+    position: relative;
+    z-index: 31;
 }
 .topnav-tab {
     flex: none;
@@ -951,9 +965,69 @@ h2 small {
     background: color-mix(in srgb, var(--accent-bar) 14%, transparent);
     color: var(--accent-bar);
 }
-.topnav-link.active {
+.topnav-link.active, .topnav-menu:has(.nav-menu-link.active) > .nav-menu-toggle {
     background: var(--accent-bar);
     color: var(--ink);
+}
+.topnav-menu {
+    position: relative;
+}
+.nav-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+}
+.nav-menu-panel {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    min-width: 14rem;
+    max-width: calc(100vw - 2rem);
+    max-height: min(28rem, calc(100dvh - 10rem));
+    overflow-y: auto;
+    padding: 0.4rem;
+    background: var(--paper);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 20%);
+}
+.nav-menu-panel[hidden] {
+    display: none;
+}
+.topnav-tab:last-child .nav-menu-panel {
+    left: auto;
+    right: 0;
+}
+.nav-menu-link {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+    color: var(--text);
+    font-size: 0.9rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.nav-menu-link:hover, .nav-menu-link.active {
+    background: var(--accent-tint);
+    color: var(--accent-deep);
+}
+.nav-menu-link.active {
+    font-weight: 700;
+    box-shadow: inset 3px 0 var(--accent);
+}
+.nav-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
 }
 
 /* The operator's own order (ADR-0052, amendment 2026-11-12): a view dragged
@@ -1091,29 +1165,6 @@ h2 small {
     background: var(--accent-tint);
     font-weight: 700;
 }
-/* Manage: a link to each view of the administration, drawn as a choice is,
-   the view open outlined in the accent as the choice in force is. */
-.settings-link {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.25rem 0.7rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    white-space: nowrap;
-    color: inherit;
-    background: var(--paper);
-    text-decoration: none;
-}
-.settings-link:hover {
-    border-color: var(--accent);
-    background: var(--accent-tint);
-}
-.settings-link.active {
-    border-color: var(--accent);
-    background: var(--accent-tint);
-    font-weight: 700;
-}
-
 .cfg {
     padding: 1.5rem;
     display: grid;
@@ -1380,8 +1431,9 @@ h2 small {
     color: var(--muted);
 }
 .topology-layout {
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 19rem;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     padding: 1rem 1.5rem 1.5rem;
 }
@@ -1394,10 +1446,83 @@ h2 small {
     min-width: 0;
     overflow: clip;
 }
+.topology-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    flex: none;
+    border-bottom: 1px solid var(--line);
+}
+.topology-tools output {
+    min-width: 3.5rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.topology-details-toggle {
+    margin-left: auto;
+}
+.topology-viewport {
+    --topology-zoom: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    flex: 1 1 0;
+}
+.topology-viewport.zoom-50 {
+    --topology-zoom: 0.5;
+}
+.topology-viewport.zoom-75 {
+    --topology-zoom: 0.75;
+}
+.topology-viewport.zoom-125 {
+    --topology-zoom: 1.25;
+}
+.topology-viewport.zoom-150 {
+    --topology-zoom: 1.5;
+}
+.topology-viewport.zoom-175 {
+    --topology-zoom: 1.75;
+}
+.topology-viewport.zoom-200 {
+    --topology-zoom: 2;
+}
 .topology-canvas svg {
     display: block;
+    width: calc(1000px * var(--topology-zoom));
+    height: calc(860px * var(--topology-zoom));
+}
+.topology-viewport.zoom-0 svg {
     width: 100%;
-    min-height: 34rem;
+    height: 100%;
+}
+.topology-details {
+    position: absolute;
+    top: 4rem;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    width: min(22rem, calc(100% - 3rem));
+    min-height: 0;
+    z-index: 5;
+    box-shadow: 0 4px 20px rgb(0 0 0 / 25%);
+}
+.topology-details:not(.open) {
+    display: none;
+}
+.topology-details .topology-inspector {
+    height: 100%;
+    overflow-y: auto;
+}
+.topology-legend summary {
+    padding: 0.4rem 0.75rem;
+    cursor: pointer;
+}
+.topology-legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.2rem;
+    padding: 0.5rem 1rem;
 }
 .topology-empty {
     margin: 1rem 1.5rem;
@@ -1793,29 +1918,24 @@ h2 small {
 /* The legend under the canvas stays at the view's foot, just above the
    status bar, the way the status bar stays (ADR-0052, amendment 2026-12-08;
    the owner, 2026-12-09: *The labels for working lines, in the bottom. They
-   also have to stay, like the status bar*). In a window wide enough for the
-   canvas beside the inspector the view fills the window above the status
-   bar: the canvas takes the room left under the bar and the filter, its
-   drawing scaled to it, the legend beneath it and the inspector scrolling
-   on its own, so the page never scrolls and the legend never stands over a
-   node. Narrower, where the inspector stands above the canvas and the page
-   scrolls, the legend sticks at the foot while the canvas runs on beneath
-   it (the canvas clips rather than hides its overflow, so it can stick).
+   also have to stay, like the status bar*). The legend opens on request,
+   below the scrollable drawing. Details open over the canvas, without
+   shrinking the map; the drawing keeps its zoom as publications arrive.
    Each entry says on hover what its line means, in the runtime's words
    (observe::Pattern::meaning and Relation::meaning). */
 .topology-legend {
     position: sticky;
     bottom: calc(var(--status-bar) + env(safe-area-inset-bottom));
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.8rem 1.2rem;
-    padding: 0.75rem 1rem;
+    display: block;
+    padding: 0;
+    max-height: 45%;
+    overflow-y: auto;
     border-top: 1px solid var(--line);
     color: var(--muted);
     font-size: 0.78rem;
     background: var(--paper);
 }
-@media (width > 850px) {
+@media (width > 600px) {
     .themed:has(> .topology-layout) {
         display: flex;
         flex-direction: column;
@@ -1834,16 +1954,8 @@ h2 small {
         flex-direction: column;
         min-height: 0;
     }
-    .topology-canvas svg {
-        flex: 1 1 0;
-        min-height: 0;
-    }
     .topology-legend {
         flex: none;
-    }
-    .topology-inspector {
-        max-height: 100%;
-        overflow-y: auto;
     }
 }
 .topology-legend span {
@@ -1876,12 +1988,6 @@ h2 small {
 @media (width <= 850px) {
     .topology-layout {
         grid-template-columns: 1fr;
-    }
-    .topology-inspector {
-        order: -1;
-    }
-    .topology-canvas svg {
-        min-height: 26rem;
     }
 }
 
@@ -2637,6 +2743,34 @@ input.pick {
     color: var(--muted);
     font-size: 0.85rem;
 }
+.report-selection {
+    min-width: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+.report-selection-actions, .report-pick {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+}
+.report-pick input {
+    width: 1.15rem;
+    height: 1.15rem;
+    accent-color: var(--accent);
+}
+.report-batch-result {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.75rem;
+}
+.report-batch-result summary {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
 .report-choice {
     padding: 0.2rem 0.6rem;
     border: 1px solid var(--line);
@@ -2681,6 +2815,22 @@ input.pick {
         align-items: center;
         min-height: 44px;
     }
+    .topnav-views, .topnav-menu {
+        position: static;
+    }
+    .nav-menu-panel, .topnav-tab:last-child .nav-menu-panel {
+        top: 100%;
+        left: 0.5rem;
+        right: 0.5rem;
+        min-width: 0;
+        max-width: none;
+        max-height: calc(100dvh - 12rem);
+    }
+    .nav-menu-link {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+    }
 
     /* The Settings cog stays at the bar's right edge while the views wrap
        beside it, as at every width, and its panel is a sheet at the screen's
@@ -2705,7 +2855,7 @@ input.pick {
         border-radius: 10px 10px 0 0;
         padding: 1rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
     }
-    .settings-choice, .settings-link {
+    .settings-choice {
         min-height: 44px;
     }
 
@@ -2801,6 +2951,16 @@ input.pick {
         grid-template-columns: 1fr;
         padding: 0.75rem 1rem 1rem;
     }
+    .topology-details, .topology-details:not(.open) {
+        display: block;
+        position: static;
+        width: auto;
+        box-shadow: none;
+    }
+    .topology-details .topology-inspector {
+        height: auto;
+        overflow-y: visible;
+    }
     .topology-beneath a, .topology-trail a {
         display: inline-flex;
         align-items: center;
@@ -2836,9 +2996,13 @@ input.pick {
         color: var(--on-ink);
         border-color: transparent;
     }
-    .settings-choice:hover:not([aria-pressed="true"]), .settings-link:hover:not(.active) {
+    .settings-choice:hover:not([aria-pressed="true"]) {
         border-color: var(--line);
         background: var(--paper);
+    }
+    .nav-menu-link:hover:not(.active) {
+        background: none;
+        color: var(--text);
     }
     .stage:hover:not(.selected), .branch:hover {
         border-color: var(--line);

@@ -3,9 +3,9 @@
 @* One Report at its first level (ADR-0072, amendments 2026-11-10 and
    2026-12-09): its kind, what it covers and what to expect. An entry the
    runtime opens — a quick one it reads, or a Quest's — says its levels and
-   its parameter's choices; where this host has a cluster's configuration
-   to open it on, each choice is a link that opens it, and where it has none
-   the entry says where it is opened. A quick entry another view presents
+   its parameter's choices as individual links. Where this host has a cluster's
+   configuration, choosing one opens it; where it has none, it selects the
+   choice and the entry says where it is opened. A quick entry another view presents
    links to that view, never to a second reader. One not yet available says
    so and opens nothing. *@
 <article class="subs-detail report-detail @(Entry.Available ? string.Empty : "unavailable")">
@@ -33,9 +33,10 @@
                 </ol>
             </dd>
         }
-        @if (Entry.Parameter is { } parameter)
+        @if (Choice is not null && Entry.Parameter is { } parameter
+            && parameter.Choices.Contains(Choice, StringComparer.Ordinal))
         {
-            <dt>@parameter.Name</dt><dd>@string.Join(", ", parameter.Choices)</dd>
+            <dt>@parameter.Name</dt><dd>@Choice</dd>
         }
     </dl>
 
@@ -43,16 +44,11 @@
     {
         <p class="report-where">@Where(Entry.Name)</p>
     }
-    else if (Entry is { Opens: true, Parameter: { } choices } && Probing)
+    @if (Entry is { Opens: true, Parameter: not null })
     {
-        <nav class="report-choices" aria-label="@($"Open for a {choices.Name}")">
-            <span class="report-choices-said">open for</span>
-            @foreach (string choice in choices.Choices)
-            {
-                <a @key="choice" class="report-choice" title="@Opening(choice)"
-                   href="@ScopeLink.Reports(Carried, Entry.Name, choice, Node)">@choice</a>
-            }
-        </nav>
+        <ReportSelection @key="(Entry.Name, Node, Choice)"
+                         Entry="Entry" Choice="@Choice" Node="@Node" Carried="Carried"
+                         ProbeAsync="@(Probing ? ProbeAsync : null)" />
     }
 
     @if (Entry is { Available: true, ReadBy: not null })

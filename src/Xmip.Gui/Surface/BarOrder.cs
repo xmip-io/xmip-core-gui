@@ -1,49 +1,37 @@
 namespace Xmip.Gui.Surface;
 
 /// <summary>A view on the bar: the word an order names it by, where it is,
-/// its name, and where the name is long, the short one the bar shows with
+/// its name, and where the name is long, the short one navigation shows with
 /// the name as its tooltip (the owner, 2026-12-05: <i>in the GUI use DMQ
 /// for Dead Message Queue … Use tools we have, tooltips</i>). The Dead
 /// Message Queue alone is short; the Event subscriptions are named whole
 /// since the bar holds fewer views (ADR-0052, amendment 2026-12-08).</summary>
-public sealed record BarTab(string Word, string Href, string Name, string? ShortName = null)
+public sealed record BarTab(
+    string Word, string Href, string Name, string? ShortName = null,
+    string? Said = null, bool HostOnly = false)
 {
     /// <summary>What the bar shows: the short name where there is one.</summary>
     public string Shown => ShortName ?? Name;
+
+    /// <summary>What the destination opens, as its tooltip.</summary>
+    public string Title => Said ?? Name;
 }
 
 /// <summary>
-/// The bar's seven views and the one rule for their order (ADR-0052,
-/// amendment 2026-11-12; the owner, the same day: "An operator has to be
-/// able to rearrange the major tabs"). The default is the owner's order of
-/// usage and need (ADR-0052, amendment 2026-12-08; the owner, the same day:
-/// <i>It should be in the order of usage and need</i>). The Audit is a
-/// Report and opens under the Reports; the Configuration and the Secrets are
-/// reached from Settings. An operator moves a view anywhere, and the first
-/// view is where the bare address opens. What a store kept is read by the
-/// same rule wherever it is kept: a word it does not know is dropped — a
-/// view the bar no longer holds among them — a view named twice counts once,
-/// and a view it does not name follows in the default order, so a view added
-/// later is never lost.
+/// The main bar's order (ADR-0052, amendment 2026-12-14), kept wherever the
+/// host keeps preferences. Frequent views are direct links; reports and
+/// administration destinations name their containing entry. Unknown words
+/// are dropped, each entry counts once, and missing entries follow in the
+/// default order. The first entry's destination is where the bare address opens.
 /// </summary>
 public static class BarOrder
 {
     /// <summary>The cookie a browser keeps the order in.</summary>
     public const string Cookie = "xmip-bar";
 
-    /// <summary>The views in the order of usage and need: the Monitor, the
-    /// Dead Message Queue, the Topology, the Instances, the Subscriptions,
-    /// the Event subscriptions and the Reports.</summary>
+    /// <summary>The main-bar entries, in their default order.</summary>
     public static IReadOnlyList<BarTab> Default { get; } =
-    [
-        new("monitor", "/monitor", "Monitor"),
-        new("dead-messages", "/dead-messages", "Dead Message Queue", "DMQ"),
-        new("topology", "/topology", "Topology"),
-        new("instances", "/instances", "Instances"),
-        new("subscriptions", "/subscriptions", "Subscriptions"),
-        new("event-subscriptions", "/event-subscriptions", "Event subscriptions"),
-        new("reports", "/reports", "Reports"),
-    ];
+        [.. NavigationMenu.All.Select(menu => menu.Tab)];
 
     /// <summary>The order <paramref name="said"/> names, its words separated
     /// by commas, by the rule above; the default where it names
@@ -55,7 +43,7 @@ public static class BarOrder
 
         foreach (Range part in text.Split(','))
         {
-            if (Named(text[part].Trim()) is { } tab && !order.Contains(tab))
+            if (NavigationMenu.Named(text[part].Trim())?.Tab is { } tab && !order.Contains(tab))
             {
                 order.Add(tab);
             }
@@ -110,18 +98,4 @@ public static class BarOrder
         return said == Say(Default) ? null : said;
     }
 
-    // The view a word names; null where none is called so, an empty word
-    // among them.
-    private static BarTab? Named(ReadOnlySpan<char> word)
-    {
-        foreach (BarTab tab in Default)
-        {
-            if (word.SequenceEqual(tab.Word))
-            {
-                return tab;
-            }
-        }
-
-        return null;
-    }
 }

@@ -146,14 +146,14 @@ public sealed class SettingsTest : BunitContext
     }
 
     [Fact]
-    public void TheChoicesComeFirstInTheirOrderThenTheViewsThenManage()
+    public void SettingsContainsPersonalChoicesAndNavigationPreferences()
     {
         IRenderedComponent<Themed> page = Framed();
         page.Find("button.settings-cog").Click();
 
         IElement[] names = [.. page.FindAll(".settings-panel .settings-name")];
         Assert.Equal(
-            ["Theme", "Accent Color", "Visualize Integration", "Views", "Manage"],
+            ["Theme", "Accent Color", "Visualize Integration", "Navigation"],
             names.Select(name => name.TextContent));
         Assert.Equal(
             [.. Choices.All.Select(choice => choice.Said)],

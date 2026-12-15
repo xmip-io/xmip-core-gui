@@ -2,13 +2,11 @@
 @using Xmip.Gui.Surface
 @inject IPreferenceStore Bar
 
-@* The bar every host shows, once: the seven views this library draws, in
+@* The bar every host shows, once: the direct views and Administration this library draws, in
    the order the operator arranged them, else in the owner's order of usage
-   and need (ADR-0052, amendments 2026-11-12 and 2026-12-08; BarOrder holds
-   the views and the rule), and nothing else. The Audit opens under the
-   Reports; the Configuration, the Secrets and what the host adds — the
-   Desktop's Configure, Certificate and Authority — are in Settings' Manage
-   row since 2026-12-08, handed on from the frame (Links). Who is at the
+   and need (ADR-0052, amendment 2026-12-14; BarOrder holds the rule).
+   Administration holds the shared management views and what the host adds
+   through Links. Settings holds only the operator's own preferences. Who is at the
    keyboard and the role they hold are the status bar's since 2026-11-25
    (StatusBar; ADR-0052, amendment of that date).
 
@@ -51,8 +49,20 @@
                             title="@($"Move {tab.Name} left")"
                             @onclick="() => Move(tab, at - 1)">‹</button>
                 }
-                <NavLink class="topnav-link" href="@tab.Href"
-                         title="@(tab.ShortName is null ? null : tab.Name)">@tab.Shown</NavLink>
+                @if (NavigationMenu.Named(tab.Word) is { } menu)
+                {
+                    @if (menu.IsDirect)
+                    {
+                        <NavLink class="topnav-link" href="@tab.Href" title="@tab.Title"
+                                 aria-label="@tab.Name"
+                                 @onclick="() => SetOpen(null)">@tab.Shown</NavLink>
+                    }
+                    else
+                    {
+                        <NavigationDropdown Menu="menu" Open="@(_openMenu == tab.Word)"
+                                            OpenChanged="SetOpen" Links="Links" />
+                    }
+                }
                 @if (_arranging)
                 {
                     <button type="button" class="topnav-move" disabled="@(at == Order.Count - 1)"
@@ -63,5 +73,11 @@
             </span>
         }
     </div>
-    <Settings @bind-Arranging="_arranging" Reset="() => Keep(null)" Links="@Links" />
+    @if (_openMenu is not null && _openMenu != "settings")
+    {
+        <div class="nav-menu-backdrop" aria-hidden="true" @onclick="() => SetOpen(null)"></div>
+    }
+    <Settings @bind-Arranging="_arranging" Reset="() => Keep(null)"
+              Open="@(_openMenu == "settings")"
+              OpenChanged="SettingsOpened" />
 </nav>

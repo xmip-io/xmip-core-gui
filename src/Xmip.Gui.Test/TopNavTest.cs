@@ -10,17 +10,9 @@ using Xmip.Surface;
 namespace Xmip.Gui.Test;
 
 /// <summary>
-/// One navigation for both hosts: the seven views in the operator's own
-/// order, and Settings' Manage row with the Configuration, the Secrets and
-/// what a host adds; every role is described in one set of words, which the
-/// status bar shows since 2026-11-25 (<see cref="StatusBarTest"/>). Until
-/// 2026-09-27 the web host and the desktop each wrote the bar and worded the
-/// Observer differently; since 2026-11-12 an operator arranges the views
-/// (ADR-0052, amendment of that date), kept here by the desktop's store, a
-/// local TOML file; since 2026-11-25 the bar's cog opens the operator's
-/// Settings, where the theme is chosen (ADR-0052, amendment of that date);
-/// and since 2026-12-08 Arrange and Reset are there too, off the bar, and
-/// the administration with them (amendment of that date).
+/// One navigation for both hosts: frequent views directly on the bar, personal settings apart
+/// from administration, the operator's ordering kept, and disclosure panels
+/// that work by keyboard and never overlap each other (ADR-0052, 2026-12-14).
 /// </summary>
 public sealed class TopNavTest : BunitContext
 {
@@ -32,9 +24,7 @@ public sealed class TopNavTest : BunitContext
         ".settings-panel [aria-labelledby='settings-theme'] .settings-choice";
 
     // A link a host adds, as the Desktop adds its own.
-    private const string Configure =
-        "<a class=\"settings-link\" href=\"/configure\" title=\"Configure: edit cluster.xmip\">"
-        + "Configure</a>";
+    private static readonly IReadOnlyList<string> s_configure = ["configure"];
 
     // Made here; the store's own folder beneath it is the store's to make.
     private readonly TestFolder _folder = new("bar");
@@ -48,17 +38,11 @@ public sealed class TopNavTest : BunitContext
     }
 
     [Fact]
-    public void TheBarLinksTheSevenViewsInOrder()
+    public void FrequentViewsAreDirectLinksAndAdministrationIsADisclosure()
     {
         IRenderedComponent<TopNav> bar = Render<TopNav>();
 
-        // The owner's order of usage and need, as he listed the views
-        // (ADR-0052, amendment 2026-12-08; the owner, the same day: *It
-        // should be in the order of usage and need*), the Instances of each
-        // Work Process (ADR-0066, amendment 2026-11-25) and the Reports
-        // offered an Observer too (ADR-0072, amendment 2026-11-10). The
-        // Audit is a Report and the Configuration and the Secrets are
-        // Settings': none is on the bar.
+        // Frequent views take one click, without opening a disclosure first.
         Assert.Equal(
             [
                 "/monitor", "/dead-messages", "/topology", "/instances", "/subscriptions",
@@ -66,22 +50,20 @@ public sealed class TopNavTest : BunitContext
             ],
             bar.FindAll("a.topnav-link").Select(link => link.GetAttribute("href")));
 
-        // The Dead Message Queue is short on the bar, whole as its tooltip
-        // (the owner, 2026-12-05: *in the GUI use DMQ for Dead Message Queue
-        // … Use tools we have, tooltips*); the Event subscriptions are whole
-        // again since the bar holds fewer views (the owner, 2026-12-08: *I
-        // think we now can take back the full name*), in the word the
-        // terminology gives them; a name shown whole needs no tooltip saying
-        // it again.
+        // DMQ stays short with its full name in the tooltip.
         Assert.Equal(
             [
                 "Monitor", "DMQ", "Topology", "Instances", "Subscriptions",
                 "Event subscriptions", "Reports",
             ],
             bar.FindAll("a.topnav-link").Select(link => link.TextContent.Trim()));
+        Assert.All(bar.FindAll("a.topnav-link"), link =>
+            Assert.False(string.IsNullOrEmpty(link.GetAttribute("title"))));
         Assert.Equal(
-            [null, "Dead Message Queue", null, null, null, null, null],
-            bar.FindAll("a.topnav-link").Select(link => link.GetAttribute("title")));
+            ["administration"],
+            bar.FindAll(".topnav-menu").Select(menu => menu.GetAttribute("data-menu")));
+        Assert.All(bar.FindAll(".nav-menu-panel"), panel =>
+            Assert.True(panel.HasAttribute("hidden")));
     }
 
     [Fact]
@@ -159,21 +141,19 @@ public sealed class TopNavTest : BunitContext
     [Fact]
     public void TheBarHoldsNoArrangeButtonAndItsViewsAreOneStripBesideTheCog()
     {
-        // Arrange and Reset are Settings' since 2026-12-08, as are the host's
-        // links, and the strip holds the views alone, wrapping onto rows
+        // Arrange and Reset stay in Settings. The strip holds task menus, wrapping onto rows
         // where the bar runs out of room, the logo and the cog outside it
         // (xmip.css, StylesheetTest).
         IRenderedComponent<TopNav> bar = Render<TopNav>(parameters => parameters
-            .Add(nav => nav.Links, Configure));
+            .Add(nav => nav.Links, s_configure));
 
         Assert.DoesNotContain(
             bar.FindAll("nav.topnav button"),
             button => button.TextContent.Trim() is "Arrange" or "Reset");
         Assert.Equal(
             BarOrder.Default.Select(tab => tab.Href),
-            bar.FindAll("nav.topnav > .topnav-views > .topnav-tab > a")
-                .Select(link => link.GetAttribute("href")));
-        Assert.Empty(bar.FindAll("nav.topnav a[href='/configure']"));
+            Hrefs(bar));
+        Assert.Single(bar.FindAll("[data-menu='administration'] a[href='/configure']"));
         Assert.Single(bar.FindAll("nav.topnav > .settings"));
         Assert.Single(bar.FindAll("nav.topnav > img.logo"));
     }
@@ -250,33 +230,31 @@ public sealed class TopNavTest : BunitContext
     }
 
     [Fact]
-    public void SettingsManageRowLinksTheAdministrationThenWhatTheHostAdds()
+    public void AdministrationContainsManagementAndSettingsContainsOnlyPreferences()
     {
-        // The owner, 2026-12-08: *Configuration and Secrets can move to
-        // Settings as the lost Authorities and Certificates* (ADR-0052,
-        // amendment of that date). Manage is Settings' last row: the
-        // Configuration and the Secrets on every host, then the host's own,
-        // each saying in its tooltip what it opens; to follow one closes the
-        // panel.
+        // Administration is separate from personal preferences. The host
+        // contributes its tools under the same menu and its own role gates.
         IRenderedComponent<TopNav> bar = Render<TopNav>(parameters => parameters
-            .Add(nav => nav.Links, Configure));
-        bar.Find("button.settings-cog").Click();
-
-        IElement row = bar.FindAll(".settings-panel .settings-row")[^1];
-        Assert.Equal("Manage", row.QuerySelector(".settings-name")?.TextContent);
-        IElement[] links = [.. row.QuerySelectorAll("a.settings-link")];
+            .Add(nav => nav.Links, s_configure));
+        bar.Find("[data-menu='administration'] button").Click();
+        IElement panel = bar.Find("[data-menu='administration'] .nav-menu-panel");
+        Assert.False(panel.HasAttribute("hidden"));
+        IElement[] links = [.. panel.QuerySelectorAll("a.nav-menu-link")];
         Assert.Equal(
-            ["/configuration", "/secrets", "/configure"],
+            ["/configuration", "/configure", "/secrets"],
             links.Select(link => link.GetAttribute("href")));
         Assert.Equal(
-            ["Configuration", "Secrets", "Configure"],
+            ["View configuration", "Edit cluster", "Secrets"],
             links.Select(link => link.TextContent.Trim()));
         Assert.All(links, link =>
             Assert.False(string.IsNullOrEmpty(link.GetAttribute("title")), "a tooltip"));
 
         links[1].Click();
-        Assert.Empty(bar.FindAll(".settings-panel"));
-        Assert.Equal("false", bar.Find("button.settings-cog").GetAttribute("aria-expanded"));
+        Assert.True(bar.Find("[data-menu='administration'] .nav-menu-panel")
+            .HasAttribute("hidden"));
+        bar.Find("button.settings-cog").Click();
+        Assert.Empty(bar.FindAll(".settings-panel a"));
+        Assert.Empty(bar.FindAll("#settings-manage"));
     }
 
     [Fact]
@@ -285,6 +263,52 @@ public sealed class TopNavTest : BunitContext
         Assert.All(
             Enum.GetValues<Role>(),
             role => Assert.False(string.IsNullOrEmpty(role.Describe()), $"{role}"));
+    }
+
+    [Fact]
+    public void OnlyOneTaskMenuOrSettingsIsOpenAtATime()
+    {
+        IRenderedComponent<TopNav> bar = Render<TopNav>();
+        bar.Find("[data-menu='administration'] button.nav-menu-toggle").Click();
+        Assert.False(bar.Find("#navigation-administration").HasAttribute("hidden"));
+
+        bar.Find("button.settings-cog").Click();
+        Assert.All(bar.FindAll(".nav-menu-panel"), panel =>
+            Assert.True(panel.HasAttribute("hidden")));
+        Assert.Single(bar.FindAll(".settings-panel"));
+
+        bar.Find("[data-menu='administration'] button.nav-menu-toggle").Click();
+        Assert.Empty(bar.FindAll(".settings-panel"));
+        Assert.False(bar.Find("#navigation-administration").HasAttribute("hidden"));
+        bar.Find("a.topnav-link[href='/monitor']").Click();
+        Assert.True(bar.Find("#navigation-administration").HasAttribute("hidden"));
+    }
+
+    [Fact]
+    public void EscapeClosesTheMenuAndReturnsFocusToItsButton()
+    {
+        IRenderedComponent<TopNav> bar = Render<TopNav>();
+        string? reference = bar.Find("[data-menu='administration'] button")
+            .GetAttribute(Reference);
+        bar.Find("[data-menu='administration'] button").Click();
+
+        bar.Find("#navigation-administration a").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.True(bar.Find("#navigation-administration").HasAttribute("hidden"));
+        ElementReference focused =
+            (ElementReference)JSInterop.VerifyFocusAsyncInvoke().Arguments[0]!;
+        Assert.Equal(reference, focused.Id);
+    }
+
+    [Fact]
+    public void APressOutsideClosesTheTaskMenu()
+    {
+        IRenderedComponent<TopNav> bar = Render<TopNav>();
+        bar.Find("[data-menu='administration'] button").Click();
+
+        bar.Find(".nav-menu-backdrop").Click();
+
+        Assert.True(bar.Find("#navigation-administration").HasAttribute("hidden"));
     }
 
     /// <inheritdoc />
@@ -301,7 +325,8 @@ public sealed class TopNavTest : BunitContext
 
     private static string?[] Hrefs(IRenderedComponent<TopNav> bar)
     {
-        return [.. bar.FindAll("a.topnav-link").Select(link => link.GetAttribute("href"))];
+        return [.. bar.FindAll(".topnav-tab").Select(tab =>
+            tab.QuerySelector("a")?.GetAttribute("href"))];
     }
 
     // The theme's choices, its row's.

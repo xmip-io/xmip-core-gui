@@ -28,10 +28,14 @@
    moves the view (the owner, 2026-12-05: *When it bursts to something else
    than 'Fine' it is not fine. It juggles the view*). *@
 <section class="cluster @Class(All)">
-    <span class="dot"></span>
-    <span class="state">@English.Rollup(All)</span>
+    <span class="dot" aria-hidden="true"></span>
+    <span class="state" title="Health of the cluster, rolled up from its published records">
+        @English.Rollup(All)
+    </span>
     <span class="why-line"><Why Leaf="Index.Worst(Top)" Cluster="@Carried" Linked="true" /></span>
-    <span class="detail">@Nodes.Count node(s) · @All.Count thing(s) observed</span>
+    <span class="detail" title="Nodes and health records in the current publication">
+        @Nodes.Count node(s) · @All.Count thing(s) observed
+    </span>
 </section>
 
 @* A card per stage: what that stage counted — the figures taken on it and
@@ -54,10 +58,18 @@
         string items = locations == 0
             ? "none configured"
             : $"{stage.Location} ×{locations}{unplaced} · {English.Rollup(inStage)}";
+        string stageSaid = $"Show {stage.Name} records on every node, worst first; "
+            + "choose again for all";
         <button class="stage @Class(inStage) @(Selected == stage ? "selected" : "")"
+                title="@stageSaid"
+                aria-label="@($"Show {stage.Name} records")"
+                aria-pressed="@(Selected == stage ? "true" : "false")"
                 @onclick="() => Select(stage)">
             <span class="name"><span class="dot"></span>@stage.Name</span>
-            <span class="value">@English.Figure(counted.Of(stage.Counted))</span>
+            <span class="value"
+                  title="@($"{counted.Of(stage.Counted)} {English.Kind(stage.Counted)}")">
+                @English.Figure(counted.Of(stage.Counted))
+            </span>
             <span class="kind">
                 @English.Kind(stage.Counted) · @English.Flow(moving.Of(stage.Counted))
             </span>
@@ -83,14 +95,16 @@
                name, the tooltip carrying the rest (ADR-0028, amendment
                2026-11-28). *@
             bool atCluster = crumb.Scope == ScopeTree.Join([Cluster]);
-            string? title = atCluster ? ShownCluster.Title : null;
+            string title = atCluster ? ShownCluster.Title : $"Open Monitor at {crumb.Scope}";
             string label = atCluster ? ShownCluster.Shown : crumb.Label;
             <a class="crumb-btn" href="@ScopeLink.Monitor(crumb.Scope, Carried)" @key="crumb.Scope"
                title="@title">@label</a>
             <span class="sep">/</span>
         }
-        <a class="crumb-link" href="@ScopeLink.Configuration(Focus, Carried)">configuration</a>
-        <a class="crumb-link" href="@ScopeLink.Audit(new() { Location = Focus }, Carried)">audit</a>
+        <a class="crumb-link" href="@ScopeLink.Configuration(Focus, Carried)"
+           title="View configuration at the current scope">configuration</a>
+        <a class="crumb-link" href="@ScopeLink.Audit(new() { Location = Focus }, Carried)"
+           title="Read audit records at the current scope">audit</a>
     </nav>
     @{
         IReadOnlyList<Branch> branches = Filter.Only(Index.Branches(Focus));
@@ -102,14 +116,16 @@
            drill, or a Location's own verdict above what is beneath it. *@
         <div class="drill-leaf @MoodClass.Of(own.State)">
             <span class="dot" title="severity @own.Severity"></span>
-            <span class="label">@ScopeTree.Name(own.Scope)</span>
+            <span class="label" title="@own.Scope">@ScopeTree.Name(own.Scope)</span>
             @* The mood carries as its tooltip what it means, the runtime's
                words, and why: its evidence, said beneath it too, a pressure
                mood's the figures that made it so. *@
             <span class="worst"
                   title="@English.MoodTooltip(own.State, own.Evidence)">@Severity(own)</span>
-            <span class="evidence">@Evidence(own)</span>
-            <span class="age">@English.Age(own.Observed)</span>
+            <span class="evidence" title="@Evidence(own)">@Evidence(own)</span>
+            <span class="age" title="@($"Observed at {own.Observed:O}")">
+                @English.Age(own.Observed)
+            </span>
             <span class="figures">@FiguresOf(own.Scope)</span>
             @* A Send Port's record names the last Message that failed there:
                the Messages that failed are listed on the spot, each its
@@ -138,6 +154,7 @@
                     : $"{branch.Count} beneath · {English.Mood(branch.State)}";
                 string mood = English.MoodTooltip(branch.State, branch.Worst.Evidence);
                 <a class="branch @MoodClass.Of(branch.State)" @key="branch.Scope"
+                   title="@($"Open Monitor at {branch.Scope}")"
                    href="@ScopeLink.Monitor(branch.Scope, Carried)">
                     <span class="dot" title="severity @branch.Worst.Severity"></span>
                     @* A kind reads by its title, Work Process, never a bare
@@ -186,10 +203,14 @@
             string link = ScopeLink.Monitor(record.Scope, Carried);
             <div class="row @MoodClass.Of(record.State)" @key="record.Scope">
                 <span class="dot" title="severity @record.Severity"></span>
-                <a class="scope" href="@link">@ScopeTree.Name(record.Scope)</a>
+                <a class="scope" href="@link" title="@($"Open Monitor at {record.Scope}")">
+                    @ScopeTree.Name(record.Scope)
+                </a>
                 <span class="node">@ScopeTree.Node(record.Scope)</span>
-                <span class="evidence">@EvidenceOf(record)</span>
-                <span class="age">@English.Age(record.Observed)</span>
+                <span class="evidence" title="@Evidence(record)">@EvidenceOf(record)</span>
+                <span class="age" title="@($"Observed at {record.Observed:O}")">
+                    @English.Age(record.Observed)
+                </span>
                 @* Paused is a mood (ADR-0041): the record says so itself. *@
                 @if (ScopeTree.Pausable(record.Scope))
                 {
@@ -231,8 +252,9 @@
         {
             IReadOnlyList<HealthRecord> onNode = OnNode(nodeScope);
             <div class="row @Class(onNode)" title="@Purpose(nodeScope)" @key="nodeScope">
-                <span class="dot"></span>
-                <a class="scope" href="@ScopeLink.Monitor(nodeScope, Carried)">
+                <span class="dot" aria-hidden="true"></span>
+                <a class="scope" href="@ScopeLink.Monitor(nodeScope, Carried)"
+                   title="@($"Open Monitor at {nodeScope}: {Purpose(nodeScope)}")">
                     @ScopeTree.Parts(nodeScope).LastOrDefault()
                 </a>
                 <span class="node">@onNode.Count thing(s) · @English.Rollup(onNode)</span>

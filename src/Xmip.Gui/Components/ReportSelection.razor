@@ -1,0 +1,64 @@
+@using Xmip.Gui.Surface
+
+@if (Entry.Parameter is { } choices)
+{
+    <fieldset class="report-selection" disabled="@Running">
+        <legend>@choices.Name</legend>
+        <div class="report-selection-actions">
+            <button type="button" class="act" title="Select every choice for the next run"
+                    @onclick="SelectAll">Select all</button>
+            <button type="button" class="act" title="Clear the selection"
+                    @onclick="Clear">Clear</button>
+            <button type="button" class="act report-run"
+                    disabled="@(Selected.Count == 0 || ProbeAsync is null)"
+                    title="@RunSaid" @onclick="RunAsync">Run selected</button>
+            <span>@Selected.Count of @choices.Choices.Count selected</span>
+        </div>
+        <nav class="report-choices" aria-label="@($"Choose a {choices.Name}")">
+            @foreach (string choice in choices.Choices)
+            {
+                <span class="report-pick" @key="choice">
+                    <input type="checkbox" checked="@Selected.Contains(choice)"
+                           aria-label="@($"Select {choice}")"
+                           title="@($"Include {choice} in the next run")"
+                           @onchange="args => Pick(choice, args.Value is true)" />
+                    <a class="report-choice @(choice == Choice ? "current" : string.Empty)"
+                       aria-current="@(choice == Choice ? "page" : null)"
+                       title="@($"Open only {choice}: {Entry.Covers}")"
+                       href="@ScopeLink.Reports(Carried, Entry.Name, choice, Node)">@choice</a>
+                </span>
+            }
+        </nav>
+    </fieldset>
+}
+
+@if (Running)
+{
+    <button type="button" class="act report-stop" @onclick="StopAsync"
+            title="Stop after the current regulation; keep completed results">Stop</button>
+}
+
+@if (Planned > 0)
+{
+    <p role="status" class="report-run-status">
+        @Results.Count of @Planned completed@(Running ? $" — {Remaining}" : Stopped ? " — stopped" : "")
+    </p>
+    @foreach (var result in Results)
+    {
+        <details class="report-batch-result" @key="result.Choice">
+            <summary title="Open this regulation's result">
+                @result.Choice — @(result.Report is null ? "FAILED" : "completed")
+            </summary>
+            @if (result.Report is { } report)
+            {
+                <ReportLevels Entry="Entry" Probed="report"
+                              Link="@(row => ScopeLink.Reports(
+                                  Carried, Entry.Name, result.Choice, report.Node, row))" />
+            }
+            else
+            {
+                <p class="subs-said refused">@result.Refusal</p>
+            }
+        </details>
+    }
+}

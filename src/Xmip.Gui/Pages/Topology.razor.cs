@@ -45,6 +45,14 @@ public sealed partial class Topology
 
     private CommunicationLink? SelectedLink { get; set; }
 
+    private bool DetailsOpen { get; set; }
+
+    private void SelectLink(CommunicationLink link)
+    {
+        SelectedLink = link;
+        DetailsOpen = true;
+    }
+
     // What the canvas frames: the open node, but a Party opened is drawn
     // where it stands, beside what it sends to or is delivered by, and said
     // in full in the inspector (ADR-0052, amendment 2026-09-29).

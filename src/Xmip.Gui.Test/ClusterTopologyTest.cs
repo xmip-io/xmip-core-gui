@@ -138,12 +138,14 @@ public sealed class ClusterTopologyTest : BunitContext
         const string Idle = "configured · no traffic observed";
         const string Both = "configured and observed";
 
-        // What passes over a used link is on the line: its volume and rate;
-        // the work processing node's send stage has reported on no transport, and
-        // says so.
+        // Only the count is drawn; the rate and unused path's explanation
+        // remain available through the line's tooltip and Details.
         Assert.Equal(
-            [Used, Used, Used, Idle, Used],
-            cluster.FindAll("g.topology-link .link-figure").Select(figure => figure.TextContent));
+            ["6", "6", "6", "6"],
+            cluster.FindAll("g.topology-link .link-figure")
+                .Select(figure => figure.TextContent.Trim()));
+        Assert.Contains(cluster.FindAll("g.topology-link > title"), title =>
+            title.TextContent.Contains(Idle, StringComparison.Ordinal));
 
         // Within the cluster, every path and what it carried — the work processing
         // node's own process to its send stage is configured and has carried
@@ -176,9 +178,12 @@ public sealed class ClusterTopologyTest : BunitContext
         IReadOnlyList<IElement> idle = [.. links.Where(link =>
             (link.ClassName ?? string.Empty).Split(' ').Contains("configured"))];
         Assert.Equal(2, idle.Count);
-        Assert.All(idle, link => Assert.Equal(
-            Idle,
-            link.QuerySelector(".link-figure")?.TextContent));
+        Assert.All(idle, link =>
+        {
+            Assert.Null(link.QuerySelector(".link-figure"));
+            string? explanation = link.QuerySelector("title")?.TextContent;
+            Assert.Contains(Idle, explanation, StringComparison.Ordinal);
+        });
     }
 
     /// <summary>

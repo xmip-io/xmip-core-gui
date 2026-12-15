@@ -34,6 +34,7 @@
         {
             <span>/</span>
             <a href="@ScopeLink.TopologyAt(node.Id, Carried)" @key="node.Id"
+               title="@($"Explore {node.Label}: {English.Kind(node)} at {node.Scope}")"
                aria-current="@(node.Id == FocusId ? "page" : null)">@node.Label</a>
         }
     </nav>
@@ -71,16 +72,26 @@ else
                        SelectedId="@FocusId"
                        MotionPaused="@(Visualized == VisualizeIntegration.Off)"
                        Drill="Drill"
-                       OnSelectLink="@(link => SelectedLink = link)" />
+                       OnSelectLink="SelectLink">
+            <Tools>
+                <button type="button" class="act topology-details-toggle"
+                        aria-expanded="@(DetailsOpen ? "true" : "false")"
+                        aria-controls="topology-details"
+                        title="Show or hide details, the list of nodes and traffic"
+                        @onclick="() => DetailsOpen = !DetailsOpen">Details</button>
+            </Tools>
+        </TopologyGraph>
 
-        <TopologyInspector Snapshot="Snapshot"
-                           Index="Index"
-                           Run="Run"
-                           Cluster="@Carried"
-                           SelectedLink="SelectedLink"
-                           OnSelectLink="@(link => SelectedLink = link)"
-                           FocusNode="FocusNode"
-                           Drill="Drill"
-                           Surface="Surface" />
+        <div id="topology-details" class="topology-details @(DetailsOpen ? "open" : "")">
+            <TopologyInspector Snapshot="Snapshot"
+                               Index="Index"
+                               Run="Run"
+                               Cluster="@Carried"
+                               SelectedLink="SelectedLink"
+                               OnSelectLink="SelectLink"
+                               FocusNode="FocusNode"
+                               Drill="Drill"
+                               Surface="Surface" />
+        </div>
     </section>
 }

@@ -12,10 +12,22 @@ public sealed partial class TopNav
     // Whether the ‹ and › stand beside each view: Settings' Arrange turns it.
     private bool _arranging;
 
-    /// <summary>What the host adds to Settings' Manage row: its own
+    private string? _openMenu;
+
+    private void SetOpen(string? menu)
+    {
+        _openMenu = menu;
+    }
+
+    private void SettingsOpened(bool open)
+    {
+        SetOpen(open ? "settings" : null);
+    }
+
+    /// <summary>What the host adds to Administration: its own
     /// links.</summary>
     [Parameter]
-    public RenderFragment? Links { get; set; }
+    public IReadOnlyList<string> Links { get; set; } = [];
 
     private IReadOnlyList<BarTab> Order => Bar.Order;
 

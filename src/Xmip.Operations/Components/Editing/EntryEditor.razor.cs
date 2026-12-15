@@ -55,7 +55,9 @@ public sealed partial class EntryEditor
             }
         }
 
-        if (Edit(new ElementAddition(Entry.Section, (string[])[array.Key], (ArtifactField[])[.. values])))
+        ElementAddition addition = new(Entry.Section, (string[])[array.Key],
+            (ArtifactField[])[.. values]);
+        if (Edit(addition))
         {
             _element.Clear();
         }

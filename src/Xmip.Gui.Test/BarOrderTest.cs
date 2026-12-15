@@ -31,26 +31,26 @@ public sealed class BarOrderTest : IDisposable
         // A kept order is read by the same rule whatever the default: the
         // views it names, then the rest in the default's order.
         Assert.Equal(
-            ["reports", "topology", "monitor", "dead-messages"], read.Take(4).Select(Word));
+            [
+                "reports", "topology", "monitor", "dead-messages", "instances",
+                "subscriptions", "event-subscriptions", "administration",
+            ], read.Select(Word));
         Assert.Equal(BarOrder.Default.Count, read.Count);
         Assert.Equal(read, BarOrder.Read(BarOrder.Say(read)));
         Assert.Equal("/reports", BarOrder.Start(read));
         Assert.Equal("/monitor", BarOrder.Start(BarOrder.Default));
 
-        // An order kept before 2026-12-08 names views the bar no longer
-        // holds — the Audit, now under the Reports, and the Configuration
-        // and the Secrets, now in Settings: each is a word the rule does not
-        // know, and is dropped (ADR-0052, amendment of that date).
+        // Reports and administration destinations name their containing entry.
         IReadOnlyList<BarTab> older = BarOrder.Read(
             "secrets,audit,configuration,reports,monitor,topology,instances,subscriptions,"
             + "event-subscriptions,dead-messages");
         Assert.Equal(
             [
-                "reports", "monitor", "topology", "instances", "subscriptions",
-                "event-subscriptions", "dead-messages",
+                "administration", "reports", "monitor", "topology", "instances",
+                "subscriptions", "event-subscriptions", "dead-messages",
             ],
             older.Select(Word));
-        Assert.Equal("/reports", BarOrder.Start(older));
+        Assert.Equal("/configuration", BarOrder.Start(older));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class BarOrderTest : IDisposable
         // and each choice's default delete their cookies.
         Assert.Equal(
             BarOrder.Say(BarOrder.Read("reports,monitor")), BarOrder.Kept("reports,monitor"));
-        Assert.Null(BarOrder.Kept("audit,monitor"));
+        Assert.Null(BarOrder.Kept("monitor,dead-messages,topology"));
         Assert.Null(BarOrder.Kept(BarOrder.Say(BarOrder.Default)));
         Assert.Null(BarOrder.Kept(string.Empty));
         Assert.Equal("dark", Choices.Theme.Kept("dark"));

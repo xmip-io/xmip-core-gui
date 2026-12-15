@@ -1,10 +1,8 @@
 @inherits LayoutComponentBase
 
-@* The web GUI monitors and does nothing else (ADR-0014, amendment of
-   2026-09-05; ADR-0052 clause 3): its role is Observer and that is not
-   configurable, so it adds nothing to Settings' Manage row beside the
-   Configuration and the Secrets every host has, and the role on the status
-   bar never changes. *@
+@* The shared frame holds navigation and status. This host adds no native
+   Administration tools; the shared configuration viewer and Secrets remain
+   available, with each view enforcing the caller's existing role. *@
 <Frame>
     @Body
 </Frame>

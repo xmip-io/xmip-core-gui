@@ -59,15 +59,12 @@ public sealed class StatusBarTest : BunitContext
     [Fact]
     public void EveryViewStandsOverOneStatusBarThatSaysWhatItStandsOn()
     {
-        // The ten views, each in the frame both hosts draw: the seven of the
-        // bar, the Audit under the Reports, and the Configuration and the
-        // Secrets reached from Settings (ADR-0052, amendment 2026-12-08).
+        // Every shared destination uses the same frame and status bar;
+        // the host-only administration tools are separate routes.
         string[] routes =
         [
-            .. BarOrder.Default.Select(tab => tab.Href),
-            ScopeLink.AuditPath,
-            "/configuration",
-            "/secrets",
+            .. NavigationMenu.All.SelectMany(menu => menu.Entries)
+                .Where(entry => !entry.HostOnly).Select(entry => entry.Href),
         ];
         Assert.Equal(
             routes.Order(StringComparer.Ordinal),

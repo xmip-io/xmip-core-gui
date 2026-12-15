@@ -99,7 +99,7 @@ public sealed class WebHeadTest : BunitContext
         {
             ("monitor", "Xmip — Monitor"),
             ("topology", "Xmip — Communication topology"),
-            ("configuration", "Xmip — Configuration"),
+            ("configuration", "Xmip — View configuration"),
         })
         {
             navigation.NavigateTo(view);

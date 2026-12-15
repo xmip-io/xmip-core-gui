@@ -74,7 +74,7 @@ public sealed partial class Reports
 
     protected override void Read()
     {
-        string at = $"{AskedReport}\n{AskedParameter}\n{AskedNode}\n{AskedRow}";
+        string at = $"{Cluster}\n{AskedReport}\n{AskedParameter}\n{AskedNode}\n{AskedRow}";
 
         if (at == _readAt)
         {
@@ -82,6 +82,7 @@ public sealed partial class Reports
         }
 
         _readAt = at;
+        _openingStop?.Cancel();
         Said = string.Empty;
         Opened = null;
         Probed = null;
@@ -153,23 +154,64 @@ public sealed partial class Reports
 
         Nodes = NodesOf(delivery.ClusterPath);
 
-        ReportProbe probe = new(entry.Name, delivery.ClusterPath)
+        ReportProbe probe = Request(entry, delivery.ClusterPath, AskedParameter, AskedRow);
+        ProgramAudit audit = Audited;
+        _openingStop = new CancellationTokenSource();
+        _opening = OpenAsync(_opening, reports, probe, audit, _openingStop);
+    }
+
+    private Task<(ReportProbed? Report, string? Refusal)> ProbeChoiceAsync(
+        string choice, CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
         {
-            Parameter = AskedParameter,
-            Row = AskedRow,
-            Node = AskedNode ?? delivery.Node,
+            return Task.FromResult<(ReportProbed?, string?)>((null, null));
+        }
+
+        if (!Hosting.TryReports(out RuntimeReports? reports, out string? unread))
+        {
+            return Task.FromResult<(ReportProbed?, string?)>((null, unread));
+        }
+
+        if (Opened is not { } entry || Delivery is not { } delivery)
+        {
+            return Task.FromResult<(ReportProbed?, string?)>(
+                (null, "REFUSED: no configured Report is open."));
+        }
+
+        // Capture the publication and host services on the renderer's thread.
+        // The native Report contract is stateless and callable from any thread.
+        ReportProbe probe = Request(entry, delivery.ClusterPath, choice, null);
+        ProgramAudit audit = Audited;
+        return ProbeAsync(reports, probe, audit, cancellationToken);
+    }
+
+    // Section 25 has no asynchronous ABI. Keep its blocking native probe off
+    // the renderer; single openings and batches use this same dispatch.
+    private static Task<(ReportProbed? Report, string? Refusal)> ProbeAsync(
+        RuntimeReports reports, ReportProbe probe, ProgramAudit audit,
+        CancellationToken cancellationToken)
+    {
+        return Task.Run(() => cancellationToken.IsCancellationRequested
+            ? (null, null)
+            : Probe(reports, probe, audit));
+    }
+
+    private ReportProbe Request(ReportEntry entry, string path, string? choice, string? row) =>
+        new(entry.Name, path)
+        {
+            Parameter = choice,
+            Row = row,
+            Node = AskedNode ?? Delivery?.Node,
             Publication = Surface.Published(),
         };
 
-        if (ReportCatalog.TryOpen(
-            reports, probe, Audited, out ReportProbed? probed, out string? refused))
-        {
-            Probed = probed;
-        }
-        else
-        {
-            Said = refused;
-        }
+    private static (ReportProbed? Report, string? Refusal) Probe(
+        RuntimeReports reports, ReportProbe probe, ProgramAudit audit)
+    {
+        _ = ReportCatalog.TryOpen(
+            reports, probe, audit, out ReportProbed? probed, out string? refused);
+        return (probed, refused);
     }
 
     // The nodes the cluster's file declares, as the runtime's views list

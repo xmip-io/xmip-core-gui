@@ -72,7 +72,7 @@ public sealed partial class ReportsViewTest
 
             Assert.Equal(
                 ReportDetail.Where(quest.Name), page.Find("p.report-where").TextContent.Trim());
-            Assert.Empty(page.FindAll("a.report-choice"));
+            Assert.Equal(quest.Parameter!.Choices.Count, page.FindAll("a.report-choice").Count);
             Assert.Empty(page.FindAll(".report-tally"));
         }
     }

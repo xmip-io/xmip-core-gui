@@ -25,14 +25,28 @@
             <dt>State</dt>
             <dd class="@MoodClass.Of(SelectedLink.State)"
                 title="@Tooltip(SelectedLink)">@English.Mood(SelectedLink.State)</dd>
-            <dt>Origin</dt><dd>@English.Name(SelectedLink.Origin)</dd>
-            <dt>Relation</dt><dd>@English.Name(SelectedLink.Relation)</dd>
-            <dt>Traffic</dt><dd>@English.Passed(SelectedLink)</dd>
-            <dt>Volume</dt><dd>@English.Figure(SelectedLink.Volume)</dd>
-            <dt>Rate</dt><dd>@English.Rate(SelectedLink.Rate)</dd>
-            <dt>Latency</dt><dd>@($"{SelectedLink.LatencyMilliseconds:0.##} ms")</dd>
-            <dt>Progress</dt><dd>@English.Percent(SelectedLink.Progress)</dd>
-            <dt>Attempts</dt><dd>@SelectedLink.Attempts</dd>
+            <dt>Origin</dt><dd title="Whether this path is configured, observed or both">
+                @English.Name(SelectedLink.Origin)
+            </dd>
+            <dt>Relation</dt><dd title="@English.Meaning(SelectedLink.Relation)">
+                @English.Name(SelectedLink.Relation)
+            </dd>
+            <dt>Traffic</dt><dd title="@English.Traffic(SelectedLink)">
+                @English.Passed(SelectedLink)
+            </dd>
+            <dt>Volume</dt><dd title="@($"Published traffic volume: {SelectedLink.Volume}")">
+                @English.Figure(SelectedLink.Volume)
+            </dd>
+            <dt>Rate</dt><dd title="Published traffic rate per second">
+                @English.Rate(SelectedLink.Rate)
+            </dd>
+            <dt>Latency</dt><dd title="Published latency in milliseconds">
+                @($"{SelectedLink.LatencyMilliseconds:0.##} ms")
+            </dd>
+            <dt>Progress</dt><dd title="Published progress of the current transfer">
+                @English.Percent(SelectedLink.Progress)
+            </dd>
+            <dt>Attempts</dt><dd title="Published number of attempts">@SelectedLink.Attempts</dd>
             <dt>Evidence</dt><dd>@English.Value(SelectedLink.Evidence)</dd>
         </dl>
         @Across(ScopeOf(SelectedLink.From))
@@ -74,7 +88,9 @@
                 </dd>
             }
             <dt>Origin</dt><dd>@English.Name(FocusNode.Origin)</dd>
-            <dt>Load</dt><dd>@English.Percent(FocusNode.Load)</dd>
+            <dt>Load</dt><dd title="Published load of this node">
+                @English.Percent(FocusNode.Load)
+            </dd>
             @* What moved through it, per second over its publisher's window,
                in words: never a share (ADR-0052, amendment 2026-11-10). *@
             <dt>Activity</dt><dd>@Motion.Said(FocusNode.Activity)</dd>
@@ -129,7 +145,8 @@
                         <span class="beneath-open">@endpoint.Label</span>
                         <span class="kind"
                               title="@Tooltip(endpoint)">@English.Mood(endpoint.State)</span>
-                        <a href="@ScopeLink.Monitor(endpoint.Scope, Cluster)">monitor</a>
+                        <a href="@ScopeLink.Monitor(endpoint.Scope, Cluster)"
+                           title="@($"Open Monitor at {endpoint.Scope}")">monitor</a>
                         <Why Leaf="Index.Worst(endpoint.Scope)" Cluster="@Cluster" Linked="true" />
                     </li>
                 }
@@ -145,10 +162,15 @@
             {
                 <li @key="child.Id" class="@MoodClass.Of(child.State)">
                     @PickOf(child)
-                    <a class="beneath-open" href="@Drill(child)">@child.Label</a>
+                    <a class="beneath-open" href="@Drill(child)"
+                       title="@($"Explore {child.Label}: {English.Kind(child)} at {child.Scope}")">
+                        @child.Label
+                    </a>
                     <span class="kind">@English.Kind(child)</span>
-                    <a href="@ScopeLink.Configuration(child.Scope, Cluster)">configuration</a>
-                    <a href="@ScopeLink.Monitor(child.Scope, Cluster)">monitor</a>
+                    <a href="@ScopeLink.Configuration(child.Scope, Cluster)"
+                       title="@($"View configuration at {child.Scope}")">configuration</a>
+                    <a href="@ScopeLink.Monitor(child.Scope, Cluster)"
+                       title="@($"Open Monitor at {child.Scope}")">monitor</a>
                     <Why Leaf="Index.Worst(child.Scope)" Cluster="@Cluster" Linked="true" />
                 </li>
             }
@@ -167,6 +189,7 @@
                 CommunicationLink held = link;
                 <li @key="link.Id" class="@TrafficClass(link)" title="@link.Evidence">
                     <button type="button" class="ends"
+                            title="@($"Select {Ends(link)}: {English.Traffic(link)}")"
                             aria-pressed="@(held == SelectedLink ? "true" : "false")"
                             @onclick="() => OnSelectLink.InvokeAsync(held)">@Ends(link)</button>
                     <span class="relation">@English.Name(link.Relation)</span>
@@ -201,8 +224,10 @@
         if (!string.IsNullOrWhiteSpace(scope))
         {
             <p class="inspect-links">
-                <a href="@ScopeLink.Configuration(scope, Cluster)">configuration</a>
-                <a href="@ScopeLink.Monitor(scope, Cluster)">monitor</a>
+                <a href="@ScopeLink.Configuration(scope, Cluster)"
+                   title="@($"View configuration at {scope}")">configuration</a>
+                <a href="@ScopeLink.Monitor(scope, Cluster)"
+                   title="@($"Open Monitor at {scope}")">monitor</a>
             </p>
         }
     };

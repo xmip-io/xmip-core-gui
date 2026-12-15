@@ -37,11 +37,13 @@ public sealed class TopologySelectionTest : BunitContext
     }
 
     [Fact]
-    public void ASelectedLinkIsReadAgainFromEachPublicationAndClearedOnlyWhenItIsGone()
+    public async Task ASelectedLinkIsReadAgainFromEachPublicationAndClearedOnlyWhenItIsGone()
     {
         IRenderedComponent<Topology> page = Render<Topology>();
-        page.FindAll("g.topology-link path.link-hit")[0]
-            .KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal("false", page.Find(".topology-details-toggle").GetAttribute("aria-expanded"));
+        await page.FindAll("g.topology-link path.link-hit")[0]
+            .KeyDownAsync(new KeyboardEventArgs { Key = "Enter" }).ConfigureAwait(true);
+        Assert.Equal("true", page.Find(".topology-details-toggle").GetAttribute("aria-expanded"));
         string before = Said(page, "Evidence");
         Assert.DoesNotContain("now:", before, StringComparison.Ordinal);
 
@@ -50,13 +52,15 @@ public sealed class TopologySelectionTest : BunitContext
             "\nevidence = \"", "\nevidence = \"now: ", StringComparison.Ordinal));
 
         // The view follows the publication; the inspector reads it as it lands.
-        page.WaitForAssertion(() => Assert.Equal($"now: {before}", Said(page, "Evidence")));
+        await page.WaitForAssertionAsync(() =>
+            Assert.Equal($"now: {before}", Said(page, "Evidence"))).ConfigureAwait(true);
 
         // Republished without it: every link under another id.
         Publish(links => links.Replace("\nid = \"", "\nid = \"gone/", StringComparison.Ordinal));
 
-        page.WaitForAssertion(() => Assert.DoesNotContain(
-            page.FindAll(".topology-inspector dt"), dt => dt.TextContent == "Protocol"));
+        await page.WaitForAssertionAsync(() => Assert.DoesNotContain(
+            page.FindAll(".topology-inspector dt"), dt => dt.TextContent == "Protocol"))
+            .ConfigureAwait(true);
     }
 
     [Fact]

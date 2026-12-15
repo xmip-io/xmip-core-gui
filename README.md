@@ -35,19 +35,33 @@ word — the worst leaf beneath it and that leaf's evidence — at the banner, t
 stage tile, the node row and every branch of the drill-down; there is no
 *follow the error* button, the operator drills or reads the audit.
 
-Ten views, and ten points to drill from: seven on the bar, in the owner's
-order of usage and need by default (ADR-0052, amendments 2026-11-12 and
-2026-12-08; the owner, 2026-12-08: *It should be in the order of usage and
-need*), the Audit under the Reports, and the Configuration and the Secrets
-in Settings. An operator arranges the bar: drags a
-view onto another, or chooses *Arrange* in Settings for a ‹ and a › beside
-each and *Reset* there for the default (ADR-0052, amendment 2026-12-08); the
-Web host keeps the order in the browser's
-cookie, the Desktop in `preferences.toml` in its data folder
-(`BarOrder`, `IPreferenceStore`), and the bare address opens the first view.
-An order kept before 2026-12-08 that names the Audit, the Configuration or
-the Secrets is read by the same rule: a word the bar does not hold is
-dropped.
+Frequent views are direct main-bar links, followed by Administration
+(ADR-0052, amendment 2026-12-14):
+
+| Menu | Destinations |
+| --- | --- |
+| Direct links | Monitor, DMQ, Topology, Instances, Subscriptions, Event subscriptions, Reports |
+| Reports page | All reports, including Audit; no intermediate catalog menu |
+| Administration | View configuration, Edit cluster, Secrets, My certificate, Certificate authority |
+
+The host offers its own tools only where their existing role and platform
+rules allow them. View configuration is the published tree; Edit cluster
+is the Desktop's editor. Administration or Settings opens one panel at a time; choosing a destination
+or pressing outside closes it. Escape closes it and returns focus to its
+button. The current destination is marked within its menu, and the menu
+is marked on the bar. On a phone, menus open across the available width.
+An operator arranges the main-bar entries by dragging or by Arrange's keyboard
+controls in Settings. The Web keeps the order in a cookie, the Desktop in
+`preferences.toml` (`BarOrder`, `IPreferenceStore`). An earlier order of
+individual views keeps the direct links in that order; report and administration
+destinations name their containing entry. Each entry counts once, and missing
+entries follow in the default order. The bare address opens the first entry's
+destination: Monitor by default.
+Main links carry explanatory tooltips and accessible names. Monitor's stage
+controls expose their selected state and explain the drill; figures and ages
+carry full counts and timestamps. Topology provides a text description of
+the diagram, accessible node names, traffic tooltips and explained controls
+and inspector figures; its Details panel also presents the map as text.
 The cog at the bar's end, named *Settings*, opens the operator's own
 settings beneath it, a row each (`Settings`; ADR-0052, amendment
 2026-11-25); Escape, the cog again or a press outside closes them. The
@@ -65,19 +79,14 @@ stand along their lines, which until 2026-12-08 was a button on the
 Topology (the owner, the same day: *Under settings, the option Movement has
 to change, Visualize Integration, On or Off*); a reader who asked the
 system for reduced motion sees the pulses stand whatever is chosen.
-*Views*, Arrange and Reset, follow. Choosing
-Arrange closes the panel, and choosing it again ends arranging. *Manage*
-is last (the owner, 2026-12-08: *Configuration and Secrets can move to
-Settings as the lost Authorities and Certificates*): a link to the
-Configuration and to the Secrets on every host, then what the host adds —
-the Desktop's Configure, Certificate and Authority, each on its role and
-platform — each saying in its tooltip what it opens; to follow one closes
-the panel. No label of the bar wraps: where the bar runs out of room its
-views wrap onto further rows, whole links moving down, the logo first and
+*Navigation*, Arrange and Reset, follow. Choosing Arrange closes the panel,
+and choosing it again ends arranging. Settings contains no administration
+destinations. No label of the bar wraps: where the bar runs out of room its
+entries wrap onto further rows, whole links moving down, the logo first and
 the cog at the bar's end (the owner, 2026-12-08: *Better if the whole row
 splits into multiple rows than just a header, link*), and on a phone the
 settings open as a sheet at the screen's foot.
-On the bar by default: **Monitor**, at `/monitor`, the board that follows
+Directly on the main bar: **Monitor**, at `/monitor`, the board that follows
 Receive → Process → Send; **Dead Message Queue**, shown as *DMQ*, the
 accepted Messages no Subscription matched, the one view where something
 waits on a person (ADR-0052, amendment 2026-10-01); **Topology** (ADR-0052,
@@ -86,12 +95,22 @@ holds, as BizTalk's console shows its Orchestrations' instances (ADR-0066,
 amendment 2026-11-25); **Subscriptions**, what picks a published Message up
 and opens a Journey (ADR-0013, amendment 2026-09-30); **Event
 subscriptions**, who hears what Xmip did (ADR-0065, amendment 2026-09-29);
-and **Reports**, every Report in one list, each with a Report or a Probing
+and **Reports**, every Report in one alphabetical list by name, each with a Report or a Probing
 report icon (ADR-0072, amendments 2026-11-10 and 2026-11-12), the Audit
 Report opening at the **Audit**, what every Xmip program recorded (ADR-0062,
 amendment 2026-09-29), at `/reports/audit`, the bar's Reports the view in
 force there (the owner, 2026-12-08: *Audit should only be under Reports, it
-is a Report of type*). In Settings: **Configuration**, the classic tree,
+is a Report of type*). Opening Regulation offers every runtime-listed regulation
+as an individual selection with its own address and tooltip. The current
+selection is marked. A host without a cluster configuration still offers
+the selections and explains where the Report can run; it invents no result.
+Checkboxes also select some or all regulations for one run. Select all,
+Clear and Run selected operate on the runtime's choices; each selected
+regulation has a separate collapsible result or refusal, with progress
+during the run. Stop ends the run after the current regulation and keeps
+completed results. Native probes are awaited away from the UI thread;
+navigation cancels and drains the run. Single-regulation links remain available beside the boxes.
+In Administration: **View configuration**, the classic tree,
 holding still; and **Secrets**, what a Location presents to the party it
 connects to (ADR-0014, amendment 2026-10-30), the least visited and the
 most sensitive — the Subscriptions, the Dead Message Queue, the Instances,
@@ -121,16 +140,24 @@ something is beneath it and its configuration where nothing is, so cluster to
 node to stage to endpoint is a chain of addresses. Above the canvas it says
 neither how long ago it was observed nor the cluster's name, the status
 bar saying the cluster and where the records come from: at its top it draws no trail, and drilled, its trail begins at *Topology*,
-the way back to the top (ADR-0052, amendment 2026-12-08). Every line says
-what passes over it — its volume and rate, or `configured · no traffic observed` on a path
-configured and never used, drawn dashed — and the inspector lists every link
+the way back to the top (ADR-0052, amendment 2026-12-08). Each used line shows
+only its traffic count. Its tooltip carries the rate, relationship and evidence;
+an unused configured path stays dashed without an inline sentence.
+The inspector lists every link
 within the open node with its origin (ADR-0052, amendment 2026-09-25). A line
 is selected by a click or from the keyboard: each is a button in the tab
 order, named for its pattern and its ends and taken by Enter or Space, and
 each link's ends in the inspector's Traffic list is a button that selects the
 same line as text. A selection is the link's id: each publication is read
 for it again, so the inspector says what passes over the line now, and it is
-cleared only when the link is gone. Every view follows its cluster's change
+cleared only when the link is gone. The diagram starts at readable size in
+its own scrollable canvas. Zoom in and out change its size; Fit shows the
+whole map. The zoom stays put across publications. Details and the legend
+start collapsed so they do not squeeze the drawing. Selecting a line opens
+Details automatically; it can be closed without changing the map. On a
+phone, the text inspector remains the view. Monitor cards and rows wrap
+long values within the window instead of widening the page.
+Every view follows its cluster's change
 feed (`ClusterView`); a feed that ended on its own — a source that was not
 there yet — is begun again on the view's next parameter change. Open at a
 node, the canvas is that node framed with what is beneath it, and nothing
@@ -221,10 +248,10 @@ never the GUI's (`GatheredClusterViewTest`), on the Web and the Desktop
 alike. A cluster whose node has not answered yet is named in the chooser
 when it first publishes. Both hosts draw their views in one frame, `Frame`:
 the theme over it, the navigation above, the view and the status bar. The
-navigation is one component for both hosts, `TopNav`: the seven
-views and the Settings cog, whose Manage row holds the Configuration, the
-Secrets and what the host adds — the desktop's Configure, for a role that
-may configure, and the rest. The filter box and what it narrows are the views'
+navigation is one component for both hosts, `TopNav`: seven direct links, Administration and
+the personal Settings cog. The shared navigation catalog owns every
+destination's label and order; the host supplies which native administration
+tools its current role and platform offer. The filter box and what it narrows are the views'
 base, `ClusterView`, once. Every link a view writes carries the cluster
 (`Carry`, `ScopeLink`), so a link reproduces the view.
 
@@ -509,7 +536,11 @@ nothing found. Opening reads and changes nothing, so every role may list
 and open, an Observer included; the runtime records each in this host's
 audit, a probe as `quest.probe` and a read as `report.read`, and the view
 asks again only when the address moves, never at a tick of the
-publication. Where that audit cannot be read, every Report is listed all
+publication. Single openings and regulation batches await the same native
+dispatch away from the renderer, using .NET 11 Runtime Async. Navigation
+cancels queued openings and discards results from the previous address;
+closing the page drains an active opening before host services are disposed.
+The native call itself runs to completion. Where that audit cannot be read, every Report is listed all
 the same with the runtime's sentence below. The desktop hosts the view
 through
 `ReportHosting.Add`, over its `SliceDelivery`, the one method its test hosts

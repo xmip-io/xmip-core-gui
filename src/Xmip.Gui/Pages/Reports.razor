@@ -44,6 +44,13 @@
         <p class="subs-said @(Refused ? "refused" : string.Empty)">@Said</p>
     }
 
+    @if (Opening)
+    {
+        <p class="report-opening" role="status" title="The report is opening; you can keep navigating">
+            Opening report…
+        </p>
+    }
+
     @if (Opened is { } entry)
     {
         <ReportNodes Nodes="Nodes" Node="@(Probed?.Node ?? AskedNode)" At="AtNode" />
@@ -54,9 +61,10 @@
                           Link="@(row => ScopeLink.Reports(
                               Carried, entry.Name, AskedParameter, AskedNode, row))" />
         }
-        else
+        else if (!Opening)
         {
             <ReportDetail Entry="entry" Probing="@(Delivery is not null)" Node="@AskedNode"
+                          Choice="@AskedParameter" ProbeAsync="ProbeChoiceAsync"
                           Carried="@Carried" />
         }
     }

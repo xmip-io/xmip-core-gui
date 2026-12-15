@@ -141,12 +141,9 @@ public sealed partial class StylesheetTest
     public void TheTopologyLegendStaysAtTheViewsFootLikeTheStatusBar()
     {
         // The owner, 2026-12-09: *The labels for working lines, in the
-        // bottom. They also have to stay, like the status bar.* Narrow, the
-        // legend sticks just above the status bar while the page scrolls,
-        // which a canvas hiding its overflow would stop, so it clips it.
-        // Wide, the view fills the window above the bar: the drawing takes
-        // the room left above the legend, so the legend never stands over a
-        // node, and the inspector scrolls on its own.
+        // bottom. They also have to stay, like the status bar.* The drawing
+        // scrolls in its viewport, above the expandable legend; details
+        // scroll independently without shrinking the drawing.
         const string Foot = "calc(var(--status-bar) + env(safe-area-inset-bottom))";
         Assert.True(s_sheet.Says(".topology-legend", "position", "sticky"));
         Assert.True(s_sheet.Says(".topology-legend", "bottom", Foot));
@@ -155,9 +152,9 @@ public sealed partial class StylesheetTest
         Assert.False(s_sheet.Says(".topology-canvas", "overflow", "hidden"));
         Assert.True(s_sheet.Says(".themed:has(> .topology-layout)", "height", "100dvh"));
         Assert.True(s_sheet.Says(".themed > .topology-layout", "min-height", "0"));
-        Assert.True(s_sheet.Says(".topology-canvas svg", "flex", "1 1 0"));
+        Assert.True(s_sheet.Says(".topology-viewport", "flex", "1 1 0"));
         Assert.True(s_sheet.Says(".topology-legend", "flex", "none"));
-        Assert.True(s_sheet.Says(".topology-inspector", "overflow-y", "auto"));
+        Assert.True(s_sheet.Says(".topology-details .topology-inspector", "overflow-y", "auto"));
     }
 
     [Fact]

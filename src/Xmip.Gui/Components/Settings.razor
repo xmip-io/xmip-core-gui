@@ -25,28 +25,22 @@
    that date): Arrange, pressed while the bar is arranged, closes the panel
    so nothing stands over the bar, and the bar is arranged until Arrange is
    chosen again; Reset puts the default order back. A view of one's own, no
-   act on Xmip, so every role may. Manage is last, the administration moved
-   off the bar on 2026-12-08 (the owner: *Configuration and Secrets can move
-   to Settings as the lost Authorities and Certificates*; ADR-0052, amendment
-   of that date): a link to the Configuration and to the Secrets on every
-   host, then what the host adds (Frame's Links) — the Desktop's Configure,
-   Certificate and Authority, each on its own role and platform conditions
-   — each saying in its tooltip what it opens, the one open outlined; to
-   follow one closes the panel. Each view says itself what a role may do
-   there. The cog is drawn inline, a line in the text's own color like every
+   act on Xmip, so every role may. Administration has its own task menu
+   since 2026-12-14; this panel holds no operational or administration links.
+   The cog is drawn inline, a line in the text's own color like every
    icon here, and painted by class. *@
 <div class="settings" @onkeydown="Pressed">
     <button type="button" class="settings-cog" @ref="_cog" title="Settings"
-            aria-label="Settings" aria-expanded="@(_open ? "true" : "false")"
-            aria-controls="@(_open ? Panel : null)" @onclick="() => _open = !_open">
+            aria-label="Settings" aria-expanded="@(Open ? "true" : "false")"
+            aria-controls="@(Open ? Panel : null)" @onclick="Toggle">
         <svg class="icon settings-icon" viewBox="0 0 16 16" aria-hidden="true"
              focusable="false">
             <path d="@Cog" />
         </svg>
     </button>
-    @if (_open)
+    @if (Open)
     {
-        <div class="settings-backdrop" aria-hidden="true" @onclick="() => _open = false"></div>
+        <div class="settings-backdrop" aria-hidden="true" @onclick="Close"></div>
         <div class="settings-panel" id="@Panel" role="group" aria-labelledby="settings-title">
             <p class="settings-title" id="settings-title">Settings</p>
             @foreach (IChoice choice in Choices.All)
@@ -72,26 +66,15 @@
                     </span>
                 </div>
             }
-            <div class="settings-row" role="group" aria-labelledby="settings-views">
-                <span class="settings-name" id="settings-views"
-                      title="The views on the bar: their order">Views</span>
+            <div class="settings-row" role="group" aria-labelledby="settings-navigation">
+                <span class="settings-name" id="settings-navigation"
+                      title="The task menus on the bar: their order">Navigation</span>
                 <span class="settings-choices">
                     <button type="button" class="settings-choice settings-arrange"
                             aria-pressed="@(Arranging ? "true" : "false")"
                             title="@ArrangeSaid" @onclick="Arrange">Arrange</button>
                     <button type="button" class="settings-choice settings-reset"
                             title="The default order" @onclick="Reset">Reset</button>
-                </span>
-            </div>
-            <div class="settings-row" role="group" aria-labelledby="settings-manage">
-                <span class="settings-name" id="settings-manage"
-                      title="@ManageSaid">Manage</span>
-                <span class="settings-choices settings-manage" @onclick="() => _open = false">
-                    <NavLink class="settings-link" href="/configuration"
-                             title="@ConfigurationSaid">Configuration</NavLink>
-                    <NavLink class="settings-link" href="/secrets"
-                             title="@SecretsSaid">Secrets</NavLink>
-                    @Links
                 </span>
             </div>
         </div>
