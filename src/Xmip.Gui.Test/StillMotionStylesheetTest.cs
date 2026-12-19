@@ -4,7 +4,7 @@ namespace Xmip.Gui.Test;
 /// Where Visualize Integration is Off or the reader asked for reduced motion, the
 /// Topology still shows where traffic is (ADR-0052, amendment 2026-11-10):
 /// the pulses stand along the line and a node that carried traffic keeps its
-/// ring. bUnit applies no stylesheet, so the rules are held here — each one
+/// steady border. bUnit applies no stylesheet, so the rules are held here — each one
 /// placed after and at least as specific as the rule it overrides, or the
 /// browser keeps the motion — and so is the outline a pulse stands off its
 /// line by. The Desktop and the Web load the one sheet, so both move, and
@@ -15,17 +15,29 @@ public sealed class StillMotionStylesheetTest
     private const string Reduced = "@media (prefers-reduced-motion: reduce)";
 
     [Fact]
+    public void StressColorsTheDotAndBarAndLeavesTheBorderNeutral()
+    {
+        Declared(null, ".topology-node .node-body", "stroke", "var(--muted)");
+        Declared(null, ".topology-node .node-body", "stroke-dasharray", "none");
+        Declared(null, ".topology-focus .focus-frame", "stroke", "var(--muted)");
+        Declared(null, ".topology-node .node-load", "fill", "var(--mood)");
+        Declared(null, ".topology-node .node-state", "fill", "var(--mood)");
+        Assert.DoesNotContain(Stylesheet.Gui.For(".topology-node:is(.done, .fault) .node-body"),
+            rule => rule.Says("stroke", "var(--mood)"));
+    }
+
+    [Fact]
     public void StillPulsesAreHiddenWhileVisualizedAndShownWhereOff()
     {
         int hidden = Declared(null, ".topology-link .pulses-still", "display", "none").At;
         int paused = Declared(
             null, ".topology-canvas.paused .topology-link .pulses-still", "display", "inline").At;
-        int ring = Declared(
-            null, ".topology-canvas.paused .topology-node.active .node-pulse", "animation", "none")
+        int box = Declared(
+            null, ".topology-canvas.paused .topology-node.active .node-body", "animation", "none")
             .At;
 
         Assert.True(hidden < paused, "shown paused after it is hidden");
-        Assert.True(Declared(null, ".topology-node.active .node-pulse", "animation").At < ring);
+        Assert.True(Declared(null, ".topology-node.active .node-body", "animation").At < box);
     }
 
     [Fact]
@@ -36,15 +48,14 @@ public sealed class StillMotionStylesheetTest
 
         Declared(Reduced, ".topology-link .pulses-moving", "display", "none");
         Declared(Reduced, ".topology-link .pulses-still", "display", "inline");
-        // As specific as the rule that animates a busy node's ring, so it
-        // wins by coming later: `.topology-node .node-pulse` would lose.
-        CssRule ring = Declared(Reduced, ".topology-node.active .node-pulse", "animation", "none");
-        Assert.Contains(
-            ring.Values, value => value.Contains("var(--activity)", StringComparison.Ordinal));
+        // As specific as the rule that animates a busy node's box, so it
+        // wins by coming later: `.topology-node .node-body` would lose.
+        CssRule box = Declared(Reduced, ".topology-node.active .node-body", "animation", "none");
+        Assert.True(box.Declares("stroke-opacity"), "the border stays visible without motion");
         int at = block.Min(rule => rule.At);
         Assert.True(
             Declared(null, ".topology-link .pulses-still", "display", "none").At < at
-                && Declared(null, ".topology-node.active .node-pulse", "animation").At < at,
+                && Declared(null, ".topology-node.active .node-body", "animation").At < at,
             "the block comes after the rules it overrides");
     }
 

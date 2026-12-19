@@ -7,17 +7,34 @@
 <ClusterChooser Cluster="@Cluster" />
 
 <ScopeFilterBox Id="filter-topology" Pattern="@Pattern" PatternChanged="Filtered"
-                Said="@Filter.Said" />
+                Said="@Filter.Said">
+    <div class="view-scale" role="group" aria-label="Topology view controls">
+        <button type="button" class="act" aria-label="Zoom out"
+                title="Reduce diagram size by 10 percentage points"
+                disabled="@(Zoom == 50)" @onclick="() => ZoomBy(-10)">−</button>
+        <output aria-live="polite" title="Diagram scale; Fit sizes the whole map to the canvas">
+            @(Zoom == 0 ? "Fit" : $"{Zoom} %")
+        </output>
+        <button type="button" class="act" aria-label="Zoom in"
+                title="Enlarge diagram by 10 percentage points"
+                disabled="@(Zoom == 200)" @onclick="() => ZoomBy(10)">+</button>
+        <button type="button" class="act" title="Fit the whole diagram into the canvas"
+                @onclick="() => Zoom = 0">Fit</button>
+    </div>
+    <button type="button" class="act topology-details-toggle"
+            aria-expanded="@(DetailsOpen ? "true" : "false")"
+            aria-controls="topology-details" disabled="@(Snapshot.Nodes.Count == 0)"
+            title="Show or hide details, the list of nodes and traffic"
+            @onclick="() => DetailsOpen = !DetailsOpen">Details</button>
+</ScopeFilterBox>
 
 @* No time and no cluster's name above the canvas: the status bar at the
    window's foot says the cluster in view and where the view's records come
    from, so neither said more (ADR-0052, amendment 2026-12-08; the owner, the
    same day: "I want '0s ago' and [the cluster's name] gone from Topology. The 0s ago says
    nothing more than the status bar"). Whether its pulses move is the
-   operator's choice in Settings, Visualize Integration, handed down by the
-   frame (Choices.VisualizeIntegration; the owner, 2026-12-08: *More actions
-   shall go to settings. For example 'Pause Movement'*), so no button here
-   stops them.
+   operator's choice on the main bar, Visualize Integration, handed down by
+   the frame (Choices.VisualizeIntegration; the owner, 2026-12-16).
 
    The way back up, each step an address (ADR-0052, amendment 2026-09-25):
    the drill is in the address, so the trail is links, not buttons a
@@ -66,23 +83,35 @@ else if (Snapshot.Nodes.Count == 0)
 }
 else
 {
-    <section class="topology-layout">
+    <section class="topology-layout @(_memory.IsStale ? "stale" : "")">
+    <div class="topology-notices" aria-live="polite">
+    @if (_memory.Refusal.Length > 0)
+    {
+        <p class="topology-offline" role="status">Configuration: @_memory.Refusal</p>
+    }
+    @if (_memory.IsStale)
+    {
+        <p class="topology-offline" role="status" title="@Surface.Source">
+            Monitoring unavailable. Configured routes remain visible.
+        </p>
+    }
+    </div>
         <TopologyGraph Snapshot="Snapshot"
                        FocusId="@CanvasId"
                        SelectedId="@FocusId"
-                       MotionPaused="@(Visualized == VisualizeIntegration.Off)"
+                       MotionPaused="@(_memory.IsStale || Visualized == VisualizeIntegration.Off)"
+                       Zoom="@Zoom"
                        Drill="Drill"
-                       OnSelectLink="SelectLink">
-            <Tools>
-                <button type="button" class="act topology-details-toggle"
-                        aria-expanded="@(DetailsOpen ? "true" : "false")"
-                        aria-controls="topology-details"
-                        title="Show or hide details, the list of nodes and traffic"
-                        @onclick="() => DetailsOpen = !DetailsOpen">Details</button>
-            </Tools>
-        </TopologyGraph>
+                       OnSelectLink="SelectLink" />
 
-        <div id="topology-details" class="topology-details @(DetailsOpen ? "open" : "")">
+        <div id="topology-details"
+             class="topology-details @(DetailsOpen ? "open" : "")">
+            @if (_memory.IsStale)
+            {
+                <p>Live details are unavailable until monitoring reconnects.</p>
+            }
+            else
+            {
             <TopologyInspector Snapshot="Snapshot"
                                Index="Index"
                                Run="Run"
@@ -92,6 +121,7 @@ else
                                FocusNode="FocusNode"
                                Drill="Drill"
                                Surface="Surface" />
+            }
         </div>
     </section>
 }

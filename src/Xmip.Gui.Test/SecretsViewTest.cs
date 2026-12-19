@@ -77,7 +77,7 @@ public sealed class SecretsViewTest : BunitContext
         Assert.Equal([PersonTime.Said(s_then)], Column(page, "at"));
         Assert.Equal("2026-10-30 12:05:00Z", page.Find(".secret-at").GetAttribute("title"));
         Assert.Equal(
-            ["name", "kind", "set", "set by"],
+            ["name", "kind", "identity direction", "set", "set by"],
             page.FindAll(".secret-records .subs-head span").Select(head => head.TextContent));
         Assert.Equal([string.Empty], _surface.Listings);
         Assert.Equal(Secrets.Named, page.Find(".subs-configured").TextContent);
@@ -186,5 +186,53 @@ public sealed class SecretsViewTest : BunitContext
         Assert.Equal([node], _surface.Listings);
         Assert.Equal($"/secrets?location={Uri.EscapeDataString(node)}", ScopeLink.Secrets(node));
         Assert.Equal("/secrets", ScopeLink.Secrets(names.Scope));
+    }
+
+    [Theory]
+    [InlineData("password", "login")]
+    [InlineData("key", "ssh")]
+    [InlineData("certificate", "tls")]
+    public void ASecretCategoryFiltersTheListAndSelectsItsSetKind(string kind, string name)
+    {
+        _surface.Kept =
+        [
+            new("login", "password", s_then, "CN=operator"),
+            new("ssh", "key", s_then, "CN=operator"),
+            new("tls", "certificate", s_then, "CN=operator"),
+        ];
+        IRenderedComponent<Secrets> page = At($"/secrets?kind={kind}", Role.Operator);
+
+        Assert.Equal([name], Column(page, "name"));
+        Assert.Equal([kind], Column(page, "kind"));
+        Assert.Equal(kind, page.Find("select.secret-set-kind").GetAttribute("value"));
+        Assert.True(page.Find("select.secret-set-kind").HasAttribute("disabled"));
+        Assert.Contains("Party's identity", page.Find(".subs-configured").TextContent,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ChangingCategoryReusesMetadataAndClearsTheUnsubmittedValue()
+    {
+        IRenderedComponent<Secrets> page = At("/secrets?kind=password", Role.Operator);
+        page.Find("input.secret-set-value").Input(Value);
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/secrets?kind=key");
+
+        page.WaitForAssertion(() =>
+            Assert.Equal("key", page.Find("select.secret-set-kind").GetAttribute("value")));
+        Assert.Equal(["partner-x-sftp"], Column(page, "name"));
+        Assert.Equal(string.Empty, page.Find("input.secret-set-value").GetAttribute("value"));
+        Assert.Single(_surface.Listings);
+    }
+
+    [Fact]
+    public void AnUnknownSecretKindIsRefusedBeforeTheNodeIsAsked()
+    {
+        IRenderedComponent<Secrets> page = At("/secrets?kind=unknown", Role.Operator);
+
+        Assert.Contains("no secret kind", page.Find(".subs-said.refused").TextContent,
+            StringComparison.Ordinal);
+        Assert.Empty(page.FindAll(".secret-records, .secret-set"));
+        Assert.Empty(_surface.Listings);
     }
 }

@@ -178,7 +178,7 @@ public sealed class TwoClustersTest : BunitContext
     }
 
     [Fact]
-    public void AHostWithOneClusterDrawsNoChooserAndWritesTheAddressesItAlwaysWrote()
+    public void OneClusterCanBeClosedAndKeepsTheAddressesItAlwaysWrote()
     {
         using BunitContext alone = new();
         alone.Services.AddSingleton(_ => ClusterSurfaces.Over(Snapshot("cluster.xmip")));
@@ -190,7 +190,8 @@ public sealed class TwoClustersTest : BunitContext
         IRenderedComponent<Configuration> page = alone.Render<Configuration>();
 
         string node = $"{s_names.Scope}/node/{s_receiver}";
-        Assert.Empty(page.FindAll("a.cluster-pick"));
+        Assert.Single(page.FindAll("a.cluster-pick"));
+        Assert.Single(page.FindAll("button.cluster-close"));
         Assert.Equal(
             ScopeLink.Monitor(node),
             page.Find($"#{ScopeLink.Anchor(node)}")

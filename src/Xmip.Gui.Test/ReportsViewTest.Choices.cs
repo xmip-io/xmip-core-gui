@@ -50,7 +50,8 @@ public sealed partial class ReportsViewTest
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
 
         IElement[] offered =
-            [.. At(ScopeLink.Reports(report: quest.Name)).FindAll("a.report-choice")];
+            [.. At(ScopeLink.Reports(report: quest.Name))
+                .FindAll(".report-selection a.report-choice")];
         Assert.Equal(quest.Parameter!.Choices, offered.Select(link => link.TextContent.Trim()));
         Assert.All(offered, link => Assert.Contains(
             link.TextContent.Trim(), link.GetAttribute("title"), StringComparison.Ordinal));

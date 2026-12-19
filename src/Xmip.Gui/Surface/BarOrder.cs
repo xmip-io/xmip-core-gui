@@ -8,7 +8,7 @@ namespace Xmip.Gui.Surface;
 /// since the bar holds fewer views (ADR-0052, amendment 2026-12-08).</summary>
 public sealed record BarTab(
     string Word, string Href, string Name, string? ShortName = null,
-    string? Said = null, bool HostOnly = false)
+    string? Said = null, bool HostOnly = false, bool Visualizes = false)
 {
     /// <summary>What the bar shows: the short name where there is one.</summary>
     public string Shown => ShortName ?? Name;

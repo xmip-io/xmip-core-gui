@@ -14,10 +14,9 @@ namespace Xmip.Gui.Test;
 /// The status bar at the window's foot (ADR-0052, amendment 2026-11-25; the
 /// owner, the same day: "that should be on a status bar at the bottom of the
 /// page"): every view, drawn in the one frame both hosts draw, stands over one
-/// bar that says who is signed in, the role, the cluster, where the records
-/// come from and what the run was started with, and no view's top nor the bar
-/// above says any of it. Until 2026-11-25 the run line above every view said
-/// the run and the source, and the bar above said the role and who held it.
+/// bar that says the cluster, where the records come from and what the run
+/// was started with. Identity, rights and preferences are in the top-right
+/// Me menu since 2026-12-15. These facts appear once in their owning surface.
 /// Over the surface library's cluster fixture.
 /// </summary>
 public sealed class StatusBarTest : BunitContext
@@ -63,8 +62,9 @@ public sealed class StatusBarTest : BunitContext
         // the host-only administration tools are separate routes.
         string[] routes =
         [
-            .. NavigationMenu.All.SelectMany(menu => menu.Entries)
-                .Where(entry => !entry.HostOnly).Select(entry => entry.Href),
+            .. NavigationMenu.All.SelectMany(menu => menu.Destinations)
+                .Where(entry => !entry.HostOnly)
+                .Select(entry => entry.Href.Split('?')[0]).Distinct(),
         ];
         Assert.Equal(
             routes.Order(StringComparer.Ordinal),
@@ -79,12 +79,8 @@ public sealed class StatusBarTest : BunitContext
 
             Assert.Equal("contentinfo", bar.GetAttribute("role"));
             Assert.Equal(
-                ["signed in", "role", "cluster", "source", "run"],
+                ["cluster", "source", "run"],
                 bar.QuerySelectorAll("dt").Select(term => term.TextContent.Trim()));
-            Assert.Equal(_role.Who, Fact(bar, "who"));
-            Assert.Equal("Observer", Fact(bar, "role"));
-            Assert.Equal(
-                Role.Observer.Describe(), bar.QuerySelector(".status-role")!.GetAttribute("title"));
             Assert.Equal(s_names.Name, Fact(bar, "cluster"));
             Assert.StartsWith("SNAPSHOT — ", Fact(bar, "source"), StringComparison.Ordinal);
             Assert.Equal(s_run, Fact(bar, "run"));
@@ -92,7 +88,7 @@ public sealed class StatusBarTest : BunitContext
     }
 
     [Fact]
-    public void NoViewNorTheBarAboveSaysWhatTheStatusBarSays()
+    public void PublicationFactsStayBelowAndIdentityMovesToMe()
     {
         string source = Render<StatusBar>().Find(".status-source").TextContent.Trim();
         Assert.NotNull(_role.Who);
@@ -107,23 +103,49 @@ public sealed class StatusBarTest : BunitContext
         }
 
         string nav = Render<TopNav>().Markup;
-        Assert.DoesNotContain(_role.Who, nav, StringComparison.Ordinal);
-        Assert.DoesNotContain("Observer", nav, StringComparison.Ordinal);
+        Assert.Contains(_role.Who, nav, StringComparison.Ordinal);
+        Assert.Contains("Me", nav, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void TheRoleIsDescribedAndACallerNothingProvedIsSaidSo()
+    [Theory]
+    [InlineData(Role.Observer)]
+    [InlineData(Role.Operator)]
+    [InlineData(Role.Developer)]
+    public void MeShowsTheAssignedRoleAndACallerNothingProvedIsSaidSo(Role assigned)
     {
         using BunitContext unproven = new();
         unproven.Services.AddSingleton(Services.GetRequiredService<ClusterSurfaces>());
-        unproven.Services.AddSingleton(_ => new RoleContext(Role.Operator, null));
+        unproven.Services.AddSingleton(_ => new RoleContext(assigned, null));
+        unproven.Services.AddSingleton(Services.GetRequiredService<IPreferenceStore>());
 
-        IElement bar = unproven.Render<StatusBar>().Find("footer.status-bar");
+        IElement bar = unproven.Render<MeMenu>(parameters => parameters
+            .Add(menu => menu.Open, true)).Find(".settings-panel");
 
-        Assert.Equal("nobody proven", Fact(bar, "who"));
-        Assert.Equal("Operator", Fact(bar, "role"));
+        Assert.Equal("nobody proven", bar.QuerySelector(".me-who")!.TextContent.Trim());
+        Assert.Equal(assigned.ToString(), bar.QuerySelector(".me-role")!.TextContent.Trim());
+        Assert.Equal("Me", bar.QuerySelector("#settings-title")!.TextContent.Trim());
+        Assert.Equal(3, bar.QuerySelectorAll(".me-rights li").Length);
+        Assert.DoesNotContain("allowed", bar.QuerySelector(".me-rights")!.TextContent,
+            StringComparison.Ordinal);
+        Assert.True(bar.QuerySelector(".me-rights button")!.HasAttribute("disabled"));
         Assert.Equal(
-            "also acts and configures", bar.QuerySelector(".status-role")!.GetAttribute("title"));
+            assigned.Describe(), bar.QuerySelector(".me-role")!.GetAttribute("title"));
+    }
+
+    [Fact]
+    public void MeShowsTheProvenIdentityAndCurrentEffectiveRights()
+    {
+        IElement menu = Render<MeMenu>(parameters => parameters
+            .Add(shown => shown.Open, true)).Find(".settings-panel");
+
+        Assert.Equal(_role.Who, menu.QuerySelector(".me-who")!.TextContent.Trim());
+        Assert.Equal("Observer", menu.QuerySelector(".me-role")!.TextContent.Trim());
+        Assert.Contains("Operate cluster — not granted", menu.TextContent,
+            StringComparison.Ordinal);
+        Assert.Contains("Configure cluster — not granted", menu.TextContent,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("No identity has been proven", menu.TextContent,
+            StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,49 +1,52 @@
 @using Microsoft.AspNetCore.Components.Routing
 @using Xmip.Gui.Surface
 @inject IPreferenceStore Preferences
+@inject RoleContext Role
 
-@* The operator's own settings, behind the cog at the bar's end, Web and
-   Desktop alike (ADR-0052, amendment 2026-11-25; the owner, the same day:
-   "there should be a cog wheel, settings, where that and other settings can
-   reside"). The cog is a button named Settings that opens the panel beneath
-   it and closes it again; Escape closes it too, focus back on the cog, and so
-   does a press anywhere outside it, which lands on its backdrop. Each setting
-   is a row of the panel: its name, saying in its tooltip what the row is,
-   then its choices, the one in force pressed, each saying in its tooltip
-   what it does. The operator's choices come first, in the order Choices.All
-   offers them, each kept by the host's store (IPreferenceStore): the theme,
-   the system's, light or dark; the accent color of whatever is chosen,
-   active or primary, each shown in its own color, the logo green whatever
-   is chosen; and Visualize Integration, On or Off, whether the Topology's
-   pulses ride its lines, moved here from the Topology on 2026-12-08 (the
-   owner: *More actions shall go to settings. For example 'Pause
-   Movement'*, then *Under settings, the option Movement has to change,
-   Visualize Integration, On or Off*); a reader who asked the system for
-   reduced motion sees the pulses stand whatever is chosen. The views on the
-   bar follow, moved here from the bar the same day (the owner: *The Arrange
-   functionality shall be moved to under settings*; ADR-0052, amendment of
-   that date): Arrange, pressed while the bar is arranged, closes the panel
-   so nothing stands over the bar, and the bar is arranged until Arrange is
-   chosen again; Reset puts the default order back. A view of one's own, no
-   act on Xmip, so every role may. Administration has its own task menu
-   since 2026-12-14; this panel holds no operational or administration links.
-   The cog is drawn inline, a line in the text's own color like every
-   icon here, and painted by class. *@
+@* The personal menu at the top right: identity, current access and preferences.
+   Rights come from the proven RoleContext, never a choice. Preference controls
+   keep the same store and choices. Escape and outside presses close the panel;
+   focus returns to its trigger (ADR-0052, amendment 2026-12-15). *@
 <div class="settings" @onkeydown="Pressed">
-    <button type="button" class="settings-cog" @ref="_cog" title="Settings"
-            aria-label="Settings" aria-expanded="@(Open ? "true" : "false")"
+    <button type="button" class="me-button" @ref="_trigger"
+            title="@($"Me — {Role.Who ?? "nobody proven"} — {Role.Role}; rights and settings")"
+            aria-label="Me" aria-expanded="@(Open ? "true" : "false")"
             aria-controls="@(Open ? Panel : null)" @onclick="Toggle">
         <svg class="icon settings-icon" viewBox="0 0 16 16" aria-hidden="true"
              focusable="false">
-            <path d="@Cog" />
+            <circle cx="8" cy="4.5" r="3" />
+            <path d="M2 15v-1a6 6 0 0 1 12 0v1Z" />
         </svg>
     </button>
     @if (Open)
     {
         <div class="settings-backdrop" aria-hidden="true" @onclick="Close"></div>
         <div class="settings-panel" id="@Panel" role="group" aria-labelledby="settings-title">
-            <p class="settings-title" id="settings-title">Settings</p>
-            @foreach (IChoice choice in Choices.All)
+            <p class="settings-title" id="settings-title">Me</p>
+            <p class="me-who" title="@(Role.Who ?? "No caller identity has been proven")">
+                @(Role.Who ?? "nobody proven")
+            </p>
+            <p class="me-role" title="@Role.Role.Describe()">@Role.Role</p>
+            <section class="me-rights" aria-labelledby="me-rights-title">
+                <h2 class="settings-title" id="me-rights-title">My rights</h2>
+                @if (Role.Caller is null)
+                {
+                    <p>No identity has been proven. You can observe; changes are refused.</p>
+                }
+                <ul>
+                    <li>Observe cluster</li>
+                    <li>Operate cluster — @(Role.MayOperate() ? "allowed" : "not granted")</li>
+                    <li>Configure cluster — @(Role.MayConfigure() ? "allowed" : "not granted")</li>
+                </ul>
+                <button type="button" class="settings-choice" disabled
+                        title="Requests to the Xmip Administrator Group are not yet available"
+                        aria-describedby="me-request-said">Request rights</button>
+                <p id="me-request-said">
+                    Requests to the Xmip Administrator Group are not yet available.
+                </p>
+            </section>
+            <p class="settings-title">My settings</p>
+            @foreach (IChoice choice in Choices.Settings)
             {
                 string named = "settings-" + choice.Key;
                 string chosen = Preferences.Word(choice);

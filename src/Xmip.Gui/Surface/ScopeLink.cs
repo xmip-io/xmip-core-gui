@@ -178,13 +178,13 @@ public static class ScopeLink
     /// cluster — is the one node the surface reaches, since a secret is kept
     /// by a node and never by a cluster (ADR-0014, amendment 2026-10-30).
     /// </summary>
-    public static string Secrets(string? location, Carry? carry = null)
+    public static string Secrets(string? location, Carry? carry = null, string? kind = null)
     {
         string? node = location is { Length: > 0 } && ScopeTree.Node(location).Length > 0
             ? location
             : null;
 
-        return Address("/secrets", carry, ("location", node));
+        return Address("/secrets", carry, ("location", node), ("kind", kind));
     }
 
     /// <summary>

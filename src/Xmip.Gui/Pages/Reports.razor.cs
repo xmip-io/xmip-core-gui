@@ -38,9 +38,14 @@ public sealed partial class Reports
     private ReportHosting Hosting =>
         Services.GetService<ReportHosting>() ?? ReportHosting.Loaded;
 
-    // The cluster's file this host opens Reports on, with the node
-    // configured here; null on a host that names none.
-    private SliceDelivery? Delivery => Hosting.Probed;
+    private ReportSource? Source { get; set; }
+
+    private string? Unavailable => Surfaces.Count == 0
+        ? "No cluster configuration is loaded. Use Xmip → Load… to select one."
+        : Surfaces.ConfigurationOnly(Cluster) && Source is null
+            ? "This uploaded configuration has no file on the Operations host. "
+                + "Reports need a host-accessible cluster configuration file."
+            : null;
 
     // The steps below the top: the Report, what it opened and one row.
     private IEnumerable<(string Label, string Href)> Crumbs
@@ -74,7 +79,8 @@ public sealed partial class Reports
 
     protected override void Read()
     {
-        string at = $"{Cluster}\n{AskedReport}\n{AskedParameter}\n{AskedNode}\n{AskedRow}";
+        string path = Surfaces.ConfigurationFile(Cluster);
+        string at = $"{Cluster}\n{path}\n{AskedReport}\n{AskedParameter}\n{AskedNode}\n{AskedRow}";
 
         if (at == _readAt)
         {
@@ -83,12 +89,14 @@ public sealed partial class Reports
 
         _readAt = at;
         _openingStop?.Cancel();
+        _openingStop = null;
         Said = string.Empty;
         Opened = null;
         Probed = null;
         Nodes = [];
 
         Listing = null;
+        Source = ReportSource.Selected(Surfaces, Cluster, Hosting.Probed);
 
         if (!Hosting.TryReports(out RuntimeReports? reports, out string? unread))
         {
@@ -123,6 +131,11 @@ public sealed partial class Reports
             Opened = null;
         }
 
+        if (Opened is not null && Source is { } source)
+        {
+            Nodes = NodesOf(source.Path);
+        }
+
         if (Opened is not null && Asking(Opened))
         {
             Open(reports, Opened);
@@ -138,8 +151,8 @@ public sealed partial class Reports
         || AskedRow is not null
         || entry is { Opens: true, Parameter: null };
 
-    // The Report opened on the cluster's file this host names, on the node
-    // the address names, else the one configured here, given the publication
+    // The Report opened on the selected cluster's file, on the node
+    // the address names, else its own host default, given the publication
     // this view follows, asked here and never on a tick, which the Firewall &
     // Proxy Report counts each crossing's attempts from; the runtime refuses a
     // cluster's file with no node, naming its nodes, and every one is
@@ -147,14 +160,12 @@ public sealed partial class Reports
     // where a Report is opened.
     private void Open(RuntimeReports reports, ReportEntry entry)
     {
-        if (Delivery is not { } delivery)
+        if (Source is not { } source)
         {
             return;
         }
 
-        Nodes = NodesOf(delivery.ClusterPath);
-
-        ReportProbe probe = Request(entry, delivery.ClusterPath, AskedParameter, AskedRow);
+        ReportProbe probe = Request(entry, source.Path, AskedParameter, AskedRow);
         ProgramAudit audit = Audited;
         _openingStop = new CancellationTokenSource();
         _opening = OpenAsync(_opening, reports, probe, audit, _openingStop);
@@ -173,7 +184,7 @@ public sealed partial class Reports
             return Task.FromResult<(ReportProbed?, string?)>((null, unread));
         }
 
-        if (Opened is not { } entry || Delivery is not { } delivery)
+        if (Opened is not { } entry || Source is not { } source)
         {
             return Task.FromResult<(ReportProbed?, string?)>(
                 (null, "REFUSED: no configured Report is open."));
@@ -181,7 +192,7 @@ public sealed partial class Reports
 
         // Capture the publication and host services on the renderer's thread.
         // The native Report contract is stateless and callable from any thread.
-        ReportProbe probe = Request(entry, delivery.ClusterPath, choice, null);
+        ReportProbe probe = Request(entry, source.Path, choice, null);
         ProgramAudit audit = Audited;
         return ProbeAsync(reports, probe, audit, cancellationToken);
     }
@@ -202,7 +213,7 @@ public sealed partial class Reports
         {
             Parameter = choice,
             Row = row,
-            Node = AskedNode ?? Delivery?.Node,
+            Node = AskedNode ?? Source?.Node,
             Publication = Surface.Published(),
         };
 

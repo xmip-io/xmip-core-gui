@@ -8,8 +8,7 @@
    runtime names it, outside the open node's frame, the operation band on
    top, receiving, work processing and sending across the path, a node
    serving every stage in the combined lane below, and Xmip Storage at the
-   bottom, the primary first
-   and its standby to its right, as the Reference Environment map draws them
+   bottom in configured order
    (ADR-0052, amendment 2026-12-05; TopologyGraph.Place.cs). Beneath its
    label each box
    says its kind, and a Storage node of several where it stands as it
@@ -24,8 +23,10 @@
 
    What is drawn is what is configured and what is observed, together (the
    owner, 2026-09-18) — origin is never a filter here: a line configured and
-   never used is dashed and says so on itself, a used one says its volume and
-   rate (the owner, 2026-09-25). Every node is a link to its drill, and says
+   never used is subdued and identified in its tooltip, a used one says its volume and
+   rate (the owner, 2026-09-25). Client storage reads and writes share one
+   curved line, with both directions in its tooltip and Details (2026-12-15).
+   Every node is a link to its drill, and says
    on hover what it is for, by its roles, Web and Desktop alike (the owner,
    2026-11-12: *There has to be a tooltip, regardless of Web or MAUI. what are
    nodes purpose*); a line is selected by a click, or from the keyboard — each
@@ -35,23 +36,11 @@
 @using Xmip.Gui.Surface
 
 <div class="@(MotionPaused ? "topology-canvas paused" : "topology-canvas")">
-    <div class="topology-tools" role="group" aria-label="Topology view controls">
-        <button type="button" class="act" aria-label="Zoom out"
-                title="Reduce diagram size by 25 percentage points"
-                disabled="@(Zoom == 50)" @onclick="() => ZoomBy(-25)">−</button>
-        <output aria-live="polite" title="Diagram scale; Fit sizes the whole map to the canvas">
-            @(Zoom == 0 ? "Fit" : $"{Zoom} %")
-        </output>
-        <button type="button" class="act" aria-label="Zoom in"
-                title="Enlarge diagram by 25 percentage points"
-                disabled="@(Zoom == 200)" @onclick="() => ZoomBy(25)">+</button>
-        <button type="button" class="act" title="Fit the whole diagram into the canvas"
-                @onclick="() => Zoom = 0">Fit</button>
-        @Tools
-    </div>
     <div class="topology-viewport zoom-@Zoom" tabindex="0" role="region"
          aria-label="Topology diagram; scroll to explore, or use Fit to see the whole map">
-        <svg viewBox="0 0 1000 860" role="img"
+        <svg viewBox="@Bounds.ViewBox" width="@(Scale)%" height="@(Scale)%"
+             data-ratio="@Bounds.Ratio"
+             data-scale="@Number(Scale / 100D)" preserveAspectRatio="xMidYMid meet" role="img"
              aria-describedby="topology-description"
              aria-label="Configured and observed communication topology">
             <desc id="topology-description">
@@ -59,13 +48,6 @@
                 select a line for traffic details. The Details panel lists nodes and traffic
                 as text. Use Zoom and Fit to change scale, and scroll to explore the map.
             </desc>
-            <defs>
-                <marker id="topology-arrow" markerWidth="8" markerHeight="8"
-                        refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
-                    <path d="M0,0 L8,4 L0,8 z" class="arrow-head" />
-                </marker>
-            </defs>
-
             @* The node the view is open at frames what is beneath it (ADR-0052,
                amendment 2026-09-25): the focus and its children, and nothing
                beside them. Until then the cluster box stood beside a node's own
@@ -73,9 +55,9 @@
             @if (Focus is not null)
             {
                 <g class="topology-focus">
-                    <rect class="focus-frame" x="@Frame.Left" y="8" width="@Frame.Width"
-                          height="844" rx="18" />
-                    <text class="focus-label" x="@(Frame.Left + 20)" y="34">
+                    <rect class="focus-frame" x="@Frame.Left" y="@Number(Frame.Top)"
+                          width="@Frame.Width" height="@Number(Frame.Bottom - Frame.Top)" rx="28" />
+                    <text class="focus-label" x="@(Frame.Left + 20)" y="@Number(Frame.Top + 26D)">
                         @Focus.Label <tspan class="focus-kind">@English.Name(Focus.Kind)</tspan>
                     </text>
                 </g>
@@ -85,7 +67,7 @@
                said to be, rather than a box of whatever else there is. *@
             @if (Focus is not null && RenderedLinks.Any(Leaves))
             {
-                <g class="topology-outside" transform="@Transform(s_outside)">
+                <g class="topology-outside" transform="@Transform(Outside)">
                     <title>Traffic between @Focus.Label and what lies outside it</title>
                     <rect class="outside-body" x="-60" y="-30" width="120" height="60" rx="30" />
                     <text class="node-label" text-anchor="middle" y="-4">outside</text>
@@ -98,39 +80,38 @@
                read again (ClusterView reads every round). *@
             @foreach (RenderedLink link in RenderedLinks)
             {
-                int pulses = Motion.Count(link.Link);
-                int band = LinkBand(link.Link);
-                <g @key="link.Link.Id" class="@LinkClass(link.Link)">
-                    <title>@Named(link.Link). @English.MoodTooltip(link.Link.State,
-                        link.Link.Evidence)</title>
+                List<Flow> flows = Flows(link);
+                string classes = LinkClass(link.Selected)
+                    + (link.StorageAccess ? " storage-access" : "")
+                    + (ExternalLink(link.Link) ? " external-link" : "");
+                <g @key="link.Link.Id" class="@classes">
+                    <title>@Named(link)</title>
                     <path class="link-hit" d="@Curve(link)" tabindex="0" role="button"
-                          aria-label="@Named(link.Link)"
-                          @onclick="() => OnSelectLink.InvokeAsync(link.Link)"
-                          @onkeydown="key => Pressed(key, link.Link)" />
-                    <path id="@SvgId(link.Link.Id)" class="link-line" d="@Curve(link)"
-                          marker-end="url(#topology-arrow)" />
-                    @* Only the count on the drawing; the relationship, rate and
-                       evidence are its tooltip and Details (the owner, 2026-12-14). *@
-                    @if (link.Link.Volume > 0)
+                          aria-label="@Named(link)"
+                          @onclick="() => OnSelectLink.InvokeAsync(link.Selected)"
+                          @onkeydown="key => Pressed(key, link.Selected)" />
+                    <path id="@SvgId(link.Link.Id)" class="link-line" d="@Curve(link)" />
+                    @* Actual Stream or Journey rate, with payload throughput available on hover. *@
+                    @if (!StorageLink(link.Link))
                     {
                         <g>
+                            <title>@English.LinkTooltip(link.Link)</title>
                             <text class="link-figure" text-anchor="middle"
                                   x="@Middle(link).X" y="@Middle(link).Y">
-                                @English.Figure(link.Link.Volume)
+                                @English.LinkRate(link.Link)
                             </text>
                         </g>
                     }
-                    @if (pulses > 0 && !MotionPaused)
+                    @if (flows.Count > 0 && !MotionPaused)
                     {
                         <g class="pulses-moving">
-                            @for (int pulse = 0; pulse < pulses; pulse++)
+                            @foreach (Flow flow in flows)
                             {
-                                <circle @key="pulse" class="flow-particle"
-                                        r="@Motion.Radius(link.Link)">
-                                    @if (Motion.Back(link.Link, pulse))
+                                <circle @key="flow.Id" class="flow-particle" r="@flow.Radius">
+                                    @if (flow.Reverse)
                                     {
-                                        <animateMotion dur="@Motion.Duration(band)"
-                                                       begin="@Motion.Begin(band, pulse)"
+                                        <animateMotion dur="@flow.Duration"
+                                                       begin="@flow.Begin"
                                                        repeatCount="indefinite" calcMode="linear"
                                                        keyPoints="1;0" keyTimes="0;1">
                                             <mpath href="#@SvgId(link.Link.Id)" />
@@ -138,8 +119,8 @@
                                     }
                                     else
                                     {
-                                        <animateMotion dur="@Motion.Duration(band)"
-                                                       begin="@Motion.Begin(band, pulse)"
+                                        <animateMotion dur="@flow.Duration"
+                                                       begin="@flow.Begin"
                                                        repeatCount="indefinite">
                                             <mpath href="#@SvgId(link.Link.Id)" />
                                         </animateMotion>
@@ -148,14 +129,14 @@
                             }
                         </g>
                     }
-                    @if (pulses > 0)
+                    @if (flows.Count > 0)
                     {
                         <g class="pulses-still">
-                            @for (int pulse = 0; pulse < pulses; pulse++)
+                            @foreach (Flow flow in flows)
                             {
-                                Spot at = Point(link, Motion.Along(pulse, pulses));
-                                <circle @key="pulse" class="flow-particle"
-                                        r="@Motion.Radius(link.Link)" cx="@Number(at.X)"
+                                Spot at = Point(link, Along(flow));
+                                <circle @key="flow.Id" class="flow-particle"
+                                        r="@flow.Radius" cx="@Number(at.X)"
                                         cy="@Number(at.Y)" />
                             }
                         </g>
@@ -166,6 +147,13 @@
             @foreach (PlacedNode placed in PlacedNodes)
             {
                 TopologyNode node = placed.Node;
+                @if (IdlePrimary(node))
+                {
+                    <g class="topology-link storage storage-access">
+                        <path class="link-line"
+                              d="@Curve([Direct(StorageOrigin, StorageEnd(placed), false)])" />
+                    </g>
+                }
                 @* Every node is a link to its drill (the owner, 2026-09-25: one
                    can't drill down to nodes): open where something is beneath
                    it, else its configuration. Keyed by its id, as a line is. *@
@@ -174,14 +162,39 @@
                 <g class="@NodeClass(node)"
                    transform="@Transform(placed)">
                     <title>@Title(node)</title>
-                    <circle class="node-pulse" r="40" />
-                    <rect class="node-body" x="-56" y="-30" width="112" height="60" rx="12" />
+                    <rect class="node-body" x="-56" y="-30" width="112" height="60" rx="22" />
                     <circle class="node-state" cx="-41" cy="-14" r="5" />
-                    <text class="node-label" text-anchor="middle" y="-4">@node.Label</text>
-                    <text class="node-kind" text-anchor="middle" y="12">@English.Kind(node)</text>
+                    @if (node.Kind == TopologyNodeKind.Party &&
+                         node.Label.Split('\n', 2) is [string machine, string parties])
+                    {
+                        <g class="external-label">
+                            <text class="node-label" text-anchor="middle" y="-12">@machine</text>
+                            <text class="node-kind" text-anchor="middle" y="0">@parties</text>
+                            <text class="node-kind" text-anchor="middle" y="12">External</text>
+                        </g>
+                    }
+                    else
+                    {
+                        <g>
+                            <text class="node-label" text-anchor="middle" y="-4">@node.Label</text>
+                            <text class="node-kind" text-anchor="middle" y="12">
+                                @English.Kind(node)
+                            </text>
+                        </g>
+                    }
+                    @if (StorageBadge(node) is { } badge)
+                    {
+                        <g class="storage-badge @(Serving(node) ? "serving" : "")">
+                            <path d="M25 -28 H40 V-7 L32.5 -12 L25 -7 Z" />
+                            <text text-anchor="middle" x="32.5" y="-16">@badge[0]</text>
+                        </g>
+                    }
                     <rect class="node-load-track" x="-42" y="19" width="84" height="4" rx="2" />
-                    <rect class="node-load" x="-42" y="19" width="@LoadWidth(node)"
-                          height="4" rx="2" />
+                    @if (node.HasLoad)
+                    {
+                        <rect class="node-load" x="-42" y="19" width="@Number(LoadWidth(node))"
+                              height="4" rx="2" />
+                    }
                 </g>
                 </a>
             }
@@ -196,10 +209,12 @@
     <details class="topology-legend" aria-label="Communication pattern and relation legend">
         <summary title="Explain the diagram's line patterns and relationships">Legend</summary>
         <div class="topology-legend-items">
-            @foreach (CommunicationPattern pattern in Enum.GetValues<CommunicationPattern>())
+            @foreach (CommunicationPattern pattern in ShownPatterns())
             {
                 <span class="@English.Word(pattern)"
-                      title="@English.Meaning(pattern)"><i></i>@English.Name(pattern)</span>
+                      title="@English.Meaning(pattern)">
+                    <i></i>
+                    @English.Name(pattern)</span>
             }
             @foreach (TopologyRelation relation in s_relations)
             {

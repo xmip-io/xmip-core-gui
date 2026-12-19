@@ -33,7 +33,7 @@
         @English.Rollup(All)
     </span>
     <span class="why-line"><Why Leaf="Index.Worst(Top)" Cluster="@Carried" Linked="true" /></span>
-    <span class="detail" title="Nodes and health records in the current publication">
+    <span class="detail" title="Configured nodes and currently published health records">
         @Nodes.Count node(s) · @All.Count thing(s) observed
     </span>
 </section>
@@ -49,34 +49,73 @@
     @foreach (Stage stage in s_stages)
     {
         IReadOnlyList<HealthRecord> inStage = InStage(stage);
-        Figures counted = Surface.Stage(stage.Word);
-        FigureFlow moving = Watch(stage).Flow;
-        int locations = Surface.Locations(stage.Word).Count;
-        string unplaced = Surface.NoWorkProcessPlaced(stage.Word)
-            ? $" · {English.NoWorkProcess}"
-            : string.Empty;
-        string items = locations == 0
-            ? "none configured"
-            : $"{stage.Location} ×{locations}{unplaced} · {English.Rollup(inStage)}";
+        Figures counted = Watch(stage).Current ?? Figures.None(stage.Word);
+        FigureFlow moving = Surface.IsAvailable ? Watch(stage).Flow : FigureFlow.Unknown;
+        string items = Items(stage, inStage);
         string stageSaid = $"Show {stage.Name} records on every node, worst first; "
             + "choose again for all";
-        <button class="stage @Class(inStage) @(Selected == stage ? "selected" : "")"
-                title="@stageSaid"
-                aria-label="@($"Show {stage.Name} records")"
-                aria-pressed="@(Selected == stage ? "true" : "false")"
-                @onclick="() => Select(stage)">
-            <span class="name"><span class="dot"></span>@stage.Name</span>
-            <span class="value"
-                  title="@($"{counted.Of(stage.Counted)} {English.Kind(stage.Counted)}")">
-                @English.Figure(counted.Of(stage.Counted))
-            </span>
-            <span class="kind">
-                @English.Kind(stage.Counted) · @English.Flow(moving.Of(stage.Counted))
-            </span>
-            @* What the count counts, said on the tooltip. *@
-            <span class="items" title="@ItemsSaid(stage, items)">@items</span>
-            <span class="why-line"><Why Leaf="ScopeTree.Worst(inStage)" /></span>
-        </button>
+        <article class="stage-card @(Selected == stage ? "selected" : "")">
+            <button class="stage @Class(inStage)"
+                    title="@stageSaid"
+                    aria-label="@($"Show {stage.Name} records")"
+                    aria-pressed="@(Selected == stage ? "true" : "false")"
+                    @onclick="() => Select(stage)">
+                <span class="name"><span class="dot"></span>@stage.Name</span>
+                @if (stage.Word == "process")
+                {
+                    <ProcessLifecycleView Model="Lifecycle" Period="@HistoryPeriod" />
+                }
+                else
+                {
+                    <span class="value" title="@RateSaid(Counted.Streams, counted)">
+                        @English.Rate(Counted.Streams, moving.Of(Counted.Streams))
+                    </span>
+                    <span class="secondary-throughput"
+                          title="@RateSaid(Counted.Messages, counted)">
+                        @if (counted.Of(Counted.Messages) is not null)
+                        {
+                            @English.Rate(Counted.Messages, moving.Of(Counted.Messages))
+                        }
+                        else
+                        {
+                            <text>@English.Kind(Counted.Messages) not published</text>
+                        }
+                    </span>
+                    <span class="byte-throughput"
+                          title="@BytesSaid(stage, counted)">
+                        @if (counted.Bytes is not null)
+                        {
+                            <text>Payload · </text>
+                            @English.ByteRate(moving.Bytes)
+                        }
+                        else
+                        {
+                            <text>Payload bytes not published</text>
+                        }
+                    </span>
+                }
+                @* What the count counts, said on the tooltip. *@
+                <span class="items" title="@ItemsSaid(stage, items)">@items</span>
+                @if (stage.Word != "process")
+                {
+                    <span class="why-line"><Why Leaf="ScopeTree.Worst(inStage)" /></span>
+                }
+            </button>
+            @if (stage.Word == "process" && Lifecycle.Labels is { } words)
+            {
+                <div class="process-history-filter">
+                    <label for="process-history-period">@words.History</label>
+                    <select id="process-history-period" title="@words.PeriodTitle"
+                            @bind:get="HistoryPeriod" @bind:set="HistoryChanged">
+                        <option value="">@words.Choose</option>
+                        @foreach (var period in Lifecycle.Periods)
+                        {
+                            <option value="@period.Period">@period.Label</option>
+                        }
+                    </select>
+                </div>
+            }
+        </article>
     }
 </section>
 
@@ -89,7 +128,8 @@
    leaf's own record. *@
 <section class="drill">
     <nav class="crumbs">
-        @foreach (Crumb crumb in ScopeTree.Trail(Focus, Top, Index))
+        @foreach (Crumb crumb in ScopeTree.Trail(Focus, Top, Index)
+            .Where(crumb => crumb.Scope != NodeGroup))
         {
             @* The cluster's own crumb says it as every surface does: its short
                name, the tooltip carrying the rest (ADR-0028, amendment
@@ -161,7 +201,11 @@
                        WorkProcess, and a name as configured (ScopeIndex.Label;
                        ADR-0027, amendment 2026-12-09); the whole scope is
                        beneath it. *@
-                    <span class="label" title="@branch.Scope">@Index.Label(branch.Scope)</span>
+                    <span class="label"
+                          title="@(branch.Scope == NodeGroup ? ShownCluster.Title : branch.Scope)">
+                        @(branch.Scope == NodeGroup
+                            ? ShownCluster.Shown : Index.Label(branch.Scope))
+                    </span>
                     <span class="worst" title="@mood">@worst</span>
                     <FromToLine Said="Surface.FromTo(branch.Scope)" />
                     @if (branch.IsLeaf)
@@ -296,7 +340,23 @@
     // A scope's figures and the pressure beside them, as each row says them.
     private RenderFragment FiguresOf(string scope) => __builder =>
     {
-        <text>@English.Figures(Surface.Figures(scope))</text>
+        Figures figures = Watch(scope).Current ?? Surface.Figures(scope);
+        FigureFlow flow = Surface.IsAvailable ? Watch(scope).Flow : FigureFlow.Unknown;
+        foreach (Counted kind in s_quantities)
+        {
+            if (kind == Counted.Retrying && figures.Retrying is { } pending)
+            {
+                <span class="flow-figure" title="Current retry queue depth">
+                    @pending waiting for retry
+                </span>
+            }
+            else if (figures.Of(kind) is not null)
+            {
+                <span class="flow-figure" title="@RateSaid(kind, figures)">
+                    @English.Rate(kind, flow.Of(kind))
+                </span>
+            }
+        }
         <PressureLine Pressure="Surface.Pressure(scope)" />
     };
 

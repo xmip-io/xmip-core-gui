@@ -1,3 +1,4 @@
+using Xmip.Abi.Operate;
 using Xmip.Operate;
 
 namespace Xmip.Gui.Components;
@@ -15,9 +16,8 @@ public partial class TopologyGraph
     // into the cluster, at the left edge, to the RX-Parties, which it delivers
     // to, at the right, each outside the open node's frame; down, from below
     // the frame's label to above the row of things laid out nowhere. The
-    // layout keeps a line about 0.05 of the square from every node it does
-    // not join, which down this span is more than half a node's height (60),
-    // so a line clears the nodes it passes.
+    // native positions retain their order. The spans adapt to the distances
+    // between adjacent boxes rather than imposing a fixed canvas height.
     private const double Left = 78D;
     private const double Right = 922D;
     private const double Top = 110D;
@@ -26,7 +26,11 @@ public partial class TopologyGraph
     // Where a visible thing the layout gave no place stands: in a row along
     // the bottom of the frame, in the order the snapshot holds them —
     // deterministic, and never by a label.
-    private const double Unplaced = 815D;
+    private double Unplaced => Top + VerticalSpan + 55D;
+
+    private double VerticalSpan { get; set; } = Bottom - Top;
+
+    private double HorizontalSpan { get; set; } = Right - Left;
 
     // Each visible thing where it stands; worked out once the visible things
     // and the frame are.
@@ -35,6 +39,27 @@ public partial class TopologyGraph
         Dictionary<string, TopologyPlace> places = Snapshot.PlacesAt(Focus?.Id)
             .DistinctBy(place => place.Id)
             .ToDictionary(place => place.Id, StringComparer.Ordinal);
+        List<TopologyPlace> shownPlaces = [];
+        foreach (TopologyNode shown in VisibleNodes)
+        {
+            if (places.TryGetValue(shown.Id, out TopologyPlace? native))
+            {
+                shownPlaces.Add(native);
+            }
+        }
+        VerticalSpan = 220D;
+        HorizontalSpan = Right - Left;
+        foreach (IGrouping<(TopologyBand, TopologyColumn), TopologyPlace> group in
+            shownPlaces.GroupBy(place => (place.Band, place.Column)))
+        {
+            HorizontalSpan = Math.Max(HorizontalSpan,
+                Spacing(group.Select(place => place.X), 144D));
+            foreach (IGrouping<double, TopologyPlace> column in group.GroupBy(place => place.X))
+            {
+                VerticalSpan = Math.Max(VerticalSpan,
+                    Spacing(column.Select(place => place.Y), 84D));
+            }
+        }
         int unplaced = VisibleNodes.Count(node => !places.ContainsKey(node.Id));
         int next = 0;
         List<PlacedNode> placed = [];
@@ -42,7 +67,7 @@ public partial class TopologyGraph
         foreach (TopologyNode node in VisibleNodes)
         {
             placed.Add(places.TryGetValue(node.Id, out TopologyPlace? place)
-                ? Scaled(node, place)
+                ? Scaled(node, place, HorizontalSpan, VerticalSpan)
                 : Fallback(node, next++, unplaced));
         }
 
@@ -51,12 +76,25 @@ public partial class TopologyGraph
 
     // A place in the unit square, x left to right and y top to bottom, on the
     // canvas.
-    private static PlacedNode Scaled(TopologyNode node, TopologyPlace place)
+    private static PlacedNode Scaled(
+        TopologyNode node, TopologyPlace place, double across, double down)
     {
         return new PlacedNode(
             node,
-            Left + (Math.Clamp(place.X, 0D, 1D) * (Right - Left)),
-            Top + (Math.Clamp(place.Y, 0D, 1D) * (Bottom - Top)));
+            Left + (Math.Clamp(place.X, 0D, 1D) * across),
+            Top + (Math.Clamp(place.Y, 0D, 1D) * down));
+    }
+
+    // Scale native coordinates so adjacent boxes retain their readable size.
+    private static double Spacing(IEnumerable<double> coordinates, double room)
+    {
+        double[] ordered = [.. coordinates.Where(double.IsFinite).Distinct().Order()];
+        double span = 0D;
+        for (int index = 1; index < ordered.Length; index++)
+        {
+            span = Math.Max(span, room / (ordered[index] - ordered[index - 1]));
+        }
+        return span;
     }
 
     // The `index`th of `count` things laid out nowhere, spread across the

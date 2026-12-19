@@ -9,6 +9,8 @@ namespace Xmip.Gui.Pages;
 // The Topology page's code; the page itself is Topology.razor.
 public sealed partial class Topology
 {
+    private readonly ConfiguredTopology _memory = new();
+
     // What the surface published, and what the filter leaves of it. The
     // filter narrows the nodes; a link is drawn only where both of its ends
     // are still there, since a line to something hidden points at nothing.
@@ -30,7 +32,7 @@ public sealed partial class Topology
 
     private RunHeader Run { get; set; } = RunHeader.None;
 
-    /// <summary>Whether the pulses move, as Settings' Visualize Integration
+    /// <summary>Whether the pulses move, as the main bar's Visualize Integration
     /// chose; On where no frame hands a choice down.</summary>
     [CascadingParameter]
     public VisualizeIntegration Visualized { get; set; }
@@ -46,6 +48,12 @@ public sealed partial class Topology
     private CommunicationLink? SelectedLink { get; set; }
 
     private bool DetailsOpen { get; set; }
+
+    // Kept by the view, so filtering and new publications keep the drawing scale.
+    private int Zoom { get; set; }
+
+    private void ZoomBy(int change) =>
+        Zoom = Math.Clamp((Zoom == 0 ? 100 : Zoom) + change, 50, 200);
 
     private void SelectLink(CommunicationLink link)
     {
@@ -115,8 +123,10 @@ public sealed partial class Topology
 
     protected override void Read()
     {
-        Whole = Surface.Topology();
-        Index = Surface.Index();
+        ClusterDisplay display = new(Surface);
+        Whole = display.Topology(_memory.Read(
+            Surfaces.ConfigurationFile(Asked), Surface, Surface.Topology()));
+        Index = display.HealthIndex(Surface.Index());
         Refilter(Index);
         Snapshot = Filter.Only(Whole);
         Run = Surface.Run();

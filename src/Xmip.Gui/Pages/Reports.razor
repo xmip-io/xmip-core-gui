@@ -23,12 +23,11 @@
    or a Quest's (amendment 2026-12-09) — opens here, and the level is in the
    address: the Report and its parameter's choices; the Report opened for a
    choice on a node, its tally and a row per item, or, one taking no
-   parameter as the Firewall & Proxy Report, opened at once, a row per
+   parameter as the Permission, Firewall & Proxy Report, opened at once, a row per
    crossing of every node, counted from the publication this view follows
    (ADR-0072, amendments 2026-12-08 and 2026-12-10); one row in full. It opens
-   on the cluster.xmip this host names (ReportHosting, over its
-   SliceDelivery: the one the desktop edits, or the one a web host's gui.toml
-   names) and changes nothing, so every role may list and open, an Observer
+   on the selected cluster's associated source file and changes nothing,
+   so every role may list and open, an Observer
    included; the runtime audits each opening under this host's program, a
    Quest's where the list reads its time back, and where it cannot the list
    is shown all the same with the runtime's sentence. A host that names no
@@ -46,14 +45,15 @@
 
     @if (Opening)
     {
-        <p class="report-opening" role="status" title="The report is opening; you can keep navigating">
+        <p class="report-opening" role="status"
+           title="The report is opening; you can keep navigating">
             Opening report…
         </p>
     }
 
     @if (Opened is { } entry)
     {
-        <ReportNodes Nodes="Nodes" Node="@(Probed?.Node ?? AskedNode)" At="AtNode" />
+        <ReportNodes Nodes="Nodes" Node="@(Probed?.Node ?? AskedNode ?? Source?.Node)" At="AtNode" />
 
         @if (Probed is { } probed)
         {
@@ -63,7 +63,9 @@
         }
         else if (!Opening)
         {
-            <ReportDetail Entry="entry" Probing="@(Delivery is not null)" Node="@AskedNode"
+            <ReportDetail @key="(Cluster, Source?.Path, AskedReport, AskedNode, AskedParameter)"
+                          Entry="entry" Probing="@(Source is not null)" Node="@AskedNode"
+                          Unavailable="@Unavailable"
                           Choice="@AskedParameter" ProbeAsync="ProbeChoiceAsync"
                           Carried="@Carried" />
         }

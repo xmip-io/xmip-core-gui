@@ -1,0 +1,23 @@
+@using Xmip.Operate
+
+<span class="value" title="@Model.ActiveTitle">
+    @Model.Active @(Model.Labels?.Active)
+</span>
+@if (Model.Standing is { } standing)
+{
+    <span class="lifecycle-standing">@standing</span>
+}
+@if (Model.Periods.FirstOrDefault(one => one.Period == Period) is { } history)
+{
+    <span class="lifecycle-completed" title="@history.Title">
+        @history.Completed @(Model.Labels?.Completed)
+    </span>
+}
+
+@code {
+    /// <summary>Native lifecycle presentation for the selected cluster.</summary>
+    [Parameter] public ProcessMonitor Model { get; set; } = ProcessMonitor.Unknown;
+
+    /// <summary>The explicitly chosen history period; empty selects none.</summary>
+    [Parameter] public string Period { get; set; } = string.Empty;
+}

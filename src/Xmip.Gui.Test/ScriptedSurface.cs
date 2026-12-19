@@ -59,6 +59,9 @@ internal sealed class ScriptedSurface : IOperatorSurface
     public string Source => "scripted";
 
     /// <inheritdoc />
+    public bool IsAvailable { get; set; } = true;
+
+    /// <inheritdoc />
     /// <remarks>Empty: this surface takes every act, as a node's door
     /// would.</remarks>
     public string Declines => string.Empty;

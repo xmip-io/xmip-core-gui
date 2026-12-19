@@ -1,0 +1,41 @@
+@page "/certificates"
+@namespace Xmip.Operations.Components.Pages
+@inject RoleContext Role
+
+<PageTitle>Xmip — Held certificates</PageTitle>
+
+<section class="certificates">
+    <h1>Held certificates</h1>
+    <table>
+        <caption>Certificate types and their roles</caption>
+        <thead><tr><th>Type</th><th>Role</th></tr></thead>
+        <tbody>
+            <tr>
+                <td><a href="certificate" title="Request and keep an operator certificate">
+                    Operator certificates</a></td>
+                <td>Prove a person's identity when Operations connects to a node.</td>
+            </tr>
+            @if (Role.MayConfigure() && !(OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()))
+            {
+                <tr>
+                    <td><a href="authority?purpose=node"
+                           title="Inspect node certificates issued by an authority">
+                        Node certificates</a></td>
+                    <td>Authenticate both ends of connections between Xmip nodes.</td>
+                </tr>
+                <tr>
+                    <td><a href="authority?purpose=receive"
+                           title="Inspect server certificates issued for Receive Locations">
+                        Receive/server certificates</a></td>
+                    <td>Prove the identity of a server reached by a Party.</td>
+                </tr>
+                <tr>
+                    <td><a href="authority"
+                           title="Manage an authority and the certificates it issues">
+                        Certificate authorities</a></td>
+                    <td>Issue, revoke and establish trust in certificates.</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

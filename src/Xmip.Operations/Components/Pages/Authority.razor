@@ -5,7 +5,7 @@
 @inject ProgramAudit Audit
 @inject RoleContext Role
 
-<PageTitle>Xmip — Certificate authority</PageTitle>
+<PageTitle>Xmip — @Heading</PageTitle>
 
 @* The cluster's own authority kept in a folder on this machine, the
    premises' own ACME service (ADR-0034, amendment 2026-10-22): set up,
@@ -14,6 +14,8 @@
    (AuthorityCertificate, xmip_operate.h section 23); this page draws, asks
    and audits. The desktop's alone: the phone keeps no authority. *@
 <section class="authority">
+    <a href="certificates" title="Choose a certificate type and role">Held certificates</a>
+    <h1>@Heading</h1>
     @if (!Role.MayConfigure())
     {
         <p>Acting on the cluster's authority is configuring; this role watches.</p>
@@ -54,7 +56,7 @@
                         <th>Standing</th><th></th></tr>
                 </thead>
                 <tbody>
-                    @foreach (AuthorityRecord record in state.Issued)
+                    @foreach (AuthorityRecord record in Issued)
                     {
                         <tr @key="record.Serial">
                             <td>@record.Serial</td>

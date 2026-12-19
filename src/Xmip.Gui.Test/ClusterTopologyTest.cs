@@ -74,7 +74,8 @@ public sealed class ClusterTopologyTest : BunitContext
         Assert.Empty(page.FindAll(".topology-time"));
         Assert.Empty(page.FindAll(".topology-trail"));
         Assert.DoesNotContain(
-            page.FindAll("nav a"), link => link.TextContent.Trim() == s_names.Name);
+            page.FindAll("nav:not(.cluster-chooser) a"),
+            link => link.TextContent.Trim() == s_names.Name);
     }
 
     [Fact]
@@ -138,10 +139,10 @@ public sealed class ClusterTopologyTest : BunitContext
         const string Idle = "configured · no traffic observed";
         const string Both = "configured and observed";
 
-        // Only the count is drawn; the rate and unused path's explanation
-        // remain available through the line's tooltip and Details.
+        // Legacy publications do not identify their counters as Journeys.
+        // Their counts remain available in Details; the rate is unavailable.
         Assert.Equal(
-            ["6", "6", "6", "6"],
+            ["–", "–", "–", "–", "–"],
             cluster.FindAll("g.topology-link .link-figure")
                 .Select(figure => figure.TextContent.Trim()));
         Assert.Contains(cluster.FindAll("g.topology-link > title"), title =>
@@ -169,7 +170,7 @@ public sealed class ClusterTopologyTest : BunitContext
             traffic);
 
         // Opened, the work processing node draws the configured links — between its two stages,
-        // and from its send stage to the Party — dashed by their class and
+        // and from its send stage to the Party — subdued by their class and
         // saying so on themselves, beside the two used ones that reach its
         // process stage from the rest of the cluster.
         Address(ScopeLink.TopologyAt($"node/{s_processor}"));
@@ -180,7 +181,7 @@ public sealed class ClusterTopologyTest : BunitContext
         Assert.Equal(2, idle.Count);
         Assert.All(idle, link =>
         {
-            Assert.Null(link.QuerySelector(".link-figure"));
+            Assert.Equal("–", link.QuerySelector(".link-figure")?.TextContent.Trim());
             string? explanation = link.QuerySelector("title")?.TextContent;
             Assert.Contains(Idle, explanation, StringComparison.Ordinal);
         });

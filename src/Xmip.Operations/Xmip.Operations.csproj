@@ -12,8 +12,8 @@
     Android everywhere, Windows on Windows. iOS only on macOS, since Apple's
     tools run nowhere else: written, never attempted here. On a phone the
     host follows nodes remotely over their operate listener and only
-    observes: what configures a cluster (the Configure page, its editing
-    components and MauiProgram.Desktop.cs) is compiled for Windows alone,
+    observes: native file and authority tools and MauiProgram.Desktop.cs are
+    compiled for Windows alone,
     and MauiProgram.Phone.cs for the two phones. macOS and Linux are not
     targets of this file today (ADR-0014, amendment 2026-10-13).
   -->
@@ -80,16 +80,22 @@
     <Using Include="Xmip.Surface" />
   </ItemGroup>
 
+  <!-- NotifyIcon owns the Windows notification-area lifecycle. Only its framework
+       reference is needed: the host and XAML compiler remain MAUI/WinUI. -->
+  <ItemGroup Condition="'$(XmipPlatform)' == 'windows'">
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+
   <ItemGroup>
-    <!-- The app icon is just the X on white; the wordmark is for the web
-         header, not a tiny icon. The splash is the same X on the same white:
+    <!-- The app icon is the X; the wordmark is for the web
+         header, not a tiny icon. The splash is the X on white:
          the template's purple .NET wordmark went (ADR-0052 clause 6). On
          Windows, where it is a process among Xmip's, the X carries the
-         desktop's badge, Sync-XmipEstate -Brand's copy (ADR-0053, amendment
+         desktop's badge on transparency, Sync-XmipEstate -Brand's copy (ADR-0053, amendment
          2026-12-06); a phone's launcher shows the X alone. -->
     <MauiIcon Include="Resources\AppIcon\appicon.png" Color="#FFFFFF"
               Condition="'$(XmipPlatform)' != 'windows'" />
-    <MauiIcon Include="Resources\AppIcon\Windows\appicon.png" Color="#FFFFFF"
+    <MauiIcon Include="Resources\AppIcon\Windows\appicon.png" Color="Transparent"
               Condition="'$(XmipPlatform)' == 'windows'" />
     <MauiSplashScreen Include="Resources\AppIcon\appicon.png" Color="#FFFFFF" BaseSize="128,128" />
     <MauiImage Include="Resources\Images\*" />
@@ -119,8 +125,8 @@
   <PropertyGroup Condition="'$(XmipPhone)' == 'true'">
     <XmipPages>Components\Pages</XmipPages>
     <DefaultItemExcludes>$(DefaultItemExcludes);MauiProgram.Desktop.cs</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);DesktopClusterFiles.cs</DefaultItemExcludes>
     <DefaultItemExcludes>$(DefaultItemExcludes);gui.toml</DefaultItemExcludes>
-    <DefaultItemExcludes>$(DefaultItemExcludes);$(XmipPages)\Configure.razor*</DefaultItemExcludes>
     <DefaultItemExcludes>$(DefaultItemExcludes);$(XmipPages)\Authority.razor*</DefaultItemExcludes>
     <DefaultItemExcludes>$(DefaultItemExcludes);Components\Editing\**</DefaultItemExcludes>
   </PropertyGroup>
@@ -130,6 +136,8 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(XmipPhone)' != 'true'">
+    <EmbeddedResource Include="..\..\..\..\..\..\asset\brand\icon\xmip-x-64.png"
+                      LogicalName="MonitorMark" />
     <None Update="gui.toml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- XmipPhoneDocument, where a build names one, is the phone's document

@@ -1,5 +1,18 @@
 # xmip-core-gui
 
+The Monitor's Work Process card uses lifecycle counts, without a rate denominator.
+Its shared Desktop/Web history view offers an explicit period choice, elapsed
+duration statistics and the runtime's completion outlook. Routing Journey rates
+remain separate telemetry. The chosen history period is carried in the Monitor's
+`history` query parameter so reloads and bookmarks retain the explicit choice.
+Its captions, dates, number formatting and help text are the native resources.
+Completion predictions without sufficient evidence
+and populations predating lifecycle capture are shown as unavailable
+(ADR-0066, amendments 2026-12-17 and 2026-12-18; problem 674).
+Configured Storage/monitoring nodes publish retained history independently of the
+execution host. Expected finishes currently cover only terminal timers; the
+tooltip states the availability assumptions and bounded Instance-window coverage.
+
 The graphical operator surface: a Blazor component library over the Xmip C
 application binary interface (ABI),
 with two hosts — .NET 11 MAUI on the desktop and .NET 11 Blazor on the web.
@@ -17,6 +30,15 @@ the cluster and its message path** — Receive, Process, Send, each with its
 health and what it moved — because that is what an operator runs. Nodes are
 infrastructure and sit at the bottom, for when a stage is red and the question
 becomes where. Stated by the owner, 2026-09-05.
+
+Monitor's summary shows the cluster's configured short name, such as CRE, and
+skips the intermediate node grouping in its breadcrumbs. Monitor and Topology exclude nodes
+whose only roles are operational or monitoring,
+their descendants and control-plane links. Declared roles decide this, never names
+such as OP1. Nodes that also serve a message stage or Storage stay visible. Monitor
+health, counts and drill-downs use the remaining runtime nodes; the source's
+membership and gathering status remain intact. Credentials authorize an operator
+to adjust a cluster independently of these diagrams (ADR-0052, amendment 2026-12-15).
 
 **The screens are all this repository holds** (ADR-0052). The surface they
 read, the scope tree and its rollup, the worst leaf beneath a scope, runtime
@@ -42,16 +64,30 @@ Frequent views are direct main-bar links, followed by Administration
 | --- | --- |
 | Direct links | Monitor, DMQ, Topology, Instances, Subscriptions, Event subscriptions, Reports |
 | Reports page | All reports, including Audit; no intermediate catalog menu |
-| Administration | View configuration, Edit cluster, Secrets, My certificate, Certificate authority |
+| Administration | View configuration, Cluster configurations, Parties, Secrets |
+| Secrets submenu | All secrets; Passwords, API keys and tokens; Private keys; Certificate bundles; Held certificates |
+| Held certificates | Operator, Node, Receive/server, Certificate authorities |
 
 The host offers its own tools only where their existing role and platform
-rules allow them. View configuration is the published tree; Edit cluster
-is the Desktop's editor. Administration or Settings opens one panel at a time; choosing a destination
-or pressing outside closes it. Escape closes it and returns focus to its
-button. The current destination is marked within its menu, and the menu
+rules allow them. View configuration is the published tree; Cluster configurations
+opens source files read-only. Administration or Me opens one panel at a time; choosing a destination
+or pressing outside closes it. Secrets groups named passwords, keys and other
+secrets with Held certificates. Parties opens the shared central identity administration at `/parties`,
+where identities name the secrets they present. Each named-secret category filters
+the existing listing and fixes the set form to that stored kind; All secrets keeps
+the complete listing and kind choice. Password text can hold passwords, API keys,
+tokens, client secrets and connection strings. A private key is PEM, and a
+certificate bundle includes its private key. Changing category clears an
+unsubmitted secret value. Escape closes the innermost open submenu and
+returns focus to its button before closing Administration. The current destination
+is marked within its menu, and the menu
 is marked on the bar. On a phone, menus open across the available width.
+The top-right Me menu shows identity, the reported role, current rights and personal
+settings. Request rights names the Xmip Administrator Group and remains unavailable
+until Service Users and Groups, coupled with Party, provide request delivery and
+review. The status bar holds cluster and publication facts.
 An operator arranges the main-bar entries by dragging or by Arrange's keyboard
-controls in Settings. The Web keeps the order in a cookie, the Desktop in
+controls in Me. The Web keeps the order in a cookie, the Desktop in
 `preferences.toml` (`BarOrder`, `IPreferenceStore`). An earlier order of
 individual views keeps the direct links in that order; report and administration
 destinations name their containing entry. Each entry counts once, and missing
@@ -62,10 +98,10 @@ controls expose their selected state and explain the drill; figures and ages
 carry full counts and timestamps. Topology provides a text description of
 the diagram, accessible node names, traffic tooltips and explained controls
 and inspector figures; its Details panel also presents the map as text.
-The cog at the bar's end, named *Settings*, opens the operator's own
-settings beneath it, a row each (`Settings`; ADR-0052, amendment
-2026-11-25); Escape, the cog again or a press outside closes them. The
-operator's choices come first, each a row of choices with its tooltip, the
+The person icon at the bar's end opens identity, rights and
+personal settings (`MeMenu`; ADR-0052, amendment 2026-12-15). Escape, Me
+again or a press outside closes it. Personal preferences follow identity
+and rights, each a row of choices with its tooltip, the
 one in force pressed, kept by the same store, a cookie each on the Web and
 a table each in `preferences.toml` on the Desktop (`Choices`; ADR-0052,
 amendments 2026-11-12 and 2026-12-08), each row's name saying in its
@@ -73,17 +109,19 @@ tooltip what it is: the *Theme*, the system's, light or dark; the *Accent
 Color* of whatever is chosen, active or primary, Green, Monochrome — black
 on white in the light theme, white on black in the dark — Blue, Teal,
 Violet, Pink, Brown or Yellow, each shown in its own color, the logo the
-brand's green whatever is chosen; and *Visualize Integration*, On, where
-what moved rides the Topology's lines as pulses, or Off, where the pulses
-stand along their lines, which until 2026-12-08 was a button on the
-Topology (the owner, the same day: *Under settings, the option Movement has
-to change, Visualize Integration, On or Off*); a reader who asked the
-system for reduced motion sees the pulses stand whatever is chosen.
+brand's green whatever is chosen. *Visualize Integration* is an icon toggle
+at the right of the main bar, immediately left of Me, available in every view
+(the owner, 2026-12-16). Its pause
+icon offers Off while On; its play icon offers On while Off. Its tooltip and
+accessible name carry the current On/Off state, and the tooltip explains the next action.
+Off stops visual movement across Monitor, Topology and the other views;
+health and counts continue updating. Traffic pulses stand along their lines.
+The saved choice still belongs to the person, and reduced motion is honored.
 *Navigation*, Arrange and Reset, follow. Choosing Arrange closes the panel,
-and choosing it again ends arranging. Settings contains no administration
+and choosing it again ends arranging. Me contains no administration
 destinations. No label of the bar wraps: where the bar runs out of room its
 entries wrap onto further rows, whole links moving down, the logo first and
-the cog at the bar's end (the owner, 2026-12-08: *Better if the whole row
+Me at the bar's end (the owner, 2026-12-08: *Better if the whole row
 splits into multiple rows than just a header, link*), and on a phone the
 settings open as a sheet at the screen's foot.
 Directly on the main bar: **Monitor**, at `/monitor`, the board that follows
@@ -110,6 +148,11 @@ regulation has a separate collapsible result or refusal, with progress
 during the run. Stop ends the run after the current regulation and keeps
 completed results. Native probes are awaited away from the UI thread;
 navigation cancels and drains the run. Single-regulation links remain available beside the boxes.
+Reports use the selected cluster's associated configuration file, with its own
+node choices. A default node configured for another cluster is never carried over.
+Closing or changing the cluster clears the displayed results and ends queued probes.
+An uploaded configuration without a file on the Operations host explains why
+native reports cannot open it; it never falls back to another cluster's file.
 In Administration: **View configuration**, the classic tree,
 holding still; and **Secrets**, what a Location presents to the party it
 connects to (ADR-0014, amendment 2026-10-30), the least visited and the
@@ -142,7 +185,7 @@ neither how long ago it was observed nor the cluster's name, the status
 bar saying the cluster and where the records come from: at its top it draws no trail, and drilled, its trail begins at *Topology*,
 the way back to the top (ADR-0052, amendment 2026-12-08). Each used line shows
 only its traffic count. Its tooltip carries the rate, relationship and evidence;
-an unused configured path stays dashed without an inline sentence.
+an unused configured path stays subdued and solid without an inline sentence.
 The inspector lists every link
 within the open node with its origin (ADR-0052, amendment 2026-09-25). A line
 is selected by a click or from the keyboard: each is a button in the tab
@@ -225,16 +268,17 @@ What a card says a stage is moving is the rate
 per second the one `FigureWatch` in `Xmip.Surface` gives between two
 publications, the prompt's own, and written by `English.Flow`. Above a view's data
 stand only what the operator acts on: the cluster chooser, where the host
-holds more than one cluster (`ClusterChooser`), and the filter; the bar that
+holds a cluster (`ClusterChooser`), with a local close × for each, and the filter.
+The chooser's tooltip says `Cluster: <filename>, <full path>`, while its
+button keeps the short name. It uses published filename metadata or the host's
+associated cluster configuration. The bar that
 named the view a second time is gone. **What a view stands on is the status
 bar's**, fixed at the window's foot on every view, Web and Desktop alike,
 whatever is scrolled or opened (`StatusBar`; ADR-0052, amendment
 2026-11-25; the owner, the same day: *that should be on a status bar at the
-bottom of the page*): who is signed in, as the runtime's gate proved them,
-or *nobody proven*; the role they were assigned, described once
-(`Roles.Describe`); the cluster in view, by the short name its file declares,
+bottom of the page*): the cluster in view, by the short name its file declares,
 with its tooltip (`ClusterNamed`; ADR-0028, amendment 2026-11-28), as the
-chooser and the drills' cluster crumbs say it too; the source; and what the run was
+drills' cluster crumbs say it too; the source; and what the run was
 started with, where its publisher says. It reads the cluster the address
 names and follows its change feed as the views do (`ClusterView`); a fact
 too long for the window scrolls the bar sideways, and the page keeps the
@@ -249,7 +293,7 @@ alike. A cluster whose node has not answered yet is named in the chooser
 when it first publishes. Both hosts draw their views in one frame, `Frame`:
 the theme over it, the navigation above, the view and the status bar. The
 navigation is one component for both hosts, `TopNav`: seven direct links, Administration and
-the personal Settings cog. The shared navigation catalog owns every
+the personal Me menu. The shared navigation catalog owns every
 destination's label and order; the host supplies which native administration
 tools its current role and platform offer. The filter box and what it narrows are the views'
 base, `ClusterView`, once. Every link a view writes carries the cluster
@@ -273,12 +317,12 @@ it. Everything is in the address (`/reports/audit?location=xmip:///CL1/node/RX1&
 severity=error&sort=action&order=ascending`), so a link reproduces the view;
 a page draws 200 rows and links the next and the previous (no `Virtualize`,
 which prerendered a blank spacer). A record opens whole, every property with
-it. The view reads the audit of the machine its host runs on — the directory
-`Xmip:AuditDirectory` names, else `XMIP_AUDIT_DIRECTORY` — and says so in
-words where there is none, where the runtime's library cannot be loaded, and
-where the cluster in view runs on another machine, whose audit stays there —
-read from what the surface says of where its cluster runs
-(`IOperatorSurface.Elsewhere`), never its kind. The
+it. The view reads the selected loaded cluster's audit through its authenticated
+Operations connection. Its node reads the configured audit sink and confines
+queries, including record lookups, to that cluster. A source without an audit
+connection says so; the Operations computer's records are never substituted.
+Reads run away from the renderer, and a cluster change discards late results.
+Refresh reads the current selection again. The
 Monitor's drill links each scope to its audit beside its configuration.
 *verify chains* beside the count (`verify=yes` in the address) walks the
 audit chain of each writer of the records matched — a node's location, or a
@@ -288,7 +332,8 @@ or out of order (ADR-0070 clause 5) — and after them one for each part of
 the file that is not a whole record: FAILED for a record whose write was
 interrupted, which the next append kept as written and sealed, in no chain;
 UNFINISHED for the file's end, a write still going on or not yet sealed. It
-reads no payload, so an Observer is offered it (ADR-0009, amendment 2026-09-06).
+reads no payload and changes no record. Connected audit reads and verification
+require the Operator permission granted by that cluster.
 
 **The action bar** (`ActionBar.razor`; ADR-0052, amendment 2026-12-09; the
 owner, 2026-12-09: *An Action can be done to an item that can be handled,
@@ -516,7 +561,7 @@ runtime's words with its count, and a row per item with its state and
 detail, each column headed by the runtime's word; `&row=<name>` shows one in
 full, what was found, what is behind it and the actions that close it. A
 Report taking no parameter opens at `/reports?report=<name>` itself. The
-Firewall & Proxy Report, `?report=Firewall%20%26%20Proxy`, probes at once,
+Permission, Firewall & Proxy Report, `?report=Firewall%20%26%20Proxy`, probes at once,
 a row per crossing every node of the file makes or accepts,
 open or blocked, by the firewall, the proxy or both, and the cause: the
 firewall's opening or its absence, and the proxy settings the file names
@@ -602,7 +647,7 @@ receiver only where something moved over it, as often as the rate its
 publisher stated over its window says, and a node pulses as fast as what
 moved through it and is still where nothing did — `Motion` is the one rule,
 and the inspector says what moved in words, never a percent. Where
-*Visualize Integration* is Off in Settings, or the reader's system asks for
+*Visualize Integration* is Off on the main bar, or the reader's system asks for
 reduced motion, the pulses stand along the line
 and a busy node keeps its ring, so where traffic is still shows; the Desktop
 and the Web load the one stylesheet. A System Tests or Systems Tests roll
@@ -629,32 +674,43 @@ Environment map draws the cluster (ADR-0052, amendment 2026-12-05; the
 owner, 2026-12-05: *Xmip in center and its RX, EX and TXs*): the
 TX-Parties at the left edge and the RX-Parties at the right, outside the
 open node's frame; receiving, work processing and sending across the path,
-the work processing node centered between the others; the operation band
-on top; a node serving every stage in the combined lane below the path; and
-Xmip Storage at the
-bottom, the support beside the path, the primary first and its standby to
-its right. The primary is the Storage node reporting itself the primary as
-it runs, and each Storage node's box says
+the work processing node centered between the others; a node serving every stage in the combined lane below the path; and
+Xmip Storage below the cluster in configured order. On failover the connection,
+traffic indicator and role ribbons follow the new primary. Each box stays in
+its original position and says
 where it stands beneath its label, *Storage, primary* or *Storage,
 standby*, the runtime's words (`English.Kind`; the owner, 2026-11-25: *Also
 the DS2 standby node is not shown*; amendment 2026-11-25). The canvas
 scales the unit square into its
-view box (`TopologyGraph.Place.cs`): across from 78 to 922, down from 110 to
-760, so the layout's clearance of 0.05 is more than half a node's height and
-a line clears every node it does not join; a thing given no place stands in
+view box (`TopologyGraph.Place.cs`), adapting its width and height to keep
+adjacent native positions separated by readable boxes. Lines use the corridors
+between columns, with external grids crossed below their boxes; pulses use
+that same routed path. A thing given no place stands in
 a row along the frame's bottom, in snapshot order. A line says how its two
 ends are related (*Related by its
 role in the cluster, not by name*): `writes into`, `hands work to`, `copies
-to`, `operates`, `monitors`, `operates and monitors`, each the runtime's
-name, before its figure — `copies to · 48,213 · 310/s` — and traffic no
-relation explains says its figure alone; operating and monitoring lines are
-thin and muted, so the path reads first. Work runs stage to stage: *hands
-work to* from each receiving node to the work processing node and on to each
-sending node, its words saying the Xmip Storage it goes through, and what a
-Storage node measured riding it; no line runs into Storage but the
-primary's *copies to* and the operation lines (`observe::topology::relate`).
+to`, each the runtime's name, before its figure — `copies to · 48,213 · 310/s` —
+and traffic no relation explains says its figure alone. Operation-only nodes
+and control-plane links are excluded by ClusterDisplay. Published subscription
+bindings define conditional hand-overs between their configured nodes, including
+direct receive-to-send routing. A Work Process is optional.
+
+External lines measure Streams at the Receive Location or Send Port (for example
+`5S/s`). Receive processing turns an accepted Stream into Messages. Routing
+determines each Message’s Journeys. Internal lines show attributed Journeys
+(for example `12J/s`). The tooltip spells out the unit and shows payload throughput.
+One Stream debatched into three Messages still counts once on the external line,
+even if each Message matches two Subscriptions.
+
+ Older publications
+without these bindings retain their role-based relations. The words say the
+Xmip Storage a hand-over goes through, and what a
+Storage node measured riding it. Storage access from all stage nodes shares
+one visible cluster connection per active store, with writes
+into Storage and work taken from it in their actual directions
+(`observe::topology::relate`; ADR-0052, amendment 2026-12-15).
 The legend names the patterns and
-every relation but that traffic, each saying on hover what its line means
+the message-path relations, each saying on hover what its line means
 (`English.Meaning`, the runtime's `observe::Pattern::meaning` and
 `Relation::meaning`), and stays at the view's foot like the status bar: a
 wide window's view fills the window, its drawing scaled to the room above
@@ -806,149 +862,37 @@ role that may configure (ADR-0034, amendment 2026-10-22): the cluster's
 authority kept in a folder on this machine — set up, inspected with every
 certificate it signed, revoked from, its anchor and list exported, backed up
 — and a node's request carried across an air gap signed, each act audited
-and the runtime's (`AuthorityCertificate`). The phone has no Configure or
-Authority page: they, its editing components and `MauiProgram.Desktop.cs`
-are compiled for Windows alone. The desktop builds for Windows today; .NET MAUI
-is cross-platform: macOS too, and Linux through Avalonia's backend for
-.NET MAUI, a preview (<https://avaloniaui.net/blog/maui-avalonia-preview-1>;
-ADR-0014, amendment 2026-10-19). Same
-screen, same operator boundary, so the two cannot disagree — and the desktop configures: it edits `cluster.xmip`,
-slices it for each node on save, and plans the node of it its configuration
-names — validated and its plan published; nothing runs it here.
+and the runtime's (`AuthorityCertificate`). The phone has no native authority tools. Windows Desktop and Web share the
+read-only cluster configuration view under Administration → Cluster configurations.
+The Xmip logo at the top left offers Load… to add a named
+`.xmip` file to this session's selector. Each cluster, including the last, has a
+close × beside it; closing removes the local view without touching the file or
+stopping its nodes. Closing the active cluster selects the next available one;
+closing the last leaves an empty view that can load another file. Browser sessions
+have independent selections. A newly loaded design has no live monitor connected
+until a monitoring source is configured; loading does not invent operational readings.
+The menu also has two direct commands for the selected cluster:
+Open launches its source in the application associated with `.xmip`; Open with…
+shows the operating system's application chooser. No editor is prescribed.
+The file view separately offers Load cluster configuration… to select another
+source for inspection; Desktop uses the native file picker and Web accepts an upload.
+The runtime reads its cluster, nodes and
+artifact groups. Node slices and invalid documents are refused in words.
 
-**The Configure page edits `cluster.xmip` and nothing else**
-(ADR-0031, amendment 2026-10-05: *node TOML files shall not be edited, only
-cluster TOML files, the files are sliced / node and distributed*). It opens
-on an overview of the cluster — its shared sections (`[service]`,
-`[tuning]`, `[runtime]`, `[administration]`, `[audit]`, `[storage]`,
-`[store]`, `[operate]`, `[provision]`) and its nodes — and drills down to a
-node, with its own values and its artifacts, and to the artifacts by kind:
-Party, Module, Receive Port, Receive Location, Send Port, Send Location,
-Send Port Group, Prepare, Promote, Demote, Route (a Xmip Application, its
-routes listed as entries; the route canvas is the VS Code designer's),
-Transformation and Work Process — whatever the runtime's views answer;
-Prepare, Promote, Demote and Transformation are calls to compiled units a
-Module declares (ADR-0066, amendment 2026-10-22). An entry opens with its
-values edited in place as TOML (`"text"`, `4`, `true`), values added — the
-keys its table may hold offered with their kinds, and the words or names a
-value may take, as the runtime offers them — and removed, a Party's
-identities added one element at a time, entries added — with the values
-they must hold, which the runtime names where one is missing — and
-removed, nodes added and removed (ADR-0064, amendment 2026-10-22). Every value, key and entry control carries an accessible name
-for what it edits (`name value`, `Remove start`, `Open drop, cluster`), and a
-removal, like every edit, is undone until saved by **Discard changes**.
-Every key, written or offered, carries what it means as its tooltip, and the
-key being added says it beneath too, in the runtime's words for it
-(`ArtifactField.Meaning`, `OfferedKey.Meaning`): a Location's keys, the
-`allow_large_message` a Receive Port, a Receive Location and a Send Port
-are offered, and the `[tuning]` keys, `large_threads` and
-`large_chunks_per_thread` among them (ADR-0018, amendment 2026-12-03).
-Which endpoints take large Messages the Monitor, the configuration tree
-and the topology say as every view says a record, in the evidence a
-started Location publishes, `started at <address>; takes large Messages`,
-on the web, the desktop and the phone alike.
+Web offers a file download for the person's local associated application or
+Open with chooser. A browser cannot directly launch the operating system's file handler.
+These actions never save from Operations. A filesystem watcher reloads an open
+source after external saves, including atomic file replacement. Reload is also
+available manually. Browser uploads are copies and must be opened again after editing.
+Configuration parsing remains the runtime's; the host only watches filesystem notices.
 
-**Edits not saved are never lost by leaving, and never overwrite another
-editor's.** While the text holds edits, *changed, not saved* shows beside
-**Discard changes**, which reads the file again as it is on disk; leaving the
-page is held, and the page asks: **Save and leave**, **Discard and leave** or
-**Stay** (Blazor's `NavigationLock`; a browser's own close asks too). The
-page keeps the SHA-256 of the file as it read or last wrote it, and a save
-first compares the disk against it: a file another editor saved meanwhile is
-not written over — the save is refused in words, audited, and offers
-**Reload from disk** — the same ground the VS Code designer refuses an edit
-on, by the document's version. A save writes a temporary file of its own
-beside the target (`cluster.xmip.<guid>.writing`), flushes it to the device and
-renames it over the file, so a reader never sees half of one and two saves
-never share a temporary file. The comparison, the rename and the export of
-every node's slice are one step for every Xmip writer: each holds
-`cluster.xmip.lock`, opened exclusively and deleted when closed, from before the
-comparison until the last slice is written, so two saves can never both pass
-the check and an older save never writes its slices over a newer one's; a
-save that finds the lock held is refused in words — *REFUSED: another save
-of cluster.xmip is under way; nothing was saved* — and offers **Reload from
-disk** like any other refusal.
-
-The page holds no configuration rule and no file handling: the cluster's
-file, its lock and its comparison (`ClusterConfiguration`), each node's
-slice and where it goes (`SliceDelivery`, `NodeDelivery`), the whole-file
-write and the audited Validate, Save and Plan (`RuntimeCommands`) are
-`Xmip.Surface`'s, and so is the rule that reads `ClusterConfiguration`,
-`Node` and `SliceDirectory` from `gui.toml` (`SliceDelivery.From`).
-Every view, edit and slice is the
-runtime's, through `xmip_operate.h` section 10, called once in
-`Xmip.Operate`'s `RuntimeDesign` (`RuntimeRules.Design`) and read in
-`Xmip.Surface` as
-`ConfigurationViews` (`ArtifactView`, `ArtifactEntry`, `ArtifactField`,
-`ArtifactPlace`), `ClusterEdit` and `NodeSlice` — the views and edits the VS
-Code designer's language server asks for (`vscode/README.md`). An edit is
-made by `xmip_cluster_edit_v1`, comments and layout kept, and one that would
-leave a node unable to read its slice is refused in the runtime's words and
-audited. A node's own document is never offered for editing: the views say
-which document a text is, and the slicing's refusal is shown in its place.
-Validate hands the runtime the text the editor holds, saved or not, through
-`xmip_validate_v1`, which reads a cluster's file node by node (ADR-0027,
-amendment 2026-09-05).
-
-**Save slices and exports** (the owner, 2026-10-05: *When editing is done, the
-cluster TOML file is sliced into node TOML files and shipped to each node on
-save*). Save writes the cluster's file whole, has the runtime judge what is
-on disk, then slices it for each node it declares through the one slicing,
-`xmip_cluster_slices_v1` (`configure::slice`), and writes each slice as
-`<SliceDirectory>/<node>/node.xmip`, the name desired state writes it
-by — whole, through a temporary file of its own beside it, like the
-cluster's file. Writing the slices into that folder is an **export**, never
-delivery (ADR-0078, *What this settles*; ADR-0031, amendment 2026-12-09):
-a person or a template carries the folder, and delivery is a signed slice
-sent to a node's operate listener, decided and not built (ADR-0078 clause
-5; open problem 31). Before it exports, a save confirms the file on disk still
-holds exactly the text it wrote; where a writer outside Xmip's lock replaced
-it meanwhile, nothing is exported and every node says so: *REFUSED: … a
-newer save replaced it, and its slice stands*. The page shows each node's
-outcome, words that change when delivery is built: *shipped* for the node
-this desktop starts, whose slice is written where it starts from and takes
-effect when it starts again; *sliced, not shipped* for every other node,
-since Xmip has no path yet that puts a file on another node — desired state
-slices on the machine the environment is deployed from and ships the node
-its slice, never the cluster's file (the Ansible role `xmip_node`), and a
-node's operate listener (ADR-0067)
-takes no configuration; or *refused*, with the runtime's sentence, for a
-node that does not slice, which stops no other node. **Plan** slices the saved
-file for the node configured here, under the same lock — refused in words
-while a save holds it — and hands its slice to `xmip_start_v1`,
-only when an operator presses it, never at launch: the runtime reads,
-validates and publishes the node's plan, which the board then shows, and
-runs nothing — a node runs in the program that links its technologies
-(ADR-0018, amendment 2026-09-26). The page says *planned … not running*, the
-node's badge says *configured here*, and nothing on it says started until
-there is lifecycle control that starts one.
-
-`Xmip.Surface.Test` (`ClusterConfigurationTest`, `SliceDeliveryTest`,
-`RuntimeCommandsTest`) proves it against the runtime's own build: a value
-edited in place keeps every comment; an entry missing what it must hold is refused
-naming it, and added with it; a node is added; a refused edit leaves the text
-as it was; a node's own document is not editable; a cluster begun in an
-empty file becomes one when it declares a node; each node is sliced, the
-desktop's shipped and another not, and a node that does not slice is refused
-without stopping the others; a save over a file another editor changed, or
-one that appeared since an empty open, is refused and writes nothing, and a
-save leaves no temporary file; concurrent deliveries of one node never trip
-over each other's temporary file and leave its slice whole; a delivery whose
-cluster text was replaced since delivers nothing; a plan while a save holds
-the file is refused and delivers nothing; the large Message switch and the
-large lane's tuning are offered and explained, offered or written; and every save, slice, ship, refused edit and
-plan lands in the audit. `src/Xmip.Operations.Test` holds what is the
-desktop's own: the sample cluster, `samples/cluster.xmip`, opens and validates
-(`SampleClusterTest`), and `ConfigurePageTest` renders the page with bUnit,
-compiling its Razor components where they live: leaving with edits is held
-and Stay keeps them, Discard and leave drops them, Save and leave writes them, leaving with nothing
-changed is not held, Discard changes is offered only while there are edits,
-a stale save offers a reload, the node is planned and never said to start,
-every control has its accessible name, and every key its meaning as its
-tooltip, written or offered. `LargeMessageEvidenceTest` holds the shared
-views to a Location's evidence that it takes large Messages, shown as the
-node published it.
-
+The host associates each monitored cluster with its complete source configuration.
+A disconnected cluster retains the identity that source declares, without inventing
+health readings. Opening a configuration does not start or deploy a cluster.
+`ClusterFilesTest` checks read-only opening, editor handoff and external-save reload;
+`ClusterListTest` checks source associations and disconnected cluster naming.
+Native editing, validation, slicing and deployment contracts remain in Xmip.Surface
+for the tools that own those operations; the Operations inline cluster editor is removed.
 Configuration is each host's `gui.toml`, read by the runtime's one reader
 through `xmip_operate.h` section 27 — so it names no runtime library, which
 is `XMIP_RUNTIME_LIBRARY`, else the library beside the executable (ADR-0052,
@@ -998,3 +942,107 @@ operating system's log itself, saying so. A Debug build of the web host has
 `/debug/unhandled`, which throws, so the path from a failure to its record
 can be shown on the real host; a Release build has no such route.
 `src/Xmip.Gui.Test`'s `AuditLoggerProviderTest` holds the circuit's case.
+
+Monitor's Receive and Send cards complement item counts with logical payload totals
+and rates in B/s, KB/s, MB/s and larger decimal units. Exact byte totals are in the
+tooltip. These exclude framing and failed attempts; Receive counts an accepted
+Stream once despite routing fan-out, and Send counts completed Messages. An older
+node that publishes no byte counters says so explicitly. The first publication
+has no rate; zero after an interval means no payload moved.
+
+Monitor compares the same contributing scopes across successive publications for each
+stage counter. A missing, returning or reset counter leaves that rate unavailable
+until the next comparable sample. The retry queue shows the current number waiting,
+including on the first publication.
+
+Topology renders an external machine's published name with its associated
+Parties beneath it on both sides of the cluster. Those names come from the
+environment through the binding and runtime publication; Desktop and Web
+share the rendering (ADR-0052, amendment 2026-12-15).
+
+Storage nodes sit below the cluster frame. A ribbon inside the upper-right
+corner shows A for Active or P for Passive. The tooltip names the full role.
+Each active store has one smooth connection from the center of the lower frame
+edge, even when idle. It uses the same style as other traffic. Only measured
+client traffic pulses on the line. Writes move toward Storage and reads return
+to the cluster. The tooltip and Details retain individual client measurements.
+The line reflects the worst client fault. Replication stays separate and does
+not mark a passive store active.
+Moving flow shows direction, including reverse travel for a published response Message.
+Connections leave a small gap at node boundaries.
+Fixed request symbols and end arrows are omitted. Selecting a connection opens
+its traffic details, including the published communication pattern. Replication stays subdued.
+Clear corridors use smooth curves; routes around other nodes have rounded bends.
+Node cards and the cluster frame have softer corners. The expandable legend explains only
+the communication patterns present in the current drawing; no permanent exchange
+key appears above it.
+The external publisher currently supplies only SendReceive, so the response-Message
+source path remains
+unfinished (ADR-0052, amendment 2026-12-15; open problem 64).
+
+Windows Desktop has a system-tray Monitor indicator: a full colored light with a
+white Xmip mark and a tooltip naming the selected cluster and its worst recorded
+condition. Healthy work is green, caution or missing readings yellow, exhaustion
+or Holding orange, blocked or failed red. It updates on every page and while
+visualization is off. Closing the window hides it and keeps monitoring; double-click
+the tray icon or choose Show Xmip Operations to return. Exit Xmip Operations ends
+the process and removes the tray entry. Taskbar and executable icons stay static.
+NotifyIcon comes from the Windows Desktop framework; MAUI/WinUI remains the host.
+The visualization toggle shares Me's dimensions, color and unboxed button style.
+It appears only on views declaring visual movement (Monitor and Topology), including
+while paused so movement can be started again. Other views hide it; the saved
+preference continues to apply across navigation.
+Topology's zoom, scale and Fit controls share the filter bar above the drawing;
+Details opens from that same bar. Filtering and new publications keep the selected scale.
+The topology frame and SVG bounds follow the visible nodes, retaining room for
+the title, node pulses and outside connections. Hidden nodes leave no empty header
+inside CRE. Fit initially shows the whole map and follows the available width and height.
+Zoom adjusts this scale in ten percentage point steps. Native layout positions stay unchanged.
+Dense configurations use multiple external columns; the canvas scales native
+spacing in both dimensions and keeps small clusters compact. Rules depend on
+configured geometry, not cluster names or a fixed set of cluster types.
+MRE exercises 15 incoming and 20 outgoing machines;
+SRE exercises one combined message server with separate storage. These are
+configuration-only topology trials, with no synthetic traffic.
+Published Send Port subscriptions also contribute conditional RX-to-TX links:
+their filters appear in Details, and the path does not require a Work Process.
+Each Subscription's pickup count measures its route where the destination is
+bound to one node. Direct and processed paths use the same accent-colored
+movement as a combined low latency node; unused paths stay quiet and solid.
+Traffic gently pulses only the node box's border without expanding it or changing its interior.
+Paused visualization and reduced motion keep borders steady.
+Message-route labels show measured Journey rates, with the time unit calculated
+by the shared runtime from milliseconds through years, including seconds. Hover
+the rate for attributed payload throughput in B, KB, MB, GB, TB and larger units.
+Missing measurements stay unavailable; storage operations are not Journey rates.
+
+The selected cluster's configuration supplies its nodes and routes independently
+of availability. Its live data updates health and traffic in place. Node, network
+and Storage failures turn affected nodes and connections red without removing
+routes. Loss of the monitoring connection keeps the configured map visible,
+clearly marked disconnected, with live indicators hidden until updates resume.
+Outage notices and Details retain the canvas geometry through health changes.
+Storage access and replication follow the reported live primary after failover;
+the file's order is a preference, not a permanent primary assignment. Standby
+replication activity does not make a standby the client-serving primary.
+Monitor retains the selected file's node and artifact inventory when live
+publications are unavailable; health and throughput still come from observations.
+Receive and Send lead with Streams per time unit, followed by Message and payload
+throughput. Stage cards, node rows and drill-down figures display activity per
+time unit, using the same automatic time units as Topology. Each rate selects
+ms, s, min, h or d independently, then payload size scales for that period. Totals remain in
+tooltips. Quantity names sit between number and denominator, such as
+`70 streams/s`, `93 messages/s` and `2 journeys/ms`; payloads can show `1.5 KB/ms`.
+Receive counts successfully published Messages; Send counts
+successful transport Stream deliveries separately from completed Messages. An
+unpublished quantity stays unavailable rather than being inferred from another.
+
+Parties and Secrets offer Incoming identity, Outgoing identity and Both for
+configuration and browsing. The shared Party administration edits central
+identities through the runtime, retains secret references rather than secret
+values, refuses save conflicts, and audits each save. Secrets derives its
+direction filters from those associations; an unassociated secret stays visible
+in All directions. Both Desktop and Web use this same component. Artifacts
+refer to a Party and inherit the applicable identity (ADR-0019, amendment
+2026-12-15). Forgiving Floating Predictive Design's VS Code guidance is recorded
+in ADR-0064; its floating canvas remains scheduled there.

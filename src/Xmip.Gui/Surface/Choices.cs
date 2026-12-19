@@ -1,8 +1,7 @@
 namespace Xmip.Gui.Surface;
 
-/// <summary>Whether the Topology visualizes the integration: what moved
-/// rides its lines as pulses, or they stand along the lines (ADR-0052,
-/// amendments 2026-11-10 and 2026-12-08).</summary>
+/// <summary>Whether views visualize movement. Off keeps activity visible
+/// without animation; health and counts continue updating (ADR-0052).</summary>
 public enum VisualizeIntegration
 {
     /// <summary>The pulses ride their lines.</summary>
@@ -43,9 +42,8 @@ public enum Accent
 }
 
 /// <summary>
-/// The operator's own choices beside the bar's order, in the order Settings
-/// offers them (ADR-0052, amendments 2026-11-12 and 2026-12-08): the theme,
-/// the accent color and whether the Topology visualizes the integration.
+/// The operator's own choices beside the bar's order: the theme, accent
+/// color and movement across the views (ADR-0052, amendment 2026-12-16).
 /// Each is kept by every host's store (<see cref="IPreferenceStore"/>) and
 /// drawn on the frame every host draws in (<c>Themed</c>). The owner,
 /// 2026-12-08: <i>More actions shall go to settings. For example 'Pause
@@ -92,30 +90,28 @@ public static class Choices
         (Surface.Accent.Brown, new("brown", "Brown", Painted("Brown"))),
         (Surface.Accent.Yellow, new("yellow", "Yellow", Painted("Yellow"))));
 
-    /// <summary>Whether the Topology visualizes the integration, moved here
-    /// from the Topology's own Pause movement on 2026-12-08 and named so the
-    /// same day (the owner: <i>Under settings, the option Movement has to
-    /// change, Visualize Integration, On or Off</i>). A reader who asked the
-    /// system for reduced motion sees the pulses stand whatever is
-    /// chosen.</summary>
+    /// <summary>Whether movement is visualized across all views. The main
+    /// bar offers the choice; reduced motion is honored whatever is chosen.</summary>
     public static Choice<VisualizeIntegration> VisualizeIntegration { get; } = new(
         "visualize-integration",
         "Visualize Integration",
-        "Whether the Topology shows what moved between the integration's parts as pulses "
-        + "riding its lines; where the system asks for reduced motion they stand whatever "
-        + "is chosen",
+        "Visual movement in all views, including Monitor and Topology; health and counts "
+        + "continue updating, and the system's reduced motion preference still applies",
         false,
         (Surface.VisualizeIntegration.On, new(
             "on",
             "On",
-            "What moved rides the Topology's lines as pulses, as often as its rate says")),
+            "Visual movement On in all views; traffic pulses follow measured rates")),
         (Surface.VisualizeIntegration.Off, new(
             "off",
             "Off",
-            "The Topology's pulses stand along their lines, where the traffic is")));
+            "Visual movement Off in all views; health and counts continue updating")));
 
-    /// <summary>Every choice, in the order Settings offers them.</summary>
+    /// <summary>Every stored choice, including the main bar's visualization button.</summary>
     public static IReadOnlyList<IChoice> All { get; } = [Theme, Accent, VisualizeIntegration];
+
+    /// <summary>The personal appearance choices offered in Me.</summary>
+    public static IReadOnlyList<IChoice> Settings { get; } = [Theme, Accent];
 
     private static string Painted(string color)
     {

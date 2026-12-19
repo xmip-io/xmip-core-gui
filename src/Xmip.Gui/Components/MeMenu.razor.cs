@@ -5,27 +5,18 @@ using Xmip.Surface;
 
 namespace Xmip.Gui.Components;
 
-// The Settings component's code; the component itself is Settings.razor.
-public sealed partial class Settings
+// The MeMenu component's code; the component itself is MeMenu.razor.
+public sealed partial class MeMenu
 {
-    // The panel's id, which the cog names as what it controls while open.
-    private const string Panel = "settings";
-
-    // A cog of six teeth about its hub, on the icons' grid of 16.
-    private const string Cog =
-        "M6.37 3.27L6.66 1.13H9.34L9.63 3.27A5 5 0 0 1 11.28 4.23L13.28 3.41"
-        + "L14.62 5.72L12.91 7.05A5 5 0 0 1 12.91 8.95L14.62 10.28L13.28 12.59"
-        + "L11.28 11.77A5 5 0 0 1 9.63 12.73L9.34 14.87H6.66L6.37 12.73"
-        + "A5 5 0 0 1 4.72 11.77L2.72 12.59L1.38 10.28L3.09 8.95A5 5 0 0 1 3.09 7.05"
-        + "L1.38 5.72L2.72 3.41L4.72 4.23A5 5 0 0 1 6.37 3.27Z"
-        + "M10 8a2 2 0 1 1-4 0a2 2 0 1 1 4 0";
+    // The panel's id, which the Me button names as what it controls while open.
+    private const string Panel = "me-menu";
 
     // Arrange's tooltip: what it does, and that it closes the panel.
     private const string ArrangeSaid =
         "Arrange the task menus; drag one onto another, or move it with ‹ and ›. "
-        + "Settings closes so the bar is free; choose Arrange again to end it";
+        + "Me closes so the bar is free; choose Arrange again to end it";
 
-    private ElementReference _cog;
+    private ElementReference _trigger;
 
     /// <summary>Whether the preference panel is open.</summary>
     [Parameter]
@@ -53,12 +44,12 @@ public sealed partial class Settings
     public EventCallback Reset { get; set; }
 
     // Arranging turned, and the panel closed so nothing stands over the bar
-    // being arranged; focus back on the cog, as Escape leaves it.
+    // being arranged; focus back on the Me button, as Escape leaves it.
     private async Task Arrange()
     {
         await Close();
         await ArrangingChanged.InvokeAsync(!Arranging);
-        await _cog.FocusAsync();
+        await _trigger.FocusAsync();
     }
 
     // The choice in force is not kept again: the Web host's keeping loads
@@ -76,7 +67,7 @@ public sealed partial class Settings
         if (Open && key.Key == "Escape")
         {
             await Close();
-            await _cog.FocusAsync();
+            await _trigger.FocusAsync();
         }
     }
 }

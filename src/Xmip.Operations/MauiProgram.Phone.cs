@@ -6,8 +6,8 @@ namespace Xmip.Operations;
 /// The phone's part of the start (ADR-0014, amendment 2026-10-14): the same
 /// host on Android and iOS, following nodes remotely over their operate
 /// listener, inside Xmip's mutual TLS. The phone is an Observer: it reads,
-/// it does not act, and it configures nothing — the Configure page and what
-/// it calls are not compiled into it. Compiled for Android and iOS only.
+/// it does not act, and it configures nothing. Native Desktop file tools
+/// are not compiled into it. Compiled for Android and iOS only.
 /// </summary>
 internal static partial class MauiProgram
 {

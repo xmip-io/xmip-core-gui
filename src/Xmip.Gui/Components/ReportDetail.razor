@@ -42,7 +42,7 @@
 
     @if (Entry is { Opens: true } && !Probing)
     {
-        <p class="report-where">@Where(Entry.Name)</p>
+        <p class="report-where">@(Unavailable ?? Where(Entry.Name))</p>
     }
     @if (Entry is { Opens: true, Parameter: not null })
     {

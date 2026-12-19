@@ -30,6 +30,19 @@ public sealed partial class SecretSet
     [Parameter]
     public EventCallback<(string Name, string Kind, string Value)> Acted { get; set; }
 
+    /// <summary>The kind selected by the view, or null where the operator chooses it.</summary>
+    [Parameter]
+    public string? Kind { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (Kind is { } kind && SecretRecord.Kinds.Contains(kind, StringComparer.Ordinal))
+        {
+            _kind = kind;
+        }
+    }
+
     private string Unread { get; set; } = string.Empty;
 
     private bool Ready =>

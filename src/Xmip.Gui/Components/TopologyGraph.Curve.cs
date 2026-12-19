@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Xmip.Gui.Surface;
 
 namespace Xmip.Gui.Components;
@@ -9,6 +10,7 @@ namespace Xmip.Gui.Components;
 public partial class TopologyGraph
 {
     private const string SvgPrefix = "topology-";
+    private const double LineGap = 4D;
 
     // A line's element id, which its pulses ride by: the link's id with
     // every character no id may carry a dash, and the id's hash after it, so
@@ -39,55 +41,78 @@ public partial class TopologyGraph
         return unchecked((uint)hash);
     }
 
-    // The curve's control point: bent off the straight line by a stable
-    // amount per link, so two links between one pair do not overlap.
-    private static (double X, double Y) Control(RenderedLink link)
-    {
-        double dx = link.To.X - link.From.X;
-        double dy = link.To.Y - link.From.Y;
-        double length = Math.Max(Math.Sqrt((dx * dx) + (dy * dy)), 1D);
-        uint stable = Stable(link.Link.Id);
-        double bend = ((stable % 5U) - 2D) * 14D;
+    private static string Curve(RenderedLink link) => Curve(link.Curves);
 
-        return (
-            ((link.From.X + link.To.X) / 2D) - (dy / length * bend),
-            ((link.From.Y + link.To.Y) / 2D) + (dx / length * bend));
+    private static string Curve(IReadOnlyList<CurvePart> curves)
+    {
+        StringBuilder path = new();
+        path.Append("M ").Append(Number(curves[0].From.X)).Append(' ')
+            .Append(Number(curves[0].From.Y));
+        foreach (CurvePart part in curves)
+        {
+            if (part.First is Spot first)
+            {
+                path.Append(part.Second is null ? " Q " : " C ");
+                path.Append(Number(first.X)).Append(' ').Append(Number(first.Y)).Append(' ');
+                if (part.Second is Spot second)
+                {
+                    path.Append(Number(second.X)).Append(' ').Append(Number(second.Y)).Append(' ');
+                }
+            }
+            else
+            {
+                path.Append(" L ");
+            }
+            path.Append(Number(part.To.X)).Append(' ').Append(Number(part.To.Y));
+        }
+        return path.ToString();
     }
 
-    private static string Curve(RenderedLink link)
-    {
-        (double bentX, double bentY) = Control(link);
-        Spot from = link.From;
-        Spot to = link.To;
-
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"M {from.X:0.##} {from.Y:0.##} Q {bentX:0.##} {bentY:0.##} {to.X:0.##} {to.Y:0.##}");
-    }
-
-    // Where the curve is at `along`, from zero at its sender to one at its
-    // receiver: the quadratic curve's point, its two ends and its control
-    // point weighed by how far along it is. A still pulse stands there, and
-    // the figure written on the line just above the half.
+    // Both animated and still pulses follow this same routed path by length.
     private static Spot Point(RenderedLink link, double along)
     {
-        (double controlX, double controlY) = Control(link);
-        double rest = 1D - along;
+        double wanted = link.Samples[^1].Distance * Math.Clamp(along, 0D, 1D);
+        for (int index = 1; index < link.Samples.Count; index++)
+        {
+            CurveSample from = link.Samples[index - 1];
+            CurveSample to = link.Samples[index];
+            double length = to.Distance - from.Distance;
+            if (length > 0D && wanted <= to.Distance)
+            {
+                double start = ReferenceEquals(from.Part, to.Part) ? from.Along : 0D;
+                double part = (wanted - from.Distance) / length;
+                return to.Part.At(start + ((to.Along - start) * part));
+            }
+        }
+        return link.Curves[^1].To;
+    }
 
-        return new Spot(
-            (rest * rest * link.From.X) + (2D * rest * along * controlX)
-                + (along * along * link.To.X),
-            (rest * rest * link.From.Y) + (2D * rest * along * controlY)
-                + (along * along * link.To.Y));
+    // Keep a small gap outside the box now that the line has no arrow tip.
+    private static Spot Edge(Spot centre, Spot toward)
+    {
+        if (centre.HalfWidth == 0D || centre.HalfHeight == 0D)
+        {
+            return centre;
+        }
+        double dx = toward.X - centre.X;
+        double dy = toward.Y - centre.Y;
+        double across = dx == 0D ? double.PositiveInfinity
+            : (centre.HalfWidth + LineGap) / Math.Abs(dx);
+        double down = dy == 0D ? double.PositiveInfinity
+            : (centre.HalfHeight + LineGap) / Math.Abs(dy);
+        double along = Math.Min(1D, Math.Min(across, down));
+        return new(centre.X + (dx * along), centre.Y + (dy * along));
     }
 
     private static (string X, string Y) Middle(RenderedLink link)
     {
         Spot half = Point(link, 0.5D);
 
-        return (Number(half.X), Number(half.Y - 6D));
+        return (Number(half.X), Number(half.Y - 24D));
     }
 
     private static string Number(double value) =>
         value.ToString("0.##", CultureInfo.InvariantCulture);
+
+
 }

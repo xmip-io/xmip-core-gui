@@ -1,3 +1,4 @@
+using System.Globalization;
 using AngleSharp.Dom;
 using Bunit;
 using Xmip.Abi.Operate;
@@ -25,6 +26,16 @@ public sealed class TopologyMotionTest : BunitContext
     private static readonly string s_sender = s_names.WithRole("sending");
 
     [Fact]
+    public void ClearPathsCurveAndBypassesRoundTheirCorners()
+    {
+        IRenderedComponent<TopologyGraph> graph = Drawn(Drawing(), paused: true);
+        Assert.Contains(" C ", Line(graph, "used").QuerySelector(".link-line")!.GetAttribute("d"));
+        Assert.Contains(" Q ", Line(graph, "asked").QuerySelector(".link-line")!.GetAttribute("d"));
+        Assert.Empty(graph.FindAll(".direction-arrow"));
+        Assert.Empty(graph.FindAll("animateMotion"));
+    }
+
+    [Fact]
     public void ALineThatCarriedTrafficRunsPulsesFromItsSenderAndOneThatCarriedNoneIsStill()
     {
         IRenderedComponent<TopologyGraph> canvas = Drawn(Drawing(), paused: false);
@@ -38,11 +49,24 @@ public sealed class TopologyMotionTest : BunitContext
         Assert.Equal($"#{line.Id}", pulse.GetAttribute("href"));
         Assert.Null(pulse.ParentElement!.GetAttribute("keyPoints"));
         Assert.Empty(idle.QuerySelectorAll("circle.flow-particle"));
+        Assert.Empty(used.QuerySelectorAll(".travel-symbol"));
 
-        // From its sender: the line it rides starts where the receiving node
-        // stands.
-        string from = NodeAt(canvas, s_receiver);
-        Assert.StartsWith($"M {from} Q ", line.GetAttribute("d"), StringComparison.Ordinal);
+        // The path follows its sender and receiver, ending outside their
+        // boxes so the flow remains visible between the nodes.
+        double[] from = NodeAt(canvas, s_receiver);
+        double[] to = NodeAt(canvas, s_processor);
+        double[] points =
+        [
+            .. line.GetAttribute("d")!.Split(' ')
+                .Where(word => word is not ("M" or "Q" or "L" or "C"))
+                .Select(word => double.Parse(word, CultureInfo.InvariantCulture)),
+        ];
+        Assert.InRange(Math.Max(Math.Abs(points[0] - from[0]) - 56D,
+            Math.Abs(points[1] - from[1]) - 30D), 3.9D, 4.1D);
+        Assert.InRange(Math.Max(Math.Abs(points[^2] - to[0]) - 56D,
+            Math.Abs(points[^1] - to[1]) - 30D), 3.9D, 4.1D);
+        Assert.Null(line.GetAttribute("marker-end"));
+        Assert.Null(line.GetAttribute("marker-start"));
     }
 
     [Fact]
@@ -56,6 +80,8 @@ public sealed class TopologyMotionTest : BunitContext
                 .Select(motion => motion.GetAttribute("keyPoints")),
         ];
         Assert.Equal([null, "1;0"], asked);
+        Assert.Null(
+            Line(canvas, "asked").QuerySelector(".link-line")!.GetAttribute("marker-start"));
         Assert.Equal(
             4, Line(canvas, "streamed").QuerySelectorAll(".pulses-moving circle").Length);
     }
@@ -77,32 +103,32 @@ public sealed class TopologyMotionTest : BunitContext
     }
 
     [Fact]
-    public void ASteadyRateReadEachSideOfABandsEdgeKeepsItsPulsesAndItsRing()
+    public void ASteadyRateReadEachSideOfABandsEdgeKeepsItsPulsesAndItsBoxActivity()
     {
         // One a second over thirty seconds and a little more: 0.98 one
         // round, 1.02 the next, each side of the first band's edge; and a
         // node at about seven a second, 6.9 then 7.1, each side of the
-        // third's. Neither a pulse nor a ring may start over.
+        // third's. Neither line motion nor box activity may start over.
         IRenderedComponent<TopologyGraph> canvas = Drawn(Drawing(0.98D, 6.9D), paused: false);
         (string?, string?) Timing() =>
             Line(canvas, "used").QuerySelector(".pulses-moving animateMotion") is { } motion
                 ? (motion.GetAttribute("dur"), motion.GetAttribute("begin"))
                 : (null, null);
         (string?, string?) before = Timing();
-        string[] ring = [.. Node(canvas, s_receiver).ClassList];
+        string[] activity = [.. Node(canvas, s_receiver).ClassList];
 
         canvas.Render(parameters => parameters.Add(graph => graph.Snapshot, Drawing(1.02D, 7.1D)));
 
         string[] after = [.. Node(canvas, s_receiver).ClassList];
         Assert.Equal(before, Timing());
-        Assert.Equal(ring, after);
+        Assert.Equal(activity, after);
         // Drawn afresh, each is in a band of its own.
         IRenderedComponent<TopologyGraph> fresh = Drawn(Drawing(1.02D, 7.1D), paused: false);
         Assert.NotEqual(
             before.Item1,
             Line(fresh, "used").QuerySelector(".pulses-moving animateMotion")!.GetAttribute("dur"));
         Assert.Contains("activity-4", Node(fresh, s_receiver).ClassList);
-        Assert.Contains("activity-3", ring);
+        Assert.Contains("activity-3", activity);
     }
 
     [Fact]
@@ -224,14 +250,16 @@ public sealed class TopologyMotionTest : BunitContext
         canvas.FindAll("g.topology-node")
             .Single(node => node.QuerySelector(".node-label")!.TextContent == label);
 
-    // Where the node labeled `label` stands, as the line from it begins.
-    private static string NodeAt(IRenderedComponent<TopologyGraph> canvas, string label) =>
-        Node(canvas, label).GetAttribute("transform")!
-            .Replace("translate(", string.Empty, StringComparison.Ordinal)
-            .TrimEnd(')');
+    // The node's centre, which the visible line must stop short of.
+    private static double[] NodeAt(IRenderedComponent<TopologyGraph> canvas, string label) =>
+    [
+        .. Node(canvas, label).GetAttribute("transform")!
+            .Replace("translate(", string.Empty, StringComparison.Ordinal).TrimEnd(')').Split(' ')
+            .Select(word => double.Parse(word, CultureInfo.InvariantCulture)),
+    ];
 
     private static double Seconds(string duration) =>
-        double.Parse(duration.TrimEnd('s'), System.Globalization.CultureInfo.InvariantCulture);
+        double.Parse(duration.TrimEnd('s'), CultureInfo.InvariantCulture);
 
     private string Activity(TopologySnapshot drawing, string label)
     {

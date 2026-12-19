@@ -8,15 +8,28 @@
    in view, where the records come from, what the run was started with — is
    the status bar's (ADR-0052, amendment 2026-11-25). Until 2026-11-25 this
    was the run line, which said those facts here on every view. A host with
-   one cluster draws none of this. *@
-@if (Surfaces.Several)
+   each loaded cluster has a local close button, including the last one. *@
+@if (Surfaces.Clusters.Any(held => held.Length > 0))
 {
     <nav class="cluster-chooser" aria-label="Clusters">
-        @foreach (string held in Surfaces.Clusters)
+        @foreach (string held in Surfaces.Clusters.Where(held => held.Length > 0))
         {
-            <a @key="held" class="cluster-pick @Mark(held)" aria-current="@Here(held)"
-               title="@Title(held)"
-               href="@ScopeLink.Cluster(Path, held)">@Named(held).Shown</a>
+            <span @key="held" class="cluster-tab">
+                <a class="cluster-pick @Mark(held)" aria-current="@Here(held)"
+                   title="@Title(held)"
+                   href="@ScopeLink.Cluster(Path, held)">@Named(held).Shown</a>
+                <button type="button" class="cluster-close" @onclick="() => Close(held)"
+                        aria-label="@($"Close {Named(held).Shown}")"
+                        title="@CloseTitle(held)">
+                    ×
+                </button>
+            </span>
         }
     </nav>
+}
+else
+{
+    <p class="cluster-chooser" role="status">
+        No cluster configuration loaded. Use Xmip → Load cluster configuration…
+    </p>
 }

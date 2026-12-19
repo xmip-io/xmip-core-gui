@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using Bunit;
 using Xmip.Abi.Operate;
 using Xmip.Gui.Pages;
@@ -40,4 +41,43 @@ public sealed partial class ReportsViewTest
                     .TextContent.Trim());
         }
     }
+    [Fact]
+    public void AQuickReportTheRuntimeReadsOpensHereAndSaysItWasRead()
+    {
+        Hosting(desktop: true, node: s_configured.WithRole("storage"));
+
+        // With no parameter to choose, each is read at once: one of what a
+        // running node publishes is refused in why, the test cluster's node
+        // running nowhere here; the first that reads the configuration alone
+        // says it was read.
+        IRenderedComponent<Reports>? page = null;
+        ReportEntry read = Reading(ReportCatalog.List(Audit)).First(entry =>
+        {
+            page = At(ScopeLink.Reports(report: entry.Name));
+            IElement? refused =
+                page.FindAll("p.subs-said.refused") is [IElement first, ..] ? first : null;
+
+            if (refused is null)
+            {
+                return true;
+            }
+
+            Assert.Contains("the selected cluster has published no data", refused.TextContent,
+                StringComparison.Ordinal);
+            return false;
+        });
+        IRenderedComponent<Reports> opened = page!;
+        Assert.NotNull(opened.Find(".report-tally"));
+        Assert.StartsWith(
+            "read in ", opened.Find(".report-probed h2 small").TextContent.Trim(),
+            StringComparison.Ordinal);
+
+        // The list links it here, never at another view.
+        IElement listed = Rows(At("/reports")).Single(
+            row => row.QuerySelector(".report-name")!.TextContent.Trim() == read.Name);
+        Assert.Equal(
+            ScopeLink.Reports(report: read.Name),
+            listed.QuerySelector("a.report-name")!.GetAttribute("href"));
+    }
+
 }

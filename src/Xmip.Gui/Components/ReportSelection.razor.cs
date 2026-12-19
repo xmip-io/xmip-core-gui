@@ -142,6 +142,10 @@ public sealed partial class ReportSelection : IAsyncDisposable
             Running = false;
             Stopped = cancellationToken.IsCancellationRequested;
             Elapsed.Stop();
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
         }
     }
 }

@@ -16,6 +16,10 @@ public sealed partial class ReportDetail
     [Parameter]
     public bool Probing { get; set; }
 
+    /// <summary>Why the selected source cannot be opened here.</summary>
+    [Parameter]
+    public string? Unavailable { get; set; }
+
     /// <summary>The node the address names, kept by each choice's
     /// link.</summary>
     [Parameter]

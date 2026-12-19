@@ -130,8 +130,10 @@ try
 
         services.GetRequiredService<ILogger<Program>>().ReadingSurface(held.Source);
 
-        return held;
+        return new ClusterSources(held);
     });
+    builder.Services.AddScoped(services =>
+        services.GetRequiredService<ClusterSources>().Session());
 
     // Xmip's own traffic is TLS (ADR-0063 clause 1). Every address this host
     // binds beyond this machine is HTTPS in Xmip's own TLS, the runtime's

@@ -14,10 +14,8 @@ namespace Xmip.Gui.Test;
 /// (the owner: <i>Under settings one should be able to select color, the
 /// logo shall always be green but the rest should be configurable</i>, and
 /// <i>The Settings headline Color has to be changed to Accent Color</i>),
-/// and Visualize Integration, moved there from the Topology (the owner:
-/// <i>More actions shall go to settings. For example 'Pause Movement'</i>,
-/// then <i>Under settings, the option Movement has to change, Visualize
-/// Integration, On or Off</i>). Each is a row named with its tooltip, its
+/// with Visualize Integration on the main bar (2026-12-16). Each appearance
+/// choice is a row named with its tooltip, its
 /// choices each with theirs and the one in force pressed, kept by the
 /// host's store and painted on the frame every host draws in; the logo
 /// stays the brand's green whatever is chosen
@@ -34,6 +32,7 @@ public sealed class SettingsTest : BunitContext
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         _store = new PreferenceFile(_folder.Inside(PreferenceFile.Name));
         Services.AddSingleton<IPreferenceStore>(_store);
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
         Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
         Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", Unacted.Audit));
@@ -101,26 +100,19 @@ public sealed class SettingsTest : BunitContext
     }
 
     [Fact]
-    public void VisualizeIntegrationIsChosenInSettingsAndOffThePulsesStand()
+    public void TheMainBarsVisualizationButtonKeepsTheChoiceAndStopsAndRestartsMovement()
     {
         IRenderedComponent<Themed> page = Framed();
         Assert.DoesNotContain("paused", page.Find("div.topology-canvas").ClassList);
 
-        IElement[] visualize = Open(page, Choices.VisualizeIntegration);
-        Assert.Equal(["On", "Off"], visualize.Select(choice => choice.TextContent.Trim()));
-        Assert.StartsWith(
-            "What moved rides the Topology's lines as pulses",
-            visualize[0].GetAttribute("title"),
+        IElement visualize = page.Find("nav.topnav button.visualize-button");
+        Assert.Empty(visualize.TextContent.Trim());
+        Assert.Equal("Visualize Integration: On", visualize.GetAttribute("aria-label"));
+        Assert.StartsWith("Visualize Integration: On.", visualize.GetAttribute("title"),
             StringComparison.Ordinal);
-        Assert.StartsWith(
-            "The Topology's pulses stand along their lines",
-            visualize[1].GetAttribute("title"),
-            StringComparison.Ordinal);
-        Assert.Equal(
-            ["true", "false"], visualize.Select(choice => choice.GetAttribute("aria-pressed")));
-        Assert.Empty(visualize.SelectMany(choice => choice.QuerySelectorAll(".settings-swatch")));
-
-        visualize[1].Click();
+        Assert.Equal("true", visualize.GetAttribute("aria-pressed"));
+        Assert.Contains("all views", visualize.GetAttribute("title"), StringComparison.Ordinal);
+        visualize.Click();
 
         // At once, on the Desktop as on the Web: the frame hands the choice
         // down to the view that moves, and its pulses stand still.
@@ -134,6 +126,25 @@ public sealed class SettingsTest : BunitContext
         string kept = File.ReadAllText(_folder.Inside(PreferenceFile.Name));
         Assert.Contains("[visualize-integration]", kept, StringComparison.Ordinal);
         Assert.DoesNotContain("[movement]", kept, StringComparison.Ordinal);
+        Assert.Equal("Visualize Integration: Off",
+            page.Find("button.visualize-button").GetAttribute("aria-label"));
+        Assert.StartsWith("Visualize Integration: Off.",
+            page.Find("button.visualize-button").GetAttribute("title"), StringComparison.Ordinal);
+        Assert.Equal("false", page.Find("button.visualize-button").GetAttribute("aria-pressed"));
+        IRenderedComponent<Themed> monitor = Render<Themed>(parameters => parameters
+            .AddChildContent<TopNav>().AddChildContent<Cluster>());
+        Assert.Equal("off", monitor.Find(".themed").GetAttribute("data-visualize-integration"));
+        Assert.Equal("Visualize Integration: Off",
+            monitor.Find("button.visualize-button").GetAttribute("aria-label"));
+        Assert.NotEmpty(monitor.FindAll(".stages .stage"));
+
+        page.Find("button.visualize-button").Click();
+
+        page.WaitForAssertion(() =>
+            Assert.DoesNotContain("paused", page.Find("div.topology-canvas").ClassList));
+        Assert.Equal(VisualizeIntegration.On, _store.Chosen(Choices.VisualizeIntegration));
+        monitor.WaitForAssertion(() =>
+            Assert.Equal("on", monitor.Find(".themed").GetAttribute("data-visualize-integration")));
     }
 
     [Fact]
@@ -149,15 +160,15 @@ public sealed class SettingsTest : BunitContext
     public void SettingsContainsPersonalChoicesAndNavigationPreferences()
     {
         IRenderedComponent<Themed> page = Framed();
-        page.Find("button.settings-cog").Click();
+        page.Find("button.me-button").Click();
 
         IElement[] names = [.. page.FindAll(".settings-panel .settings-name")];
         Assert.Equal(
-            ["Theme", "Accent Color", "Visualize Integration", "Navigation"],
+            ["Theme", "Accent Color", "Navigation"],
             names.Select(name => name.TextContent));
         Assert.Equal(
-            [.. Choices.All.Select(choice => choice.Said)],
-            names.Take(Choices.All.Count).Select(name => name.GetAttribute("title")));
+            [.. Choices.Settings.Select(choice => choice.Said)],
+            names.Take(Choices.Settings.Count).Select(name => name.GetAttribute("title")));
         Assert.All(names, name =>
             Assert.False(string.IsNullOrEmpty(name.GetAttribute("title")), "a tooltip"));
     }
@@ -178,11 +189,11 @@ public sealed class SettingsTest : BunitContext
     }
 
     // The choices of `choice`'s row, the panel opened where it is closed.
-    private static IElement[] Open(IRenderedComponent<Themed> page, IChoice choice)
+    private static IElement[] Open(IRenderedComponent<Themed> page, Choice<Accent> choice)
     {
         if (page.FindAll(".settings-panel").Count == 0)
         {
-            page.Find("button.settings-cog").Click();
+            page.Find("button.me-button").Click();
         }
 
         return

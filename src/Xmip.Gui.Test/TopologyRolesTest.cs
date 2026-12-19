@@ -99,7 +99,7 @@ public sealed class TopologyRolesTest : BunitContext
         Assert.Equal(Transforms(canvas), Transforms(busy));
         IEnumerable<string> figures = busy.FindAll("g.topology-link .link-figure")
             .Select(figure => figure.TextContent.Trim());
-        Assert.Contains("48,213", figures);
+        Assert.All(figures, figure => Assert.Equal("–", figure));
         Assert.Contains(busy.FindAll("g.topology-link > title"), title =>
             title.TextContent.Contains("310/s", StringComparison.Ordinal));
     }
@@ -134,7 +134,7 @@ public sealed class TopologyRolesTest : BunitContext
         Assert.Equal(Scaled(0D, 1D), Node(canvas, s_receiver).GetAttribute("transform"));
         Assert.Equal(Scaled(0.5D, 0.25D), Node(canvas, s_operator).GetAttribute("transform"));
         // The one thing laid out nowhere, centered in the frame's bottom row.
-        Assert.Equal("translate(500 815)", Node(canvas, s_sender).GetAttribute("transform"));
+        Assert.Equal("translate(500 385)", Node(canvas, s_sender).GetAttribute("transform"));
         Assert.Equal(
             [s_sender, s_receiver, s_operator],
             canvas.FindAll("g.topology-node .node-label").Select(label => label.TextContent));
@@ -148,15 +148,18 @@ public sealed class TopologyRolesTest : BunitContext
 
         Assert.Equal(
             Enum.GetValues<TopologyRelation>()
-                .Where(relation => relation != TopologyRelation.Traffic)
+                .Where(relation => relation is TopologyRelation.WritesInto
+                    or TopologyRelation.HandsWorkTo or TopologyRelation.CopiesTo)
                 .Select(English.Name),
             canvas.FindAll(".topology-legend span.relation").Select(span => span.TextContent));
         // Each entry says on hover what its line means, in the runtime's
         // words (the owner, 2026-12-09: the legend stays, like the status bar).
         Assert.Equal(
-            Enum.GetValues<CommunicationPattern>().Select(English.Meaning).Concat(
+            drawn.Links.Select(link => link.Pattern).Distinct().Order()
+                .Select(English.Meaning).Concat(
                 Enum.GetValues<TopologyRelation>()
-                    .Where(relation => relation != TopologyRelation.Traffic)
+                    .Where(relation => relation is TopologyRelation.WritesInto
+                        or TopologyRelation.HandsWorkTo or TopologyRelation.CopiesTo)
                     .Select(English.Meaning)),
             canvas.FindAll(".topology-legend span").Select(span => span.GetAttribute("title")));
         Assert.All(
@@ -193,21 +196,18 @@ public sealed class TopologyRolesTest : BunitContext
             item => Assert.False(string.IsNullOrEmpty(item.GetAttribute("title"))));
     }
 
-    /// <summary>The owner, 2026-11-25: <i>Also the DS2 standby node is not
-    /// shown</i>. A Storage node's box says where it stands as it reports
-    /// itself running, in the runtime's words, and its hover says the same;
-    /// the one reporting itself the primary stands first in the Storage row
-    /// and its standby right of it, whatever <c>[storage] nodes</c> listed
-    /// first — after a switchover too (ADR-0052, amendments 2026-11-25 and
-    /// 2026-12-05). A node that reports no standing says its kind. The
-    /// inspector's list, a phone's map, says the same.</summary>
+    /// <summary>Election moves the role ribbons while each store stays in its slot.</summary>
     [Fact]
-    public void AStorageNodesBoxSaysWhereItStandsAsItReportsAndThePrimaryStandsFirst()
+    public void StorageRolesChangeWithoutMovingTheBoxes()
     {
         TopologySnapshot reported = Mapped(busy: false, standing: (s_primary, s_standby));
         IRenderedComponent<TopologyGraph> canvas = Drawn(reported);
 
         Assert.Equal("Storage, primary", Kind(canvas, s_primary));
+        AssertRibbon(canvas, s_primary, "A", "Active");
+        AssertRibbon(canvas, s_standby, "P", "Passive");
+        Assert.Single(canvas.FindAll(".storage-access .link-line"));
+        Assert.Empty(canvas.FindAll(".storage-access animateMotion"));
         Assert.Equal("Storage, standby", Kind(canvas, s_standby));
         Assert.Equal(English.Name(TopologyNodeKind.Node), Kind(canvas, s_receiver));
         Assert.StartsWith(
@@ -226,14 +226,29 @@ public sealed class TopologyRolesTest : BunitContext
                 .Single(item => item.QuerySelector(".beneath-open")!.TextContent == s_standby)
                 .QuerySelector(".kind")!.TextContent);
 
-        // The one listed second reports itself the primary: it stands first,
-        // and the one listed first right of it.
+        // The second store takes over in its original slot.
         IRenderedComponent<TopologyGraph> switched =
             Drawn(Mapped(busy: false, standing: (s_standby, s_primary)));
+        AssertRibbon(switched, s_standby, "A", "Active");
+        AssertRibbon(switched, s_primary, "P", "Passive");
         Assert.Equal("Storage, primary", Kind(switched, s_standby));
         Assert.Equal("Storage, standby", Kind(switched, s_primary));
-        Assert.True(Across(switched, s_standby) < Across(switched, s_primary));
-        Assert.Equal(Across(canvas, s_primary), Across(switched, s_standby));
+        foreach (string store in new[] { s_primary, s_standby })
+        {
+            Assert.Equal(Across(canvas, store), Across(switched, store));
+            Assert.Equal(Down(canvas, store), Down(switched, store));
+        }
+    }
+
+    private static void AssertRibbon(
+        IRenderedComponent<TopologyGraph> canvas, string name, string letter, string role)
+    {
+        IElement node = Node(canvas, name);
+        IElement badge = Assert.Single(node.QuerySelectorAll(".storage-badge"));
+        Assert.NotNull(badge.QuerySelector("path"));
+        Assert.Null(badge.QuerySelector("rect"));
+        Assert.Equal(letter, badge.QuerySelector("text")!.TextContent);
+        Assert.Contains(role, node.QuerySelector("title")!.TextContent, StringComparison.Ordinal);
     }
 
     // The test cluster's map, read through the runtime as a surface reads a
@@ -298,11 +313,11 @@ public sealed class TopologyRolesTest : BunitContext
         s_names.Roles[s_names.Nodes.ToList().IndexOf(node)];
 
     // Where a place in the unit square stands on the canvas, as the canvas
-    // scales it: across from 78 to 922, down from 110 to 760.
+    // scales this sparse map: across from 78 to 922, down from 110 to 330.
     private static string Scaled(double x, double y) =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $"translate({78D + (x * 844D):0.##} {110D + (y * 650D):0.##})");
+            $"translate({78D + (x * 844D):0.##} {110D + (y * 220D):0.##})");
 
     private IRenderedComponent<TopologyGraph> Drawn(TopologySnapshot drawing) =>
         Render<TopologyGraph>(parameters => parameters

@@ -45,10 +45,8 @@ internal static partial class MauiProgram
         builder.Services.AddSingleton(
             RoleAssignment.From(builder.Configuration).For(RoleAssignment.ProcessCaller()));
 
-        // cluster.xmip the Configure page edits — the one file
-        // anyone edits (ADR-0031, amendment 2026-10-05) — where each node's
-        // slice is written on save, and the node of it configured here:
-        // all three as gui.toml declares them, never read from a name.
+        // Reports read the source configuration and node explicitly named
+        // in gui.toml. Source editing is handed to the person's editor.
         SliceDelivery delivery = SliceDelivery.From(
             builder.Configuration,
             basePath,
@@ -66,31 +64,22 @@ internal static partial class MauiProgram
         // surface per cluster, each of its own kind, where Clusters names
         // several, so the desktop moves between clusters as the web does (the
         // owner, 2026-10-02: "make it so that the desktop version opens
-        // multiple clusters too"; ADR-0052, amendment 2026-11-13). Nothing is
-        // planned at launch: nothing starts itself, and a node is planned only
-        // when an operator presses Plan on the Configure page.
+        // multiple clusters too"; ADR-0052, amendment 2026-11-13). Opening a
+        // configuration starts and deploys nothing.
         // A remote node is reached presenting a key Windows CNG keeps — the
         // TPM where there is one — where the document names a certificate
         // and no private key (ADR-0034, amendment 2026-10-15).
         IOperatorKeeper keeper = new CngKeeper();
         builder.Services.AddSingleton(keeper);
+        builder.Services.AddSingleton(DesktopClusterFiles.Tools);
         builder.Services.AddSingleton(_ =>
             SecureSurface.From(builder.Configuration, basePath, keeper));
         builder.Services.AddSingleton(_ =>
             SurfaceChoice.OpenAll(builder.Configuration, basePath, keeper));
 
-        // Configure's commands answer one surface: the first cluster's
-        // (SurfaceChoice.OpenFirst's rule), the one a node is planned on.
+        // Commands without an explicitly selected cluster use the first surface.
         builder.Services.AddSingleton(services =>
             services.GetRequiredService<ClusterSurfaces>().First);
-
-        // Validate, Save and Plan on the Configure page have no node behind
-        // them: the runtime found by the one rule, the library that read
-        // gui.toml, is loaded for them alone (ADR-0014, amendment 2026-10-13).
-        // Made by the container, which disposes what it makes, never an
-        // instance it is handed.
-        builder.Services.AddSingleton(
-            _ => new RuntimeCommands(RuntimeLibrary.Rules.Source, audit, delivery));
 
         return audit;
     }

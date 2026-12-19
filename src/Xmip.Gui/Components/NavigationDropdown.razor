@@ -1,20 +1,37 @@
-@using Microsoft.AspNetCore.Components.Routing
 @using Xmip.Gui.Surface
 
-<div class="topnav-menu" data-menu="@Menu.Tab.Word" @onkeydown="Pressed">
-    <button type="button" class="topnav-link nav-menu-toggle" @ref="_button"
+<div class="@(Nested ? "nav-submenu" : "topnav-menu")" data-menu="@Menu.Tab.Word"
+     @onkeydown="Pressed" @onkeydown:stopPropagation="@(Nested && Open)">
+    <button type="button"
+            class="@(Nested ? "nav-menu-link nav-submenu-toggle" : "topnav-link nav-menu-toggle")"
+            @ref="_button"
             aria-expanded="@(Open ? "true" : "false")" aria-controls="@Panel"
+            aria-label="@Menu.Tab.Name"
             title="@Menu.Tab.Title" @onclick="Toggle">
-        @Menu.Tab.Name <span aria-hidden="true">▾</span>
+        @if (Logo)
+        {
+            <img class="logo" src="_content/Xmip.Gui/xmip-logo.png" alt="Xmip" />
+        }
+        else
+        {
+            @Menu.Tab.Name
+        }
+        <span aria-hidden="true">▾</span>
     </button>
-    <div class="nav-menu-panel" id="@Panel" hidden="@(!Open)"
-         role="group" aria-label="@Menu.Tab.Name" @onclick="Close">
+    <div class="@(Nested ? "nav-submenu-panel" : "nav-menu-panel")" id="@Panel" hidden="@(!Open)"
+         role="group" aria-label="@Menu.Tab.Name">
         @foreach (BarTab entry in Menu.Entries.Where(entry => !entry.HostOnly
             || Links.Contains(entry.Word, StringComparer.Ordinal)))
         {
-            <NavLink @key="entry.Word" class="nav-menu-link" href="@entry.Href"
-                     Match="@(entry.Word == "catalog" ? NavLinkMatch.All : NavLinkMatch.Prefix)"
-                     title="@entry.Title" aria-label="@entry.Name">@entry.Shown</NavLink>
+            <NavigationDestination @key="entry.Word" class="nav-menu-link" href="@entry.Href"
+                                   title="@entry.Title" aria-label="@entry.Name"
+                                   @onclick="Chosen">@entry.Shown</NavigationDestination>
+        }
+        @foreach (NavigationMenu group in Menu.Groups)
+        {
+            <NavigationDropdown @key="group.Tab.Word" Menu="group" Nested="true"
+                                Open="@(_openGroup == group.Tab.Word)" OpenChanged="SetGroup"
+                                Links="Links" DestinationChosen="Chosen" />
         }
     </div>
 </div>

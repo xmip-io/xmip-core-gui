@@ -113,16 +113,16 @@ public sealed class MotionTest
     }
 
     [Fact]
-    public void WhatMovedIsSaidPerSecondOrIdle()
+    public void WhatMovedUsesTheCalculatedTimeUnitOrSaysIdle()
     {
         Assert.Equal("idle: nothing moved", Motion.Said(0D));
         Assert.Equal("6/s through it", Motion.Said(6D));
-        Assert.Equal("1.2K/s through it", Motion.Said(1_234D));
+        Assert.Equal("1.2/ms through it", Motion.Said(1_234D));
 
         // One Message in the publisher's half-minute window: a trickle,
         // never said as nothing.
         Assert.NotEqual("0/s through it", Motion.Said(0.033D));
-        Assert.Equal("0.03/s through it", Motion.Said(0.033D));
+        Assert.Equal("2/min through it", Motion.Said(0.033D));
     }
 
     private static CommunicationLink Link(

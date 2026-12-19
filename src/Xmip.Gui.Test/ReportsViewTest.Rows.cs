@@ -78,7 +78,7 @@ public sealed partial class ReportsViewTest
                 .Select(state => state.TextContent.Trim()));
     }
 
-    // The first Quest built that takes no parameter, as the Firewall & Proxy
+    // The first Quest built that takes no parameter, as the Permission, Firewall & Proxy
     // Report.
     private ReportEntry Parameterless()
     {

@@ -12,7 +12,8 @@ public sealed partial class Secrets
 {
     /// <summary>Where a secret is named, and where it is kept.</summary>
     public const string Named =
-        "A Location names the secret it presents with secret = \"<name>\"; the node keeps "
+        "A Party's identity or a Location names the secret it presents with secret = \"<name>\"; "
+        + "the node keeps "
         + "it sealed in its Administration Database and never shows its value.";
 
     /// <summary>What an Observer is told instead of the listing.</summary>
@@ -20,6 +21,40 @@ public sealed partial class Secrets
         "The secrets are listed and set by an Operator and up.";
 
     [SupplyParameterFromQuery(Name = "location")] public string? AskedLocation { get; set; }
+
+    /// <summary>The stored kind selected in the Secrets submenu; null for all.</summary>
+    [SupplyParameterFromQuery(Name = "kind")]
+    public string? AskedKind { get; set; }
+
+    private SecretSection? Selected => SecretSection.Named(AskedKind);
+
+    private string SelectionName => Selected?.Name ?? "Secrets";
+
+    private string ShownRefusal => Selected is null
+        ? $"REFUSED: no secret kind is named '{AskedKind}'."
+        : Refusal;
+
+    private IReadOnlyList<SecretRecord> _kept = [];
+    private IReadOnlyList<PartyIdentityRecord> _identities = [];
+    private string _direction = string.Empty;
+    private IReadOnlyList<string> SecretNames => [.. _kept.Select(secret => secret.Name)];
+    private IReadOnlyDictionary<string, string> Directions => _kept.ToDictionary(
+        secret => secret.Name,
+        secret => IdentityDirection.Of(
+            _identities.Where(identity => identity.Secret == secret.Name)),
+        StringComparer.Ordinal);
+
+    private void DirectionChanged(ChangeEventArgs change)
+    {
+        _direction = change.Value?.ToString() ?? string.Empty;
+        SelectKind();
+    }
+
+    private void IdentitiesChanged(IReadOnlyList<ArtifactEntry> parties)
+    {
+        _identities = [.. parties.SelectMany(party => party.Identities)];
+        SelectKind();
+    }
 
     private IReadOnlyList<SecretRecord> Listed { get; set; } = [];
 
@@ -47,10 +82,16 @@ public sealed partial class Secrets
 
     protected override void Read()
     {
+        if (Selected is null)
+        {
+            return;
+        }
+
         string at = $"{Cluster}\n{Node}";
 
         if (at == _listedAt)
         {
+            SelectKind();
             return;
         }
 
@@ -61,6 +102,7 @@ public sealed partial class Secrets
     private void List()
     {
         Refusal = string.Empty;
+        _kept = [];
         Listed = [];
 
         if (!Role.MayOperate())
@@ -73,12 +115,23 @@ public sealed partial class Secrets
         if (Surface.TrySecrets(
             Node, Role.Caller, out IReadOnlyList<SecretRecord>? secrets, out string? refusal))
         {
-            Listed = secrets;
+            _kept = secrets;
+            SelectKind();
         }
         else
         {
             Refusal = Said(refusal);
         }
+    }
+
+    private void SelectKind()
+    {
+        Listed = Selected?.Kind is { } kind
+            ? [.. _kept.Where(secret => string.Equals(secret.Kind, kind, StringComparison.Ordinal))]
+            : _kept;
+        IReadOnlyDictionary<string, string> directions = Directions;
+        Listed = [.. Listed.Where(secret => IdentityDirection.Matches(
+            _direction, directions.GetValueOrDefault(secret.Name, string.Empty)))];
     }
 
     // The node's words as they came, where they say what they are; else a

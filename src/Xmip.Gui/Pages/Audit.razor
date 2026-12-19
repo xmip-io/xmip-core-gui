@@ -1,7 +1,6 @@
 @using Xmip.Gui.Surface
 @attribute [Route(ScopeLink.AuditPath)]
 @inherits ClusterView
-@inject ProgramAudit Audited
 @inject NavigationManager Nav
 
 <PageTitle>Xmip — Audit</PageTitle>
@@ -25,12 +24,20 @@
    breaks or that it is whole (ADR-0070 clause 5), then each part of the
    file no write finished: a sealed record, its write interrupted and in no
    chain, FAILED; the file's unfinished end, UNFINISHED. It reads no
-   payload, so an Observer may (ADR-0009, amendment 2026-09-06). The Audit
+   payload. The connected cluster applies its Operator permission gate. The Audit
    is a quick Report and stands under the Reports, its first crumb theirs
    and the bar's Reports the view in force (ADR-0052, amendment 2026-12-08;
    the owner, the same day: "Audit should only be under Reports, it is a
    Report of type"). *@
 <section class="drill audit">
+    <button type="button" class="act audit-refresh" @onclick="Refresh"
+            disabled="@Reading" title="Read the currently selected cluster's audit again">
+        Refresh
+    </button>
+    @if (Reading)
+    {
+        <p class="audit-opening" role="status">Reading the selected cluster's audit…</p>
+    }
     <nav class="crumbs" aria-label="Audit drill-down">
         @foreach ((string label, string href, string? title) in Trail)
         {

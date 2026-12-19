@@ -171,10 +171,10 @@ public sealed partial class AccentStylesheetTest
                 Names(rule, "var(--accent")
                 && rule.Selectors.Any(selector =>
                     selector.StartsWith(".topnav", StringComparison.Ordinal)
-                    || selector.StartsWith(".settings-cog", StringComparison.Ordinal))),
+                    || selector.StartsWith(".me-button", StringComparison.Ordinal))),
         ];
         Assert.Contains(bar, rule => rule.Selects(".topnav"));
-        Assert.Contains(bar, rule => rule.Selects(".settings-cog[aria-expanded=\"true\"]"));
+        Assert.Contains(bar, rule => rule.Selects(".me-button[aria-expanded=\"true\"]"));
         Assert.All(bar, rule =>
             Assert.DoesNotContain(rule.Values, value => PageAccent().IsMatch(value)));
     }

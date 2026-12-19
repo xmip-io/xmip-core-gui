@@ -1,0 +1,15 @@
+@page "/parties"
+@using Xmip.Gui.Surface
+@inherits ClusterView
+
+<PageTitle>Xmip — Parties</PageTitle>
+<ClusterChooser Cluster="@Cluster" />
+<PartyAdministration />
+
+@code {
+    protected override void Read()
+    {
+        // Central configuration is read by the administration component,
+        // independently of publication ticks.
+    }
+}

@@ -18,12 +18,15 @@ public partial class Cluster
     private const string Attention = "attention";
     private const string NodeRows = "nodes";
 
+    private static readonly Counted[] s_quantities =
+        [Counted.Streams, Counted.Messages, Counted.Bytes,
+            Counted.Retrying, Counted.Failed];
+
     private static readonly Stage[] s_stages =
     [
         .. ScopeTree.Stages.Select(word => new Stage(
             English.Stage(word),
             word,
-            ScopeTree.CountedAt(word),
             ScopeTree.Location(word) ?? word)),
     ];
 
@@ -34,17 +37,29 @@ public partial class Cluster
     private readonly Dictionary<string, FigureWatch> _watches = [with(StringComparer.Ordinal)];
 
     private string _watching = string.Empty;
+    private ProcessMonitor Lifecycle { get; set; } = ProcessMonitor.Unknown;
+    /// <summary>The explicitly chosen history period; no query means no default.</summary>
+    [SupplyParameterFromQuery(Name = HistoryQuery)]
+    public string? AskedHistoryPeriod { get; set; }
 
-    /// <summary>A stage of the message path, what it counts — the tree's own
-    /// (ADR-0027 clause 5), read from ScopeTree, so the card and the figures
-    /// cannot name different things — and what a thing configured at it is
-    /// called.</summary>
-    private sealed record Stage(string Name, string Word, Counted Counted, string Location);
+    private string HistoryPeriod => AskedHistoryPeriod ?? string.Empty;
+
+    private readonly ConfiguredTopology _configuration = new();
+
+    private sealed record Stage(string Name, string Word, string Location);
 
     // A stage card's items, and what they count: each thing of the kind the
     // stage configures, on every node (ADR-0027, amendment 2026-12-09).
     private static string ItemsSaid(Stage stage, string items) =>
-        $"{items} — each {stage.Location} configured on every node";
+        $"{items} — {stage.Name} inventory in the selected cluster; health from live records";
+
+    private static string BytesSaid(Stage stage, Figures figures) =>
+        $"Payload bytes at {stage.Name}: {figures.Bytes?.ToString() ?? "not published"}; "
+        + "successful payloads, excluding framing and failed attempts; 1 KB = 1,000 B";
+
+    private static string RateSaid(Counted kind, Figures figures) =>
+        $"Total: {figures.Of(kind)?.ToString() ?? "not published"} {English.Kind(kind)}; "
+        + "activity measured between publications, with the time unit selected automatically";
 
     // A link from any view, a crumb, a row or the leaf of a Why lands the
     // drill at that scope (ADR-0052 amendment 2026-09-14: links end where the
@@ -87,6 +102,8 @@ public partial class Cluster
 
     private string Focus { get; set; } = ScopeTree.Root;
 
+    private string? NodeGroup { get; set; }
+
     // What the last Pause or Resume came to, and the section it was pressed
     // in: said above that section's rows, a refusal in red (ActAnswer).
     // Until 2026-12-09 the answer was dropped, so a press the node refused
@@ -103,12 +120,15 @@ public partial class Cluster
             ? "Nothing here matches the filter."
             : Selected is null
                 ? "Nothing needs attention."
-                : $"No {Selected.Name.ToLowerInvariant()} configured on any node.";
+                : "No live records published for this stage.";
 
     /// <inheritdoc />
     protected override void Read()
     {
-        Index = Surface.Index();
+        ClusterDisplay display = new(Surface);
+        TopologySnapshot topology = display.Topology(_configuration.Read(
+            Surfaces.ConfigurationFile(Asked), Surface, Surface.Topology()));
+        Index = display.HealthIndex(Surface.Index());
         Top = Surface.Root();
         Refilter(Index);
         All = Index.Health(ScopeTree.Root);
@@ -119,14 +139,23 @@ public partial class Cluster
             ? RequestedScope
             : Top;
 
-        Nodes = Surface.NodeScopes();
+        TopologyNode[] configuredNodes = [.. topology.Nodes.Where(node =>
+            node.Kind == TopologyNodeKind.Node)];
+        Nodes = _configuration.Views is null
+            ? [.. Surface.NodeScopes().Where(display.Shows)]
+            : [.. configuredNodes.Select(node => node.Scope)];
+        NodeGroup = ClusterDisplay.NodeGroup(Top, Nodes);
+        ReadLifecycle();
         ByNode = Nodes.ToDictionary(
             node => node,
             node => Index.Health(node),
             StringComparer.Ordinal);
         Purposes = Nodes.ToDictionary(
             node => node,
-            node => Surface.Capability(ScopeTree.Node(node)).Purpose(),
+            node => _configuration.Views is null
+                ? Surface.Capability(ScopeTree.Node(node)).Purpose()
+                : NodeCapability.Started($"{ScopeTree.Node(node)}="
+                    + configuredNodes.First(item => item.Scope == node).Roles).Purpose(),
             StringComparer.Ordinal);
         ByStage = ScopeTree.Stages.ToDictionary(
             stage => stage,
@@ -136,16 +165,35 @@ public partial class Cluster
         Watch();
     }
 
+    private string Items(Stage stage, IReadOnlyList<HealthRecord> records)
+    {
+        string kind = stage.Word == "receive" ? "receive-location"
+            : stage.Word == "process" ? "work-process" : "send-port";
+        if (_configuration.Views?.Of(kind) is { } configured)
+        {
+            return configured.Entries.Count == 0 ? "none configured"
+                : $"{configured.Title} ×{configured.Entries.Count} · {English.Rollup(records)}";
+        }
+
+        int locations = Surface.Locations(stage.Word).Count;
+        string unplaced = Surface.NoWorkProcessPlaced(stage.Word)
+            ? $" · {English.NoWorkProcess}" : string.Empty;
+        return locations == 0 ? "configuration not published"
+            : $"{stage.Location} ×{locations}{unplaced} · {English.Rollup(records)}";
+    }
+
     // A node row's title: its purpose, or no title where nothing is said.
     private string? Purpose(string nodeScope) =>
         Purposes.GetValueOrDefault(nodeScope) is { Length: > 0 } said ? said : null;
 
-    private FigureWatch Watch(Stage stage)
+    private FigureWatch Watch(Stage stage) => Watch(stage.Word);
+
+    private FigureWatch Watch(string key)
     {
-        if (!_watches.TryGetValue(stage.Word, out FigureWatch? watch))
+        if (!_watches.TryGetValue(key, out FigureWatch? watch))
         {
             watch = new FigureWatch();
-            _watches[stage.Word] = watch;
+            _watches[key] = watch;
         }
 
         return watch;
@@ -163,9 +211,24 @@ public partial class Cluster
 
         DateTimeOffset now = Clock.GetUtcNow();
 
+        ScopeIndex publication = Surface.Index();
         foreach (Stage stage in s_stages)
         {
-            Watch(stage).See(Surface.Stage(stage.Word), now, Index.Revision);
+            Watch(stage).SeeGroup(stage.Word,
+                publication.StageScopes(stage.Word).Select(Surface.Figures), now, Index.Revision);
+        }
+
+        HashSet<string> scopes = [with(StringComparer.Ordinal), .. Nodes, Focus,
+            .. Index.Branches(Focus).Select(branch => branch.Scope)];
+        foreach (string scope in scopes)
+        {
+            Watch(scope).See(Surface.Figures(scope), now, Index.Revision);
+        }
+
+        foreach (string key in _watches.Keys.Where(key => !scopes.Contains(key)
+            && !s_stages.Any(stage => stage.Word == key)).ToArray())
+        {
+            _watches.Remove(key);
         }
     }
 

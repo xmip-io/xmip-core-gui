@@ -6,31 +6,32 @@
    the order the operator arranged them, else in the owner's order of usage
    and need (ADR-0052, amendment 2026-12-14; BarOrder holds the rule).
    Administration holds the shared management views and what the host adds
-   through Links. Settings holds only the operator's own preferences. Who is at the
-   keyboard and the role they hold are the status bar's since 2026-11-25
-   (StatusBar; ADR-0052, amendment of that date).
+   through Links. Me holds the operator's identity, rights and preferences. Who is at the
+   keyboard and the role they hold moved here on 2026-12-15
+   (MeMenu; ADR-0052, amendment of that date).
 
    An operator drags a view onto another to put it there, or chooses
-   Arrange in Settings for a ‹ and a › beside each view, the keyboard's way,
+   Arrange in Me for a ‹ and a › beside each view, the keyboard's way,
    and Reset there for the default (ADR-0052, amendment 2026-12-08: the
    owner moved both off the bar); the order is kept by the host's store
    (IPreferenceStore), a cookie for a browser, a local TOML file for the
-   desktop, and the first view is where the bare address opens. The cog at
+   desktop, and the first view is where the bare address opens. The Me menu at
    the bar's end opens the operator's own settings, the theme, the accent
-   color and Visualize Integration among them, kept by the same store (Settings;
+   color among them, kept by the same store (MeMenu;
    ADR-0052, amendments 2026-11-25 and 2026-12-08). The logo is the brand's
    green whatever color is chosen.
    Arranging and the settings are a view of one's own, no act on Xmip, so
    every role may.
 
-   The views are one strip between the logo and the cog: no label wraps,
+   The views are one strip between the logo and the Me menu: no label wraps,
    and where the bar runs out of room the strip wraps onto further rows,
    whole links moving down, and the bar grows in height (the owner,
    2026-12-08: *Better if the whole row splits into multiple rows than just
-   a header, link*), so nothing overlaps and the cog's panel is never
+   a header, link*), so nothing overlaps and the Me menu's panel is never
    clipped (xmip.css, .topnav-views). *@
 <nav class="topnav">
-    <img class="logo" src="_content/Xmip.Gui/xmip-logo.png" alt="Xmip" />
+    <NavigationDropdown Menu="FileMenu" Logo="true" Open="@(_openMenu == "xmip")"
+                        OpenChanged="SetOpen" />
     <div class="topnav-views">
         @foreach ((BarTab tab, int at) in Order.Select((tab, at) => (tab, at)))
         {
@@ -73,11 +74,29 @@
             </span>
         }
     </div>
-    @if (_openMenu is not null && _openMenu != "settings")
+    @if (CanVisualize)
+    {
+        <button type="button" class="visualize-button"
+                aria-label="@VisualizationState" aria-pressed="@(Visualizing ? "true" : "false")"
+                title="@VisualizationSaid" @onclick="ToggleVisualization">
+            <svg class="visualize-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="9" />
+                @if (Visualizing)
+                {
+                    <path d="M9 8 V16 M15 8 V16" />
+                }
+                else
+                {
+                    <path d="M10 8 L16 12 L10 16 Z" />
+                }
+            </svg>
+        </button>
+    }
+    @if (_openMenu is not null && _openMenu != "me")
     {
         <div class="nav-menu-backdrop" aria-hidden="true" @onclick="() => SetOpen(null)"></div>
     }
-    <Settings @bind-Arranging="_arranging" Reset="() => Keep(null)"
-              Open="@(_openMenu == "settings")"
-              OpenChanged="SettingsOpened" />
+    <MeMenu @bind-Arranging="_arranging" Reset="() => Keep(null)"
+              Open="@(_openMenu == "me")"
+              OpenChanged="MeOpened" />
 </nav>

@@ -38,7 +38,8 @@
                 @English.Figure(SelectedLink.Volume)
             </dd>
             <dt>Rate</dt><dd title="Published traffic rate per second">
-                @English.Rate(SelectedLink.Rate)
+                @(SelectedLink.CountsStreams ? English.LinkRate(SelectedLink)
+                    : English.Rate(SelectedLink.Rate))
             </dd>
             <dt>Latency</dt><dd title="Published latency in milliseconds">
                 @($"{SelectedLink.LatencyMilliseconds:0.##} ms")
@@ -88,8 +89,8 @@
                 </dd>
             }
             <dt>Origin</dt><dd>@English.Name(FocusNode.Origin)</dd>
-            <dt>Load</dt><dd title="Published load of this node">
-                @English.Percent(FocusNode.Load)
+            <dt>Load</dt><dd title="Peak resource pressure since the previous publication">
+                @(FocusNode.HasLoad ? English.Percent(FocusNode.Load) : "Unavailable")
             </dd>
             @* What moved through it, per second over its publisher's window,
                in words: never a share (ADR-0052, amendment 2026-11-10). *@

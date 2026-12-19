@@ -24,6 +24,8 @@ public sealed partial class ReportsViewTest
     {
         Hosting(desktop: false);
         ReportHosting.Named(Services, Named(s_configured.Path), _place.Path);
+        Services.GetRequiredService<ClusterSurfaces>()
+            .WithConfigurationFiles([s_configured.Path], _place.Path);
         ReportEntry quest = Probing(ReportCatalog.List(Audit));
 
         IRenderedComponent<Reports> page = At(

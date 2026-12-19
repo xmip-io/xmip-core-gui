@@ -53,11 +53,7 @@ public sealed partial class Audit
     {
         // A view asked for a cluster, and for no one in it, stands at that
         // cluster: the scope its publisher publishes at, never a name.
-        string? location = AskedLocation;
-        if (location is null && AskedHost is null && Asked is not null)
-        {
-            location = Surface.Root();
-        }
+        string? location = AskedLocation ?? Surface.Root();
 
         Asking = new AuditQuery
         {
@@ -76,36 +72,8 @@ public sealed partial class Audit
             Verify = string.Equals(AskedVerify, "yes", StringComparison.Ordinal),
         };
 
-        try
-        {
-            if (Audited.TryRead(
-                Asking with { Limit = Shown }, out AuditRead? found, out string? refusal))
-            {
-                Found = found;
-                Said = found.File.Length == 0 ? English.NoAuditDirectory() : Remote;
-            }
-            else
-            {
-                Found = null;
-                Said = refusal;
-            }
-        }
-        catch (Exception unread) when (unread is IOException or InvalidOperationException)
-        {
-            Found = null;
-            Said = $"NATIVE — the audit cannot be read here: {unread.Message}";
-        }
+        QueueRead(Asking with { Limit = Shown });
     }
-
-    // A cluster that runs on another machine keeps its audit there: what this
-    // view reads is this machine's, and it says so — read from what the
-    // surface says of where its cluster runs, never its kind
-    // (IOperatorSurface.Elsewhere; ADR-0052, amendment 2026-12-09).
-    private string Remote =>
-        Surface.Elsewhere is { Length: > 0 } elsewhere
-            ? $"REMOTE — {elsewhere}, whose audit stays there; what is shown is the audit "
-              + "of the machine this host runs on."
-            : string.Empty;
 
     // Each crumb, and its tooltip where it has one: the cluster's, as every
     // surface names it (ADR-0028, amendment 2026-11-28). The Reports come
@@ -123,7 +91,7 @@ public sealed partial class Audit
                 Offset = 0,
             };
             yield return ("reports", ScopeLink.Reports(Carried), null);
-            yield return ("audit", ScopeLink.Audit(top), null);
+            yield return ("audit", Link(top), null);
 
             if (Asking.Host is { Length: > 0 } host)
             {

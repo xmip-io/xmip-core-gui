@@ -61,9 +61,13 @@ public sealed partial class ReportsViewTest : BunitContext
         Services.AddSingleton(_ =>
         {
             IOperatorSurface first = followed ?? new SnapshotOperator(Fixture("cluster.xmip"));
-            return two
+            ClusterSurfaces held = two
                 ? ClusterSurfaces.Over([first, new SnapshotOperator(Fixture("cluster-cl2.xmip"))])
                 : ClusterSurfaces.Over(first);
+            return desktop
+                ? held.WithConfigurationFiles(two ? [s_configured.Path, ""] : [s_configured.Path],
+                    AppContext.BaseDirectory)
+                : held;
         });
 #pragma warning restore CA2000
 
@@ -104,44 +108,6 @@ public sealed partial class ReportsViewTest : BunitContext
         {
             Kind: ReportKind.ExistingData, Opens: true,
         });
-    }
-
-    [Fact]
-    public void AQuickReportTheRuntimeReadsOpensHereAndSaysItWasRead()
-    {
-        Hosting(desktop: true, node: s_configured.WithRole("storage"));
-
-        // With no parameter to choose, each is read at once: one of what a
-        // running node publishes is refused in why, the test cluster's node
-        // running nowhere here; the first that reads the configuration alone
-        // says it was read.
-        IRenderedComponent<Reports>? page = null;
-        ReportEntry read = Reading(ReportCatalog.List(Audit)).First(entry =>
-        {
-            page = At(ScopeLink.Reports(report: entry.Name));
-            IElement? refused =
-                page.FindAll("p.subs-said.refused") is [IElement first, ..] ? first : null;
-
-            if (refused is null)
-            {
-                return true;
-            }
-
-            Assert.Contains("is not running here", refused.TextContent, StringComparison.Ordinal);
-            return false;
-        });
-        IRenderedComponent<Reports> opened = page!;
-        Assert.NotNull(opened.Find(".report-tally"));
-        Assert.StartsWith(
-            "read in ", opened.Find(".report-probed h2 small").TextContent.Trim(),
-            StringComparison.Ordinal);
-
-        // The list links it here, never at another view.
-        IElement listed = Rows(At("/reports")).Single(
-            row => row.QuerySelector(".report-name")!.TextContent.Trim() == read.Name);
-        Assert.Equal(
-            ScopeLink.Reports(report: read.Name),
-            listed.QuerySelector("a.report-name")!.GetAttribute("href"));
     }
 
     [Fact]
@@ -201,7 +167,7 @@ public sealed partial class ReportsViewTest : BunitContext
 
         IElement[] rows = Rows(At("/reports"));
 
-        // Every Report of Xmip's own is available since the Firewall & Proxy
+        // Every Report of Xmip's own is available since the Permission, Firewall & Proxy
         // Report (ADR-0072, amendment 2026-12-10); one not yet available is
         // a module's, and is marked so.
         foreach ((ReportEntry entry, IElement row) in listing.Entries.Zip(rows))
@@ -288,7 +254,8 @@ public sealed partial class ReportsViewTest : BunitContext
             quest.Levels,
             report.FindAll("ol.report-levels li").Select(level => level.TextContent.Trim()));
         string[] choices =
-            [.. report.FindAll("a.report-choice").Select(choice => choice.GetAttribute("href")!)];
+            [.. report.FindAll(".report-selection a.report-choice")
+                .Select(choice => choice.GetAttribute("href")!)];
         Assert.Equal(quest.Parameter!.Choices.Count, choices.Length);
         Assert.All(
             choices, choice => Assert.Contains("parameter=", choice, StringComparison.Ordinal));

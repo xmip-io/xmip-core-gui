@@ -9,7 +9,8 @@ namespace Xmip.Gui.Test;
 
 /// <summary>
 /// Where a view shows the cluster's name, it shows the short name its
-/// publisher says, the tooltip carrying the rest, Web and Desktop alike
+/// publisher says, Web and Desktop alike. The selector names its configuration
+/// file in the tooltip; the other cluster labels carry the remaining metadata
 /// (ADR-0028 and ADR-0052, amendments 2026-11-28): the status bar, each
 /// cluster in the chooser, and the drill's cluster crumb. The link keeps the
 /// cluster's name, the one its file declares. Rendered over the test cluster's fixture
@@ -53,8 +54,10 @@ public sealed class ShortNameViewTest : BunitContext
         Assert.Equal(
             ["Ab", second],
             page.FindAll("a.cluster-pick").Select(pick => pick.TextContent.Trim()));
-        Assert.Equal(title, page.FindAll("a.cluster-pick")[0].GetAttribute("title"));
-        Assert.Equal($"cluster {second}", page.FindAll("a.cluster-pick")[1].GetAttribute("title"));
+        Assert.Equal("Cluster: a-file.xmip, c/a-file.xmip",
+            page.FindAll("a.cluster-pick")[0].GetAttribute("title"));
+        Assert.Equal("Cluster: filename and path not published",
+            page.FindAll("a.cluster-pick")[1].GetAttribute("title"));
         Assert.Contains(
             $"cluster={s_names.Name}", page.FindAll("a.cluster-pick")[0].GetAttribute("href"),
             StringComparison.Ordinal);

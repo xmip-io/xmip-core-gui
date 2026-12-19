@@ -5,14 +5,23 @@ namespace Xmip.Gui.Surface;
 public sealed record NavigationMenu(
     BarTab Tab, IReadOnlyList<BarTab> Entries, bool IsDirect = true)
 {
+    /// <summary>Related destinations reached through a submenu.</summary>
+    public IReadOnlyList<NavigationMenu> Groups { get; init; } = [];
+
+    /// <summary>Every destination in this menu and its submenus.</summary>
+    public IEnumerable<BarTab> Destinations =>
+        Entries.Concat(Groups.SelectMany(group => group.Destinations));
+
     /// <summary>The approved task order, shared by every host.</summary>
     public static IReadOnlyList<NavigationMenu> All { get; } =
     [
         Direct(new("monitor", "/monitor", "Monitor",
-            Said: "Watch the cluster's health and what Receive, Work Process and Send carry")),
+            Said: "Watch the cluster's health and what Receive, Work Process and Send carry",
+            Visualizes: true)),
         Direct(new("dead-messages", "/dead-messages", "Dead Message Queue", "DMQ")),
         Direct(new("topology", "/topology", "Topology",
-            Said: "Explore configured and observed communication between nodes and Parties")),
+            Said: "Explore configured and observed communication between nodes and Parties",
+            Visualizes: true)),
         Direct(new("instances", "/instances", "Instances",
             Said: "Inspect the instances held by Work Processes and their Journeys")),
         Direct(new("subscriptions", "/subscriptions", "Subscriptions",
@@ -28,15 +37,26 @@ public sealed record NavigationMenu(
         [
             new("configuration", "/configuration", "View configuration",
                 Said: "Browse the published cluster tree and open a scope in the other views"),
-            new("configure", "/configure", "Edit cluster",
-                Said: "Edit cluster.xmip, its nodes and artifacts", HostOnly: true),
-            new("secrets", "/secrets", "Secrets",
-                Said: "Manage named secrets kept by nodes; stored values are never shown"),
-            new("certificate", "/certificate", "My certificate",
-                Said: "Your own certificate, with its key kept on this device", HostOnly: true),
-            new("authority", "/authority", "Certificate authority",
-                Said: "The cluster's certificate authority, kept on this machine", HostOnly: true),
-        ], IsDirect: false),
+            new("cluster-files", "/cluster-files", "Cluster configurations",
+                Said: "Open cluster configurations read-only and edit their source in VS Code"),
+            new("parties", "/parties", "Parties",
+                Said: "Manage central incoming, outgoing and bidirectional identities"),
+        ], IsDirect: false)
+        {
+            Groups =
+            [
+                new(new("secrets", "/secrets", "Secrets",
+                    Said: "Manage passwords, keys, held certificates and other secrets"),
+                [
+                    .. SecretSection.All.Select(section => new BarTab(
+                        section.Word, section.Href, section.Name, Said: section.Said)),
+                    new("certificate", "/certificates", "Held certificates",
+                        Said: "Certificates by type and role: operators, nodes, "
+                            + "servers and authorities",
+                        HostOnly: true),
+                ], IsDirect: false),
+            ],
+        },
     ];
 
     private static NavigationMenu Direct(BarTab tab, params BarTab[] children) =>
@@ -52,7 +72,7 @@ public sealed record NavigationMenu(
                 return menu;
             }
 
-            foreach (BarTab entry in menu.Entries)
+            foreach (BarTab entry in menu.Destinations)
             {
                 if (word.SequenceEqual(entry.Word))
                 {

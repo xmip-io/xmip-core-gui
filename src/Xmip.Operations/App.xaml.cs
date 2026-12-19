@@ -10,10 +10,12 @@ public sealed partial class App : Application
 #pragma warning restore CA1724
 {
     private readonly ProgramAudit _audit;
+    private readonly MonitorTray _status;
 
-    public App(ProgramAudit audit)
+    public App(ProgramAudit audit, MonitorTray status)
     {
         _audit = audit;
+        _status = status;
         InitializeComponent();
     }
 
@@ -30,11 +32,18 @@ public sealed partial class App : Application
         });
 
         Window window = new(new ContentPage { Content = view }) { Title = "Xmip Operations" };
+        if (OperatingSystem.IsWindows())
+        {
+            window.Created += async (_, _) => await _status.AttachAsync(window);
+        }
 
         // The desktop stops when its one window goes (ADR-0062: what a
         // program started and stopped).
         window.Destroying += (_, _) =>
+        {
+            _status.Dispose();
             _audit.Record("stop", AuditPhase.Finished, AuditSeverity.Information);
+        };
 
         return window;
     }

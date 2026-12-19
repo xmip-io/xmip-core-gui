@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Components;
 using Xmip.Abi.Operate;
 using Xmip.Operate;
 
@@ -28,6 +29,37 @@ public sealed partial class Authority
     private string _said = string.Empty;
     private AuthorityState? _state;
     private bool _busy;
+
+    /// <summary>The certificate role selected under Certificates.</summary>
+    [SupplyParameterFromQuery(Name = "purpose")]
+    public string? Purpose { get; set; }
+
+    private string Heading => Purpose switch
+    {
+        "node" => "Node certificates",
+        "receive" => "Receive/server certificates",
+        _ => "Certificate authorities",
+    };
+
+    private IEnumerable<AuthorityRecord> Issued
+    {
+        get
+        {
+            if (_state is not { } state)
+            {
+                yield break;
+            }
+
+            foreach (AuthorityRecord record in state.Issued)
+            {
+                if (string.IsNullOrEmpty(Purpose)
+                    || string.Equals(record.Purpose, Purpose, StringComparison.Ordinal))
+                {
+                    yield return record;
+                }
+            }
+        }
+    }
 
     private static RuntimeCertificates Certificates => RuntimeLibrary.Rules.Certificates;
 

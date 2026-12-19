@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Xmip.Abi.Operate;
@@ -15,35 +16,57 @@ public partial class TopologyGraph
 {
     // The open node itself, where a line ends at it rather than at one of its
     // children: the top of its frame.
-    private static readonly Spot s_focusEdge = new(500D, 8D);
+    private Spot FocusEdge => new(Frame.Left + (Frame.Width / 2D), Frame.Top);
 
     // What lies outside the open node, to the right of its frame, halfway
     // down the map.
-    private static readonly Spot s_outside = new(920D, 435D);
+    private Spot Outside => new(Frame.Left + Frame.Width + 90D,
+        (Frame.Top + Frame.Bottom) / 2D, 60D, 30D);
 
-    // The relations the legend names: each but traffic no relation explains.
+    // The message-path relations the legend names; traffic names no relation.
     private static readonly TopologyRelation[] s_relations =
-        [.. Enum.GetValues<TopologyRelation>().Where(one => one != TopologyRelation.Traffic)];
+        [.. Enum.GetValues<TopologyRelation>().Where(one =>
+            one != TopologyRelation.Traffic && ClusterDisplay.ShowsRelation(one))];
 
     // Every node of the snapshot by its id; the first where an id repeats.
     private Dictionary<string, TopologyNode> _nodeById = [with(StringComparer.Ordinal)];
 
     // A place on the canvas a line may end at: a drawn node, the open node's
     // frame, or the marker for what lies outside it.
-    private record Spot(double X, double Y);
+    private record Spot(double X, double Y, double HalfWidth = 0D, double HalfHeight = 0D);
 
-    private sealed record PlacedNode(TopologyNode Node, double X, double Y) : Spot(X, Y);
+    private sealed record PlacedNode(TopologyNode Node, double X, double Y)
+        : Spot(X, Y, 56D, 30D);
 
     private sealed record RenderedLink(
         CommunicationLink Link,
         Spot From,
         Spot To,
-        int Index);
+        int Index)
+    {
+        public List<CommunicationLink> Members { get; } = [Link];
+
+        public List<Spot> Route { get; set; } = [];
+
+        public bool SmoothDirect { get; set; }
+
+        public bool SmoothHorizontal { get; set; }
+
+        public List<CurvePart> Curves { get; set; } = [];
+
+        public List<CurveSample> Samples { get; set; } = [];
+
+        public bool StorageAccess { get; init; }
+
+        public bool FromBoundary { get; init; }
+
+        public CommunicationLink Selected { get; set; } = Link;
+    }
 
     // The open node's frame: wide, or narrowed where Parties are drawn so they
     // stand outside it — a Party is not part of what it sends to or is
     // delivered by (ADR-0052, amendment 2026-09-29).
-    private sealed record Extent(int Left, int Width);
+    private sealed record Extent(int Left, int Width, double Top = 8D, double Bottom = 852D);
 
     /// <summary>The configured and observed topology to draw.</summary>
     [Parameter]
@@ -58,9 +81,9 @@ public partial class TopologyGraph
     [Parameter]
     public string? SelectedId { get; set; }
 
-    /// <summary>Whether the operator turned Visualize Integration Off in
-    /// Settings (<see cref="Choices.VisualizeIntegration"/>): the pulses
-    /// stand along their lines, and a busy node's ring stands still.</summary>
+    /// <summary>Whether the operator turned Visualize Integration Off on
+    /// the main bar (<see cref="Choices.VisualizeIntegration"/>): the pulses
+    /// stand along their lines, and a busy node's highlighted box stays still.</summary>
     [Parameter]
     public bool MotionPaused { get; set; }
 
@@ -72,18 +95,9 @@ public partial class TopologyGraph
     [Parameter]
     public EventCallback<CommunicationLink> OnSelectLink { get; set; }
 
-    /// <summary>Controls the page adds beside the canvas's zoom controls.</summary>
+    /// <summary>Drawing scale in percent; zero fits the map to its viewport.</summary>
     [Parameter]
-    public RenderFragment? Tools { get; set; }
-
-    // A readable drawing by default; fitting the whole map is an explicit
-    // choice. The level stays put when a new publication arrives.
-    private int Zoom { get; set; } = 100;
-
-    private void ZoomBy(int change)
-    {
-        Zoom = Math.Clamp((Zoom == 0 ? 100 : Zoom) + change, 50, 200);
-    }
+    public int Zoom { get; set; } = 100;
 
     private Extent Frame { get; set; } = new(150, 700);
 
@@ -94,9 +108,26 @@ public partial class TopologyGraph
     // stands is the layout's, never a sort of the labels.
     private IReadOnlyList<TopologyNode> VisibleNodes { get; set; } = [];
 
-    private IReadOnlyList<PlacedNode> PlacedNodes { get; set; } = [];
+    private List<PlacedNode> PlacedNodes { get; set; } = [];
 
-    private IReadOnlyList<RenderedLink> RenderedLinks { get; set; } = [];
+    private List<RenderedLink> RenderedLinks { get; set; } = [];
+
+    // The legend explains this drawing, not patterns its publisher never uses.
+    private IEnumerable<CommunicationPattern> ShownPatterns()
+    {
+        HashSet<CommunicationPattern> used = [];
+        foreach (RenderedLink line in RenderedLinks)
+        {
+            used.Add(line.Link.Pattern);
+        }
+        foreach (CommunicationPattern pattern in Enum.GetValues<CommunicationPattern>())
+        {
+            if (used.Contains(pattern))
+            {
+                yield return pattern;
+            }
+        }
+    }
 
     // The band each line and each node was drawn in, by id, kept from one
     // round read to the next: a rate read a little each side of a band's
@@ -122,7 +153,10 @@ public partial class TopologyGraph
             ? new Extent(170, 660)
             : new Extent(150, 700);
         PlacedNodes = Placed();
+        Frame = Framed();
+        PlaceStorage();
         RenderedLinks = Rendered();
+        Bounds = Bounded();
         LinkBands = Banded(Snapshot.Links.Select(link => (link.Id, link.Rate)), LinkBands);
         NodeBands = Banded(Snapshot.Nodes.Select(node => (node.Id, node.Activity)), NodeBands);
     }
@@ -167,9 +201,11 @@ public partial class TopologyGraph
         Dictionary<string, PlacedNode> positions =
             PlacedNodes.ToDictionary(item => item.Node.Id, StringComparer.Ordinal);
         List<RenderedLink> links = [];
+        Dictionary<(Spot, Spot), RenderedLink> storage = [];
 
-        // One line per link id, as one box per node id: the id keeps the
-        // line's element from round to round.
+        // Semantic links keep their ids between rounds. Client storage
+        // reads and writes share the active store's cluster connection.
+        _activeStores.Clear();
         foreach (CommunicationLink link in Snapshot.Links.DistinctBy(each => each.Id))
         {
             Spot? from = Representative(link.From, positions);
@@ -182,14 +218,55 @@ public partial class TopologyGraph
                 continue;
             }
 
-            links.Add(new RenderedLink(link, from, to, links.Count));
+            bool access = StorageLink(link) && link.Relation != TopologyRelation.CopiesTo;
+            bool boundary = false;
+            if (access && Focus?.Kind == TopologyNodeKind.Cluster)
+            {
+                Spot endpoint = link.Relation == TopologyRelation.WritesInto ? to : from;
+                if (endpoint is PlacedNode store && IsStore(store.Node))
+                {
+                    _activeStores.Add(store.Node.Id);
+                    from = StorageOrigin;
+                    to = store;
+                    boundary = true;
+                }
+            }
+            if (access && (storage.TryGetValue((from, to), out RenderedLink? existing)
+                || storage.TryGetValue((to, from), out existing)))
+            {
+                existing.Members.Add(link);
+                existing.Selected = ScopeTree.WorstFirst(existing.Members, member =>
+                    new HealthRecord(member.Id, member.State, 0, member.Evidence,
+                        Snapshot.Observed))[0];
+                continue;
+            }
+
+            RenderedLink rendered = new(link, from, to, links.Count)
+            {
+                StorageAccess = access,
+                FromBoundary = boundary,
+                SmoothDirect = boundary,
+            };
+            links.Add(rendered);
+            if (access)
+            {
+                storage.Add((from, to), rendered);
+            }
         }
 
+        foreach (RenderedLink line in links)
+        {
+            line.Route = line.FromBoundary
+                ? [line.From, StorageEnd(line.To)]
+                : Routed(line);
+            line.Curves = CurvesFor(line);
+            line.Samples = Sampled(line.Curves);
+        }
         return links;
     }
 
-    private static bool Leaves(RenderedLink link) =>
-        link.From == s_outside || link.To == s_outside;
+    private bool Leaves(RenderedLink link) =>
+        link.From == Outside || link.To == Outside;
 
     // A link between things that are closed is drawn between the drawn
     // ancestors that hold them: node to node while the stages are closed.
@@ -210,7 +287,7 @@ public partial class TopologyGraph
 
             if (current == Focus?.Id)
             {
-                return s_focusEdge;
+                return FocusEdge;
             }
 
             current = _nodeById.TryGetValue(current, out TopologyNode? node)
@@ -218,14 +295,34 @@ public partial class TopologyGraph
                 : null;
         }
 
-        return Focus is null ? null : s_outside;
+        return Focus is null ? null : Outside;
     }
 
     // A line as a reader of the screen hears it: what it is, between what,
     // and what passes over it.
     private string Named(CommunicationLink link) =>
         $"Select {English.Name(link.Pattern)} from {Label(link.From)} to {Label(link.To)}: "
-        + English.Traffic(link);
+        + English.Traffic(link) + ". " + English.MoodTooltip(link.State, link.Evidence);
+
+    private string Named(RenderedLink link)
+    {
+        StringBuilder text = new();
+        foreach (CommunicationLink member in link.Members)
+        {
+            if (text.Length > 0)
+            {
+                text.AppendLine();
+            }
+            text.Append(Named(member));
+        }
+        return text.ToString();
+    }
+
+    private bool ExternalLink(CommunicationLink link) =>
+        (_nodeById.TryGetValue(link.From, out TopologyNode? from)
+            && from.Kind == TopologyNodeKind.Party)
+        || (_nodeById.TryGetValue(link.To, out TopologyNode? to)
+            && to.Kind == TopologyNodeKind.Party);
 
     private string Label(string id) =>
         _nodeById.TryGetValue(id, out TopologyNode? node) ? node.Label : id;
@@ -235,9 +332,16 @@ public partial class TopologyGraph
 
     // Its mood, its origin, its pattern and how its ends are related: each a
     // class the stylesheet paints a channel of its own by.
-    private static string LinkClass(CommunicationLink link) =>
+    private bool StorageLink(CommunicationLink link) =>
+        link.Relation is TopologyRelation.WritesInto or TopologyRelation.CopiesTo
+        || (link.Relation == TopologyRelation.HandsWorkTo
+            && _nodeById.TryGetValue(link.From, out TopologyNode? node)
+            && IsStore(node));
+
+    private string LinkClass(CommunicationLink link) =>
         $"topology-link {MoodClass.Of(link.State)} {English.Word(link.Origin)} "
-        + $"{English.Word(link.Pattern)} {English.Word(link.Relation)}";
+        + $"{English.Word(link.Pattern)} {English.Word(link.Relation)}"
+        + (StorageLink(link) ? " storage" : "");
 
     // How fast a node pulses is what moved through it, in the band it was
     // drawn in: a class xmip.css gives its --activity by, never an inline
@@ -246,6 +350,7 @@ public partial class TopologyGraph
     private string NodeClass(TopologyNode node) =>
         $"topology-node {English.Word(node.Kind)} {MoodClass.Of(node.State)} "
         + English.Word(node.Origin)
+        + (node.HasFailure ? " fault" : "")
         + (NodeBand(node) > 0 ? " active" : "")
         + $" activity-{NodeBand(node)}"
         + (node.Id == SelectedId ? " selected" : "");
@@ -254,9 +359,17 @@ public partial class TopologyGraph
     // mood, what the mood means (English.Meaning, the runtime's words) and
     // its evidence, on one line; and a node of the cluster what it is for, by
     // the roles it declares, a role a line beneath (English.Purpose).
-    private static string Title(TopologyNode node) =>
-        $"{node.Label}: {English.Kind(node)}, {English.Mood(node.State)}. "
-        + $"{English.Meaning(node.State)} {node.Evidence}".TrimEnd()
+    private string Title(TopologyNode node) =>
+        (node.Origin == TopologyOrigin.Configured
+            ? $"{node.Label}: {English.Kind(node)}, configured; live status unavailable. "
+                + node.Evidence
+            : $"{node.Label}: {English.Kind(node)}, {English.Mood(node.State)}. "
+                + $"{English.Meaning(node.State)} {node.Evidence}".TrimEnd())
+        + (node.Kind is TopologyNodeKind.Node or TopologyNodeKind.Party
+            ? node.HasLoad ? $" Peak pressure {English.Percent(node.Load)}."
+                : " Peak pressure unavailable."
+            : string.Empty)
+        + (StorageBadge(node) is { } badge ? $" {badge}." : string.Empty)
         + (node.Kind == TopologyNodeKind.Node ? $"\n{English.Purpose(node.Roles)}" : string.Empty);
 
     private static string Transform(Spot node) =>

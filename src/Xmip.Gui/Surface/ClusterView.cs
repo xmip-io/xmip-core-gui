@@ -24,6 +24,15 @@ namespace Xmip.Gui.Surface;
 /// </remarks>
 public abstract class ClusterView : ComponentBase, IDisposable
 {
+    /// <inheritdoc />
+    protected override void OnInitialized() => Surfaces.Changed += SelectionChanged;
+
+    private void SelectionChanged(object? sender, EventArgs change) => _ = InvokeAsync(() =>
+    {
+        OnParametersSet();
+        StateHasChanged();
+    });
+
     /// <summary>The name the address gives the cluster in view.</summary>
     public const string Query = "cluster";
 
@@ -118,6 +127,7 @@ public abstract class ClusterView : ComponentBase, IDisposable
     {
         if (disposing)
         {
+            Surfaces.Changed -= SelectionChanged;
             _watching = End();
         }
     }
@@ -168,7 +178,7 @@ public abstract class ClusterView : ComponentBase, IDisposable
     // draws it.
     private async Task FollowAsync(IOperatorSurface surface, CancellationToken cancellationToken)
     {
-        await foreach (SurfaceChange _ in surface.WatchAsync(cancellationToken))
+        await foreach (SurfaceChange _ in surface.WatchReadingsAsync(cancellationToken))
         {
             await InvokeAsync(() =>
             {

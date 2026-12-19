@@ -1,0 +1,109 @@
+@using Xmip.Gui.Surface
+
+<section class="party-administration">
+    <h2>Parties and identities</h2>
+    <p>Manage identities here once. Artifacts reference a Party and inherit its identity.
+        Secret fields contain names of sealed secrets, never their values.</p>
+    @if (!Role.MayConfigure())
+    {
+        <p class="empty">Party identity administration requires configuration rights.</p>
+    }
+    else if (_cluster is null)
+    {
+        <p class="empty">@_status</p>
+    }
+    else
+    {
+        <label>
+            <span>Show</span>
+            <select class="party-direction-filter" @bind="_filter"
+                    title="Filter by the directions of a Party's central identities">
+                <option value="">All directions</option>
+                @foreach (string direction in IdentityDirection.All)
+                {
+                    <option value="@direction">@IdentityDirection.Name(direction)</option>
+                }
+            </select>
+        </label>
+        @foreach (ArtifactEntry party in Parties.Where(Visible))
+        {
+            <div class="group party-entry" @key="party.Name">
+                <h3>@party.Name</h3>
+                @foreach ((PartyIdentityRecord identity, int index) in
+                    party.Identities.Select((identity, index) => (identity, index)))
+                {
+                    <div class="party-identity">
+                        <span>@IdentityDirection.Name(identity.Purpose)</span>
+                        <span>@identity.Mechanism</span>
+                        <span>@identity.Value</span>
+                        <span>@(identity.Secret is { Length: > 0 } secret
+                            ? $"Secret: {secret}" : "No secret reference")</span>
+                        <button class="act" type="button"
+                                title="Edit this central identity and its secret reference"
+                                @onclick="() => Edit(party.Name, identity, index)">Edit</button>
+                    </div>
+                }
+            </div>
+        }
+        <div class="group party-identity-editor">
+            <h3>@(_index is null ? "Add central identity" : "Edit central identity")</h3>
+            <label><span>Party</span>
+                <input class="identity-party" @bind="_party" list="identity-parties"
+                       @bind:after="NewParty" autocomplete="off" />
+            </label>
+            <datalist id="identity-parties">
+                @foreach (ArtifactEntry party in Parties)
+                {
+                    <option value="@party.Name">@party.Name</option>
+                }
+            </datalist>
+            <label><span>Identity direction</span>
+                <select class="identity-direction" @bind="_direction">
+                    @foreach (string direction in IdentityDirection.All)
+                    {
+                        <option value="@direction">@IdentityDirection.Name(direction)</option>
+                    }
+                </select>
+            </label>
+            <label><span>Mechanism</span>
+                <input class="identity-mechanism" @bind="_mechanism" autocomplete="off"
+                       title="The authentication mechanism declared by a module" />
+            </label>
+            <label><span>Identity value</span>
+                <input class="identity-value" @bind="_value" autocomplete="off"
+                       title="A subject, principal or identifier; never a password or key" />
+            </label>
+            <label><span>Secret reference</span>
+                <input class="identity-secret" @bind="_secret" list="identity-secrets"
+                       autocomplete="off" title="The name of a centrally stored secret" />
+            </label>
+            <datalist id="identity-secrets">
+                @foreach (string secret in SecretNames)
+                {
+                    <option value="@secret">@secret</option>
+                }
+            </datalist>
+            <button type="button" class="act identity-save" @onclick="Save"
+                    disabled="@(!Ready)"
+                    title="Save this central identity in the cluster configuration">
+                Save identity
+            </button>
+            <button type="button" class="act" @onclick="Clear"
+                    title="Start a new identity without changing an existing one">
+                New identity
+            </button>
+            <p class="identity-status" role="status">@_status</p>
+            @if (NeedsReload)
+            {
+                <button type="button" class="act" @onclick="Reload"
+                        title="Read the current file and discard unsaved form values">
+                    Reload configuration
+                </button>
+            }
+            @foreach (NodeDelivery delivery in _delivered)
+            {
+                <p class="identity-delivery">@delivery.Node: @delivery.Word — @delivery.Said</p>
+            }
+        </div>
+    }
+</section>

@@ -93,7 +93,7 @@ public static class Motion
     {
         ArgumentNullException.ThrowIfNull(link);
 
-        return Band(link.Rate) == 0 ? 0 : link.Pattern switch
+        return link.State == HealthState.Done || Band(link.Rate) == 0 ? 0 : link.Pattern switch
         {
             CommunicationPattern.Streaming => MostPulses,
             CommunicationPattern.Session or CommunicationPattern.RequestResponse => 2,
@@ -123,7 +123,8 @@ public static class Motion
     {
         ArgumentNullException.ThrowIfNull(link);
 
-        return link.Pattern == CommunicationPattern.Streaming ? 5 : 6;
+        return link.Pattern == CommunicationPattern.Streaming
+            && link.Relation != TopologyRelation.CopiesTo ? 5 : 6;
     }
 
     /// <summary>How long a pulse takes at <paramref name="band"/>, as SVG

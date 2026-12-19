@@ -260,7 +260,7 @@ body {
 .status-fact dd {
     margin: 0;
 }
-.status-role {
+.me-role {
     font-weight: 600;
 }
 
@@ -269,6 +269,24 @@ body {
     border-radius: 3px;
     color: var(--muted);
     text-decoration: none;
+}
+.cluster-tab {
+    display: inline-flex;
+    align-items: center;
+}
+.cluster-close {
+    padding: 0 0.25rem;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font: inherit;
+}
+.cluster-close:hover {
+    color: var(--accent-deep);
+    background: var(--accent-tint);
 }
 
 .cluster-pick:hover {
@@ -295,6 +313,7 @@ body {
    a label, a box and what came of it, and nothing else. */
 .scope-filter {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
     padding: 0.35rem 1.5rem;
@@ -366,8 +385,24 @@ body {
     padding: 1rem 1.5rem 0;
 }
 
+.stage-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+.stage-card:hover {
+    border-color: var(--accent);
+}
+.stage-card.selected {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 2px var(--accent);
+}
 .stage {
     display: flex;
+    flex: 1;
     flex-direction: column;
     min-width: 0;
     gap: 0.15rem;
@@ -375,18 +410,29 @@ body {
     text-align: left;
     font: inherit;
     color: inherit;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    background: transparent;
+    border: 0;
+    border-radius: inherit;
     cursor: pointer;
 }
-
-.stage:hover {
-    border-color: var(--accent);
+.process-history-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    margin: auto 1.25rem 0.8rem;
+    color: var(--muted);
+    font-size: 0.85rem;
 }
-.stage.selected {
-    border-color: var(--accent);
-    box-shadow: inset 0 0 0 2px var(--accent);
+.process-history-filter select {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.3rem 0.45rem;
+    font: inherit;
+    color: var(--text);
+    background-color: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 4px;
 }
 .stage .name {
     display: flex;
@@ -399,9 +445,23 @@ body {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
-.stage .kind, .stage .items {
+.stage .kind,
+.stage .items,
+.stage .byte-throughput,
+.stage .secondary-throughput,
+.stage .lifecycle-standing,
+.stage .lifecycle-completed {
     color: var(--muted);
     font-size: 0.85rem;
+}
+.stage .byte-throughput, .stage .secondary-throughput,
+.stage .lifecycle-standing, .stage .lifecycle-completed {
+    font-variant-numeric: tabular-nums;
+}
+
+.flow-figure {
+    margin-inline-end: 0.6em;
+    white-space: nowrap;
 }
 
 .list, .nodes {
@@ -972,6 +1032,24 @@ h2 small {
 .topnav-menu {
     position: relative;
 }
+.topnav > .topnav-menu {
+    flex: none;
+    z-index: 31;
+}
+.topnav > [data-menu="xmip"] > .nav-menu-toggle {
+    padding: 0.2rem 0.25rem;
+    gap: 0.2rem;
+}
+.topnav > [data-menu="xmip"] .logo {
+    margin-right: 0;
+}
+[data-menu="xmip"] .nav-menu-panel {
+    min-width: 12rem;
+    padding: 0.25rem;
+}
+[data-menu="xmip"] .nav-menu-link {
+    padding: 0.3rem 0.6rem;
+}
 .nav-menu-toggle {
     display: inline-flex;
     align-items: center;
@@ -1024,6 +1102,30 @@ h2 small {
     font-weight: 700;
     box-shadow: inset 3px 0 var(--accent);
 }
+.nav-submenu-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.nav-submenu:has(.nav-menu-link.active) > .nav-submenu-toggle {
+    background: var(--accent-tint);
+    color: var(--accent-deep);
+}
+.nav-submenu-panel {
+    margin-inline-start: 0.5rem;
+    padding-inline-start: 0.5rem;
+    border-inline-start: 1px solid var(--line);
+}
+.nav-submenu-panel[hidden] {
+    display: none;
+}
 .nav-menu-backdrop {
     position: fixed;
     inset: 0;
@@ -1043,7 +1145,7 @@ h2 small {
 .topnav-tab.dragged {
     opacity: 0.5;
 }
-.topnav-move, .settings-cog {
+.topnav-move, .me-button, .visualize-button {
     color: var(--on-ink);
     background: none;
     border: 1px solid transparent;
@@ -1053,7 +1155,7 @@ h2 small {
     padding: 0.2rem 0.45rem;
     border-radius: 6px;
 }
-.topnav-move:hover:not(:disabled), .settings-cog:hover {
+.topnav-move:hover:not(:disabled), .me-button:hover, .visualize-button:hover {
     color: var(--accent-bar);
     border-color: color-mix(in srgb, var(--accent-bar) 40%, transparent);
 }
@@ -1061,13 +1163,26 @@ h2 small {
     opacity: 0.3;
     cursor: default;
 }
-.settings-cog[aria-expanded="true"] {
+.me-button[aria-expanded="true"] {
     color: var(--accent-bar);
     border-color: var(--accent-bar);
 }
-
-/* The operator's own settings (ADR-0052, amendment 2026-11-25): the cog at
-   the bar's end opens a panel beneath it, a row each, the theme first. The
+.visualize-button {
+    flex: none;
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.visualize-icon {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+/* Identity, rights and personal settings (ADR-0052, amendment 2026-12-15): Me at
+   the bar's end opens a panel beneath it, identity and rights before settings. The
    panel is the page's own paper and text in either theme, and the choice in
    force is outlined in the accent. A row's choices wrap within the panel,
    which never grows past the window. A press outside the panel lands on its
@@ -1080,12 +1195,13 @@ h2 small {
     align-self: stretch;
     margin-left: auto;
 }
-.settings-cog {
+.me-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.35rem;
 }
-.settings-icon {
+.settings-icon, .visualize-icon {
     width: 1.25rem;
     height: 1.25rem;
 }
@@ -1100,6 +1216,8 @@ h2 small {
     z-index: 1;
     min-width: 16rem;
     max-width: min(34rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 8rem);
+    overflow-y: auto;
     padding: 0.75rem 1rem 0.25rem;
     color: var(--text);
     background: var(--paper);
@@ -1114,6 +1232,28 @@ h2 small {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+}
+.me-who {
+    margin: 0.35rem 0;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+.me-role {
+    margin: 0.35rem 0 1rem;
+}
+.me-rights {
+    margin-bottom: 1rem;
+}
+.me-rights ul {
+    padding-left: 1.25rem;
+}
+.me-rights p {
+    max-width: 28rem;
+    font-size: 0.85rem;
+}
+.me-rights button:disabled {
+    cursor: default;
+    color: var(--muted);
 }
 .settings-row {
     display: flex;
@@ -1435,7 +1575,7 @@ h2 small {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
-    padding: 1rem 1.5rem 1.5rem;
+    padding: clamp(0.25rem, 1vmin, 0.875rem);
 }
 .topology-canvas, .topology-inspector, .topology-empty {
     background: var(--paper);
@@ -1446,15 +1586,14 @@ h2 small {
     min-width: 0;
     overflow: clip;
 }
-.topology-tools {
+.view-scale {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.4rem 0.75rem;
     flex: none;
-    border-bottom: 1px solid var(--line);
 }
-.topology-tools output {
+.view-scale output {
     min-width: 3.5rem;
     text-align: center;
     font-variant-numeric: tabular-nums;
@@ -1463,39 +1602,33 @@ h2 small {
     margin-left: auto;
 }
 .topology-viewport {
-    --topology-zoom: 1;
+    container-type: size;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: safe center;
     min-width: 0;
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
     flex: 1 1 0;
 }
-.topology-viewport.zoom-50 {
-    --topology-zoom: 0.5;
-}
-.topology-viewport.zoom-75 {
-    --topology-zoom: 0.75;
-}
-.topology-viewport.zoom-125 {
-    --topology-zoom: 1.25;
-}
-.topology-viewport.zoom-150 {
-    --topology-zoom: 1.5;
-}
-.topology-viewport.zoom-175 {
-    --topology-zoom: 1.75;
-}
-.topology-viewport.zoom-200 {
-    --topology-zoom: 2;
-}
+/* Scale the actual drawing from its fitted size. Keep the scroll origin
+   reachable when either dimension outgrows the viewport. */
 .topology-canvas svg {
     display: block;
-    width: calc(1000px * var(--topology-zoom));
-    height: calc(860px * var(--topology-zoom));
 }
-.topology-viewport.zoom-0 svg {
-    width: 100%;
-    height: 100%;
+@supports (width: calc(1px * attr(data-scale type(<number>)))) {
+    .topology-viewport svg {
+        --ratio: attr(data-ratio type(<number>));
+        --scale: attr(data-scale type(<number>));
+        width: calc(min(100cqw, 100cqh * var(--ratio)) * var(--scale));
+        height: auto;
+    }
+}
+@media (width <= 600px) {
+    .topology-viewport {
+        height: 65dvh;
+    }
 }
 .topology-details {
     position: absolute;
@@ -1573,17 +1706,12 @@ h2 small {
 }
 .topology-node .node-body {
     fill: var(--paper);
-    stroke: var(--line);
+    stroke: var(--muted);
     stroke-width: 2;
+    stroke-dasharray: none;
 }
 .topology-node:hover .node-body, .topology-node:focus .node-body {
     stroke: var(--accent);
-}
-.topology-node.configured .node-body {
-    stroke-dasharray: 6 4;
-}
-.topology-node.observed .node-body {
-    stroke-width: 3;
 }
 .topology-node .node-label {
     fill: var(--text);
@@ -1599,27 +1727,13 @@ h2 small {
 .topology-node .node-load-track {
     fill: var(--line);
 }
-.topology-node .node-load {
-    fill: var(--green);
-}
-.topology-node:is(.stressed, .exhausted, .done) .node-load {
-    fill: var(--mood);
-}
+.topology-node .node-load,
 .topology-node .node-state {
     fill: var(--mood);
 }
-/* A node's ring is the accent and never a mood, and it pulses as fast
-   as what moved through it, still where nothing did (ADR-0052, amendment
-   2026-11-10). A line's and a pulse's colors are said at the link rules
-   below: pattern, origin and health, each a channel of its own. */
-.topology-node .node-pulse {
-    fill: none;
-    stroke: var(--accent);
-    opacity: 0;
-    pointer-events: none;
-}
-.topology-node.active .node-pulse {
-    animation: topology-pulse calc(2.6s - var(--activity) * 1.6s) ease-out infinite;
+/* Traffic gently pulses only the border; the interior and geometry stay fixed. */
+.topology-node.active .node-body {
+    animation: topology-pulse calc(4s - var(--activity) * 1s) ease-in-out infinite;
 }
 /* How much moved through a node, in the GUI's ten bands (Motion.Band), by
    class: the Operation Web's content security policy refuses an inline
@@ -1658,23 +1772,21 @@ h2 small {
     --activity: 1;
 }
 @keyframes topology-pulse {
-    0% {
-        r: 34px;
-        opacity: calc(0.12 + var(--activity) * 0.28);
+    0%, 100% {
+        stroke-width: 2;
     }
-    100% {
-        r: 58px;
-        opacity: 0;
+    50% {
+        stroke-width: 2.6;
     }
 }
 .topology-link .link-line {
     fill: none;
+    stroke-linejoin: round;
     stroke: var(--accent);
     stroke-width: 2.5;
     opacity: 0.85;
 }
 .topology-link.configured .link-line {
-    stroke-dasharray: 7 5;
     opacity: 0.52;
 }
 .topology-link.observed .link-line {
@@ -1708,6 +1820,12 @@ h2 small {
 .topology-link.streaming .link-line {
     stroke-width: 5;
 }
+/* A failed communication takes precedence over every protocol's color.
+   Its published Done mood is red; the tooltip carries the actual cause. */
+.topology-link.done .link-line {
+    stroke: var(--mood);
+    opacity: 1;
+}
 .topology-link .link-hit {
     fill: none;
     stroke: transparent;
@@ -1723,7 +1841,8 @@ h2 small {
     paint-order: stroke;
     stroke: var(--paper);
     stroke-width: 4px;
-    pointer-events: none;
+    pointer-events: visiblePainted;
+    cursor: help;
 }
 .topology-link.configured .link-figure {
     fill: var(--muted);
@@ -1883,8 +2002,50 @@ h2 small {
 .topology-link.publish-consume .flow-particle {
     fill: var(--orange);
 }
-.arrow-head {
+/* Replication uses the regular link and traffic styles. */
+.topology-link.copies-to .link-line {
+    stroke-width: 2.5;
+}
+/* Each client-serving store has a permanent path from the cluster frame. */
+.storage-badge {
+    pointer-events: none;
+}
+.storage-badge path {
+    fill: var(--muted);
+}
+.storage-badge text {
+    fill: var(--paper);
+    font-size: 11px;
+    font-weight: 700;
+}
+.storage-badge.serving path {
     fill: var(--accent);
+}
+.storage-badge.serving text {
+    fill: var(--on-accent);
+}
+.topology-link.copies-to:is(.done, .retry, .stressed) .link-line {
+    stroke-width: 1.8;
+    opacity: 0.95;
+    vector-effect: non-scaling-stroke;
+}
+.topology-link.publish-consume:not(.external-link, .storage, .done, .stressed, .retry):not(:has(.flow-particle))
+    .link-line {
+    stroke: var(--muted);
+    stroke-width: 1.2;
+    opacity: 0.28;
+}
+/* Handovers and storage access share the traffic color of external exchanges. */
+.topology-link:is(.hands-work-to, .writes-into):not(.done, .stressed, .retry) .link-line {
+    stroke: var(--accent);
+}
+.topology-link:is(.hands-work-to, .writes-into):not(.done, .stressed, .retry) .flow-particle {
+    fill: var(--accent);
+}
+.topology-link:hover:not(.done, .stressed, .retry) .link-line,
+.topology-link:focus-within:not(.done, .stressed, .retry) .link-line {
+    stroke: var(--accent);
+    opacity: 1;
 }
 /* Where Visualize Integration is Off, or the reader asked for reduced motion
    whatever is chosen, the same pulses stand along the line and a node that
@@ -1897,10 +2058,24 @@ h2 small {
 .topology-canvas.paused .topology-link .pulses-still {
     display: inline;
 }
-.topology-canvas.paused .topology-node.active .node-pulse {
+.topology-canvas.paused .topology-node.active .node-body {
     animation: none;
-    r: 46px;
-    opacity: calc(0.12 + var(--activity) * 0.28);
+    stroke-opacity: 1;
+}
+/* The main bar's choice covers every view, including future CSS motion.
+   Publications and health continue updating while visual motion is Off. */
+.themed[data-visualize-integration="off"] *,
+.themed[data-visualize-integration="off"] *::before,
+.themed[data-visualize-integration="off"] *::after {
+    animation-play-state: paused !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
+.themed[data-visualize-integration="off"] .pulses-moving {
+    display: none;
+}
+.themed[data-visualize-integration="off"] .pulses-still {
+    display: inline;
 }
 @media (prefers-reduced-motion: reduce) {
     .topology-link .pulses-moving {
@@ -1909,10 +2084,9 @@ h2 small {
     .topology-link .pulses-still {
         display: inline;
     }
-    .topology-node.active .node-pulse {
+    .topology-node.active .node-body {
         animation: none;
-        r: 46px;
-        opacity: calc(0.12 + var(--activity) * 0.28);
+        stroke-opacity: 1;
     }
 }
 /* The legend under the canvas stays at the view's foot, just above the
@@ -2556,7 +2730,7 @@ input.pick {
    the one form that sets one. A secret is no mood, so its row is not
    painted. */
 .secrets .subs-row {
-    grid-template-columns: minmax(10rem, 1fr) 7rem minmax(12rem, 16rem) minmax(8rem, 1fr);
+    grid-template-columns: minmax(10rem, 1fr) 7rem 10rem minmax(12rem, 16rem) minmax(8rem, 1fr);
 }
 .subs-row .secret-name, .subs-row .secret-by {
     font-family: ui-monospace, monospace;
@@ -2635,6 +2809,47 @@ input.pick {
 .secret-set .subs-said {
     flex: 1 1 100%;
     margin: 0;
+}
+
+/* Held certificates: types and roles under one administration destination. */
+.certificates {
+    max-width: 70rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+.certificates h1 {
+    margin: 0 0 1.25rem;
+    font-size: 1.5rem;
+}
+.certificates table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    background: var(--paper);
+}
+.certificates caption {
+    margin-bottom: 0.75rem;
+    color: var(--muted);
+    text-align: left;
+}
+.certificates th, .certificates td {
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+.certificates th:first-child {
+    width: 32%;
+}
+.certificates a {
+    color: var(--accent-deep);
+    font-weight: 600;
+    text-underline-offset: 0.2em;
+}
+.certificates a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
 }
 
 /* The Reports (ADR-0072, amendment 2026-11-10): every Report in one list,
@@ -2838,7 +3053,7 @@ input.pick {
     .settings {
         padding-left: 0.25rem;
     }
-    .settings-cog {
+    .me-button {
         min-width: 44px;
         min-height: 44px;
     }
@@ -2991,7 +3206,7 @@ input.pick {
         background: none;
         color: var(--muted);
     }
-    .topnav-link:hover:not(.active), .settings-cog:hover:not([aria-expanded="true"]) {
+    .topnav-link:hover:not(.active), .me-button:hover:not([aria-expanded="true"]) {
         background: none;
         color: var(--on-ink);
         border-color: transparent;
@@ -3004,7 +3219,64 @@ input.pick {
         background: none;
         color: var(--text);
     }
-    .stage:hover:not(.selected), .branch:hover {
+    .stage-card:hover:not(.selected), .branch:hover {
         border-color: var(--line);
     }
+}
+
+.topology-offline {
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin: 0;
+    background: var(--paper);
+}
+.topology-notices {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    max-width: min(36rem, calc(100% - 1.5rem));
+    z-index: 2;
+    pointer-events: none;
+}
+.topology-layout.stale .node-state,
+.topology-layout.stale .node-load,
+.topology-layout.stale .link-figure,
+.topology-layout.stale .flow-particle {
+    visibility: hidden;
+}
+.topology-layout.stale .topology-link:not(.copies-to) .link-line {
+    stroke: var(--muted);
+    opacity: 0.8;
+}
+
+.party-administration {
+    margin: 1.5rem 0;
+}
+.party-administration .group {
+    padding: 1rem;
+    margin: 1rem 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.party-identity, .party-identity-editor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.6rem 1rem;
+    margin-bottom: 0.75rem;
+}
+.party-identity-editor h3, .party-identity-editor p {
+    flex: 1 1 100%;
+}
+.party-administration label {
+    display: grid;
+    gap: 0.3rem;
+}
+.party-administration input, .party-administration select, .secret-direction-filter {
+    color: var(--text);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.4rem;
 }

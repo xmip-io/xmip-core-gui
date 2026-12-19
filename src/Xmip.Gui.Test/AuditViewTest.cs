@@ -53,12 +53,15 @@ public sealed class AuditViewTest : BunitContext
                 "Start-XmipTest", "Begin", "Warning", null));
 
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
-        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(fixture)));
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(fixture)
+        {
+            AuditSource = Services.GetRequiredService<ProgramAudit>(),
+        }));
         Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", _directory.Path));
     }
 
-    private static string Record(
+    internal static string Record(
         string id, string at, string program, string? location, string action,
         string phase, string severity, string? message)
     {
@@ -81,7 +84,9 @@ public sealed class AuditViewTest : BunitContext
     private IRenderedComponent<Audit> At(string address)
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
-        return Render<Audit>();
+        IRenderedComponent<Audit> page = Render<Audit>();
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".audit-opening")));
+        return page;
     }
 
     private static string[] Column(IRenderedComponent<Audit> page, string column)
@@ -98,7 +103,7 @@ public sealed class AuditViewTest : BunitContext
     }
 
     [Fact]
-    public void VerifyWalksEachWritersChainAndSaysItInWords()
+    public void VerificationDoesNotIncludeTheOperationsHostsUnlocatedWriter()
     {
         // ADR-0070 clause 5: a record this program makes is chained, the
         // fixture's hand-written ones carry no chain and stand in none.
@@ -111,9 +116,7 @@ public sealed class AuditViewTest : BunitContext
             StringComparison.Ordinal);
 
         IRenderedComponent<Audit> verified = At("/reports/audit?verify=yes");
-        string said = verified.Find(".audit-chain.whole").TextContent;
-        Assert.StartsWith("OK: the audit chain of Xmip.Gui.Test is whole: 1 records", said,
-            StringComparison.Ordinal);
+        Assert.Empty(verified.FindAll(".audit-chain"));
         Assert.Empty(verified.FindAll(".audit-fragment"));
     }
 
@@ -134,25 +137,24 @@ public sealed class AuditViewTest : BunitContext
         Assert.StartsWith("FAILED: ",
             sealedPage.Find(".audit-fragment.sealed").TextContent.Trim(),
             StringComparison.Ordinal);
-        Assert.StartsWith("OK: ", sealedPage.Find(".audit-chain.whole").TextContent,
-            StringComparison.Ordinal);
+        Assert.Empty(sealedPage.FindAll(".audit-chain"));
     }
 
     [Fact]
-    public void TheTopIsEveryClusterAndEveryHostNewestFirst()
+    public void TheTopIsTheSelectedClusterNewestFirst()
     {
         IRenderedComponent<Audit> page = At("/reports/audit");
 
-        Assert.Equal([s_first, s_second, s_host], Groups(page));
-        Assert.Equal(["05", "04", "03", "02", "01"], Ids(page));
-        Assert.Contains("5 of 5 record(s)", page.Find(".audit-count").TextContent,
+        Assert.Equal([s_receiver, s_rollProgram], Groups(page));
+        Assert.Equal(["03", "02", "01"], Ids(page));
+        Assert.Contains("3 of 5 record(s)", page.Find(".audit-count").TextContent,
             StringComparison.Ordinal);
         // A snapshot read here: the audit shown is the cluster's machine's.
         Assert.Empty(page.FindAll(".audit-said"));
     }
 
     [Fact]
-    public void AClusterOnAnotherMachineIsSaidToKeepItsAuditThere()
+    public void AClusterOnAnotherMachineIsReadThroughItsOwnAuditSource()
     {
         // Read from what the surface says of where its cluster runs, never
         // from its kind (IOperatorSurface.Elsewhere; ADR-0052, amendment
@@ -161,15 +163,16 @@ public sealed class AuditViewTest : BunitContext
             "the cluster in view is read from node.example:5443, another machine";
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         Services.AddSingleton(_ => ClusterSurfaces.Over(
-            new AskingSnapshot(fixture) { Elsewhere = Elsewhere }));
+            new AskingSnapshot(fixture)
+            {
+                Elsewhere = Elsewhere,
+                AuditSource = Services.GetRequiredService<ProgramAudit>(),
+            }));
 
         IRenderedComponent<Audit> page = At("/reports/audit");
 
-        Assert.Equal(
-            $"REMOTE — {Elsewhere}, whose audit stays there; what is shown is the audit of "
-            + "the machine this host runs on.",
-            page.Find(".audit-said").TextContent.Trim());
-        Assert.Equal(["05", "04", "03", "02", "01"], Ids(page));
+        Assert.Empty(page.FindAll(".audit-said"));
+        Assert.Equal(["03", "02", "01"], Ids(page));
     }
 
     [Fact]
@@ -206,12 +209,14 @@ public sealed class AuditViewTest : BunitContext
 
         IRenderedComponent<Audit> page = At("/reports/audit?severity=error");
         IElement[] crumbs = [.. page.FindAll(".crumbs .crumb-btn")];
-        Assert.Equal(["reports", "audit"], crumbs.Select(crumb => crumb.TextContent.Trim()));
+        Assert.Equal(["reports", "audit", $"cluster {s_first}"],
+            crumbs.Select(crumb => crumb.TextContent.Trim()));
         Assert.Equal(ScopeLink.Reports(), crumbs[0].GetAttribute("href"));
         Assert.Equal(
             ScopeLink.Audit(new AuditQuery { Severity = "error" }), crumbs[1].GetAttribute("href"));
         Assert.Equal(
-            "/reports/audit", page.Find("a.audit-clear").GetAttribute("href"));
+            ScopeLink.Audit(new AuditQuery { Location = s_names.Scope }),
+            page.Find("a.audit-clear").GetAttribute("href"));
     }
 
     [Fact]
@@ -235,7 +240,12 @@ public sealed class AuditViewTest : BunitContext
         IElement head = page.Find("a.audit-sort.sorted");
         Assert.Equal("descending", head.GetAttribute("aria-sort"));
         Assert.Equal(
-            ScopeLink.Audit(new AuditQuery { Sort = "severity", Order = "ascending" }),
+            ScopeLink.Audit(new AuditQuery
+            {
+                Sort = "severity",
+                Order = "ascending",
+                Location = s_names.Scope,
+            }),
             head.GetAttribute("href"));
     }
 
@@ -251,7 +261,7 @@ public sealed class AuditViewTest : BunitContext
 
         IRenderedComponent<Audit> timed = At(
             "/reports/audit?from=2026-09-29T10:00:02&to=2026-09-29T10:00:04");
-        Assert.Equal(["04", "03", "02"], Ids(timed));
+        Assert.Equal(["03", "02"], Ids(timed));
     }
 
     [Fact]

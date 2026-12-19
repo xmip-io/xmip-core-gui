@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Xmip.Gui.Surface;
 using Xmip.Surface;
 
 namespace Xmip.Gui.Components;
@@ -25,13 +26,25 @@ public sealed partial class ClusterChooser
     // not the one in view carries no aria-current at all.
     private string? Here(string held) => Showing(held) ? "page" : null;
 
-    // Each cluster as every surface shows it, its short name, the tooltip
-    // carrying the rest (ADR-0028, amendments 2026-11-28); the link keeps the
-    // cluster's name, the one its file declares.
-    private ClusterNamed Named(string held) => ClusterNamed.Of(held, Surfaces.For(held));
+    // Keep the short name on the button and the configuration filename in
+    // its tooltip. Links carry the cluster's declared identity.
+    private ClusterNamed Named(string held) => Surfaces.Named(held);
+
+    private string CloseTitle(string held) =>
+        $"Close {Named(held).SelectionTitle}; running nodes are unaffected";
+
+    private void Close(string held)
+    {
+        string selected = Surfaces.Showing(Cluster);
+        Surfaces.Close(held);
+        if (held == selected)
+        {
+            Nav.NavigateTo(ScopeLink.Cluster(Path, Surfaces.Showing(selected)));
+        }
+    }
 
     private string Title(string held) =>
-        Surfaces.Publishing(held)
-            ? Named(held).Title
-            : $"{Named(held).Title} — nothing published; its roll has ended";
+        Surfaces.Publishing(held) || Surfaces.ConfigurationOnly(held)
+            ? Named(held).SelectionTitle
+            : $"{Named(held).SelectionTitle} — nothing published; its roll has ended";
 }

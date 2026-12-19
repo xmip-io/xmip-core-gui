@@ -1,0 +1,80 @@
+@page "/cluster-files"
+@using Xmip.Gui.Surface
+@using Microsoft.AspNetCore.Components.Forms
+@inherits ClusterView
+
+<PageTitle>Xmip — Cluster configurations</PageTitle>
+<ClusterChooser Cluster="@Cluster" />
+<section class="group cluster-files">
+    <h1>Cluster configurations</h1>
+    <div class="path">
+        @if (Tools is not null)
+        {
+            <button type="button" class="open-cluster" @onclick="Pick"
+                    title="Choose a cluster .xmip file to inspect without changing it">
+                Load cluster configuration…
+            </button>
+        }
+        else
+        {
+            <label>Load cluster configuration…
+                <InputFile OnChange="Upload" accept=".xmip"
+                           title="Open a local .xmip file for read-only inspection" />
+            </label>
+        }
+        <button type="button" @onclick="Reload" disabled="@(_filePath is null)"
+                title="Read this configuration again after saving it in your editor">Reload</button>
+        @if (_filePath is { } path && Tools is not null)
+        {
+            <button type="button" class="open-associated" @onclick="OpenAssociated"
+                    title="@($"Open {path} in the application associated with .xmip")">
+                Open
+            </button>
+            @if (Tools.OpenWith is not null)
+            {
+                <button type="button" class="open-with" @onclick="OpenWith"
+                        title="@($"Choose an application to open {path}")">Open with…</button>
+            }
+        }
+        else if (_download is not null)
+        {
+            <a class="open-associated" href="@_download" download="@_name"
+               title="Download a copy; use Open or Open with on your computer">
+                Download .xmip
+            </a>
+        }
+    </div>
+    <p class="status" role="status">@_status</p>
+    @if (_views is { } views)
+    {
+        <h2>@_name</h2>
+        @if (Tools is null)
+        {
+            <p>Download a copy, then use Open or Open with on your computer.</p>
+        }
+        @if (_filePath is not null)
+        {
+            <p>Opened read-only. Saved changes from your editor reload automatically.</p>
+        }
+        else
+        {
+            <p>Read-only copy. Open the file again after saving changes in your editor.</p>
+        }
+        @if (_filePath is not null)
+        {
+            <p class="dir">@_filePath</p>
+        }
+        @foreach (ArtifactView view in views.Views)
+        {
+            <details @key="view.Kind" open="@(view.Kind == "node")">
+                <summary>@view.Title (@view.Entries.Count)</summary>
+                <ul>
+                    @foreach (ArtifactEntry entry in view.Entries)
+                    {
+                        <li @key="string.Join('/', entry.Section)">@entry.Name</li>
+                    }
+                </ul>
+            </details>
+        }
+    }
+</section>

@@ -33,6 +33,31 @@ public sealed class MonitorDrillTest : BunitContext
     }
 
     [Fact]
+    public void HistoryHasNoImplicitPeriodAndAnExplicitChoiceStaysInTheAddress()
+    {
+        NavigationManager navigation = Services.GetRequiredService<NavigationManager>();
+        IRenderedComponent<Cluster> page = Render<Cluster>();
+        Assert.Null(page.Instance.AskedHistoryPeriod);
+        AngleSharp.Dom.IElement selector =
+            Assert.Single(page.FindAll("#process-history-period"));
+        AngleSharp.Dom.IElement card = page.FindAll(".stage-card")[1];
+        Assert.Equal("Work Process", card.QuerySelector(".name")!.TextContent.Trim());
+        Assert.Null(card.QuerySelector(".why-line"));
+        Assert.Same(selector, card.LastElementChild!.QuerySelector("select"));
+        Assert.Null(card.QuerySelector("button select"));
+        selector.Change("all");
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("history=all", navigation.Uri, StringComparison.Ordinal);
+            Assert.Equal("all", page.Instance.AskedHistoryPeriod);
+            Assert.Equal("all", page.Find("#process-history-period").GetAttribute("value"));
+            Assert.Equal("false", page.FindAll(".stage")[1].GetAttribute("aria-pressed"));
+            Assert.Contains("completed", page.Find(".lifecycle-completed").TextContent,
+                StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public void AStageCardCountsItsOwnStageAndItsLocations()
     {
         // Until 2026-09-26 a card summed the cluster and called every leaf
@@ -49,14 +74,60 @@ public sealed class MonitorDrillTest : BunitContext
         ];
 
         Assert.Equal(["Receive", "Work Process", "Send"], cards.Select(card => card.Name));
-        Assert.Equal("6", cards[0].Value);
+        Assert.Equal("–", cards[0].Value.Trim());
         Assert.StartsWith("Receive Location ×2 ", cards[0].Items, StringComparison.Ordinal);
-        Assert.Equal("6", cards[1].Value);
+        Assert.Equal("Unavailable active", cards[1].Value.Trim());
         Assert.StartsWith("Subscription ×1 ", cards[1].Items, StringComparison.Ordinal);
-        Assert.Equal("5", cards[2].Value);
+        Assert.Equal("–", cards[2].Value.Trim());
+        Assert.Equal(["Total: 6 streams", "Total: not published streams"],
+            page.FindAll("section.stages .value")
+                .Where((_, place) => place != 1)
+                .Select(value => value.GetAttribute("title")!.Split(';')[0]));
         // A Subscription routes to a Send Port, never a Send Location
         // (ADR-0027, amendment 2026-11-11).
         Assert.StartsWith("Send Port ×2 ", cards[2].Items, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ReceiveAndSendAddReadablePayloadBytesAlongsideTheirCounts()
+    {
+        using TestFolder folder = new("monitor-bytes");
+        string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
+        string path = folder.Inside("bytes.xmip");
+        string receiver = s_names.WithRole("receiving");
+        File.WriteAllText(path, File.ReadAllText(fixture) + $"""
+
+            [[counts]]
+            counted = "bytes"
+            value = 1230000
+            scope = "{s_names.Scope}/node/{receiver}/ReceiveLocation"
+            [[counts]]
+            counted = "bytes"
+            value = 2000000
+            scope = "{s_names.Scope}/node/{s_sender}/SendPort"
+            [[counts]]
+            counted = "messages"
+            value = 24
+            scope = "{s_names.Scope}/node/{receiver}/ReceiveLocation"
+            [[counts]]
+            counted = "streams"
+            value = 3
+            scope = "{s_names.Scope}/node/{s_sender}/SendPort"
+            """);
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new SnapshotOperator(path)));
+
+        IRenderedComponent<Cluster> page = Render<Cluster>();
+        Assert.Equal(2, page.FindAll(".byte-throughput").Count);
+        Assert.All(page.FindAll(".byte-throughput"), value =>
+            Assert.Contains("rate pending", value.TextContent));
+        Assert.Contains("1230000", page.FindAll(".byte-throughput")[0].GetAttribute("title"));
+        Assert.Contains("24 messages",
+            page.FindAll(".secondary-throughput")[0].GetAttribute("title"));
+        Assert.Contains("3 streams", page.FindAll("section.stages .value")[2].GetAttribute("title"));
+        Assert.Contains("5 messages",
+            page.FindAll(".secondary-throughput")[1].GetAttribute("title"));
+        Assert.Equal(["–", "Unavailable active", "–"],
+            page.FindAll("section.stages .value").Select(value => value.TextContent.Trim()));
     }
 
     [Fact]
@@ -67,6 +138,7 @@ public sealed class MonitorDrillTest : BunitContext
         // One cluster, named once: no "cluster" crumb above it, and the rows
         // are what is beneath it rather than the cluster alone.
         Assert.Equal([s_names.Name], Crumbs(page));
+        Assert.Equal(s_names.Name, page.Find("section.drill .branch .label").TextContent.Trim());
         Assert.Equal(
             [ScopeLink.Monitor($"{s_names.Scope}/node")],
             page.FindAll("section.drill a.branch").Select(row => row.GetAttribute("href")));
@@ -104,7 +176,7 @@ public sealed class MonitorDrillTest : BunitContext
         // amendment 2026-12-09): until 2026-11-11 a stage's said the word,
         // send, and until 2026-12-09 the stage's title, Send.
         Assert.Equal(
-            [s_names.Name, "node", s_sender, "Send Port", "tcp", "json"], Crumbs(bottom));
+            [s_names.Name, s_sender, "Send Port", "tcp", "json"], Crumbs(bottom));
     }
 
     [Fact]
@@ -128,7 +200,7 @@ public sealed class MonitorDrillTest : BunitContext
     public void AMoodThatChangesNeverMovesTheView()
     {
         // The owner, 2026-12-05: *When it bursts to something else than
-        // 'Fine' it is not fine. It juggles the view*. The top line and every
+        // 'Fine' it is not fine. It juggles the view*. The top line and each transport
         // stage card hold the why's place whatever the mood; the stylesheet
         // keeps it one line of one height (StylesheetTest), so the leaf and
         // the evidence, cut there, are whole in their tooltips.
@@ -138,7 +210,7 @@ public sealed class MonitorDrillTest : BunitContext
             page.Find("section.cluster").Children,
             child => child.ClassList.Contains("why-line"));
         Assert.All(
-            page.FindAll("section.stages .stage"),
+            page.FindAll("section.stages .stage").Where((_, index) => index != 1),
             card => Assert.Single(card.Children, child => child.ClassList.Contains("why-line")));
 
         AngleSharp.Dom.IElement leaf = page.Find("section.cluster .why-line .why .leaf");
@@ -159,8 +231,8 @@ public sealed class MonitorDrillTest : BunitContext
         Assert.Contains(
             ScopeLink.Monitor(s_leaf),
             page.FindAll("section.list .row a.scope").Select(link => link.GetAttribute("href")));
+        // By name.
         Assert.Equal(
-            // By name.
             [
                 .. nodes
                     .Order(StringComparer.Ordinal)
@@ -218,18 +290,18 @@ public sealed class MonitorDrillTest : BunitContext
     }
 
     [Fact]
-    public void EveryViewHasOneLineAboveItsDataAndNamesItselfOnce()
+    public void EveryViewHasItsFilterAndTheLoadedClusterCloseControl()
     {
         // Until 2026-09-26 each view had a bar of its own under the navigation
         // that named the view a second time; until 2026-11-25 a run line stood
-        // above the filter, saying what the status bar says now. A host with
-        // one cluster draws no chooser, so the filter is the one line.
+        // above the filter, saying what the status bar says now. The loaded
+        // cluster keeps its close control even when it is the only one.
         foreach (IRenderedComponent<IComponent> page in
             (IRenderedComponent<IComponent>[])
                 [Render<Cluster>(), Render<Configuration>(), Render<Topology>()])
         {
             Assert.Empty(page.FindAll("header.bar"));
-            Assert.Empty(page.FindAll("nav.cluster-chooser"));
+            Assert.Single(page.FindAll("nav.cluster-chooser .cluster-close"));
             Assert.Single(page.FindAll(".scope-filter"));
         }
     }

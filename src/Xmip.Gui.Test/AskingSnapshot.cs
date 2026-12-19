@@ -1,6 +1,7 @@
 using Xmip.Abi.Operate;
 using Xmip.Operate;
 using Xmip.Surface;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Xmip.Gui.Test;
 
@@ -28,6 +29,28 @@ internal sealed class AskingSnapshot(string path) : IOperatorSurface, IDisposabl
     /// <remarks>As a test says it: empty, this machine, unless a test reads
     /// the snapshot as a cluster on another machine.</remarks>
     public string Elsewhere { get; init; } = string.Empty;
+
+    /// <summary>The test's real audit fixture, read through the native query.</summary>
+    public ProgramAudit? AuditSource { get; init; }
+
+    /// <summary>A controlled in-flight read for navigation tests.</summary>
+    public Action<AuditQuery>? BeforeAudit { get; init; }
+
+    /// <inheritdoc />
+    public bool TryAudit(
+        AuditQuery query, HeldCaller? caller,
+        [NotNullWhen(true)] out AuditRead? read,
+        [NotNullWhen(false)] out string? refusal)
+    {
+        if (AuditSource is { } source)
+        {
+            BeforeAudit?.Invoke(query);
+            return source.TryRead(query, out read, out refusal);
+        }
+        read = null;
+        refusal = "No audit connection for this test source.";
+        return false;
+    }
 
     /// <inheritdoc />
     public ScopeIndex Index()

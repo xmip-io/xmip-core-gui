@@ -25,6 +25,10 @@ public sealed partial class ScopeFilterBox
     [Parameter]
     public string Id { get; set; } = "scope-filter";
 
+    /// <summary>View controls that belong beside the filter, such as zoom and Fit.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
     private bool Refused =>
         Said.StartsWith("REFUSED", StringComparison.Ordinal);
 

@@ -10,6 +10,12 @@ public sealed partial class NavigationDropdown
 {
     private ElementReference _button;
 
+    private string? _openGroup;
+
+    /// <summary>Show the brand mark as the file menu's button.</summary>
+    [Parameter]
+    public bool Logo { get; set; }
+
     /// <summary>The task menu and its shared destinations.</summary>
     [Parameter, EditorRequired]
     public required NavigationMenu Menu { get; set; }
@@ -26,11 +32,36 @@ public sealed partial class NavigationDropdown
     [Parameter]
     public IReadOnlyList<string> Links { get; set; } = [];
 
+    /// <summary>Whether this disclosure is inside another task menu.</summary>
+    [Parameter]
+    public bool Nested { get; set; }
+
+    /// <summary>Closes the containing menu after a destination is chosen.</summary>
+    [Parameter]
+    public EventCallback DestinationChosen { get; set; }
+
     private string Panel => $"navigation-{Menu.Tab.Word}";
 
     private Task Toggle() => OpenChanged.InvokeAsync(Open ? null : Menu.Tab.Word);
 
     private Task Close() => OpenChanged.InvokeAsync(null);
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (!Open)
+        {
+            _openGroup = null;
+        }
+    }
+
+    private void SetGroup(string? group) => _openGroup = group;
+
+    private async Task Chosen()
+    {
+        await Close();
+        await DestinationChosen.InvokeAsync();
+    }
 
     private async Task Pressed(KeyboardEventArgs key)
     {

@@ -7,25 +7,21 @@ using Xmip.Surface;
 namespace Xmip.Gui.Surface;
 
 /// <summary>
-/// What the Reports view is hosted with (ADR-0072, amendments 2026-11-10
-/// and 2026-12-09): the runtime's section 25 it reads every Report through,
-/// and, on a host that names a cluster's <c>cluster.xmip</c>, the file its
-/// Reports open on. One place for both, so the desktop registers the view
-/// through <see cref="Add"/>, the web through <see cref="Named"/>, and a
-/// test hosts it the same way. A host that registers none — a web host
-/// whose <c>gui.toml</c> names no cluster's file — reads the runtime this
-/// process loaded and opens nothing (<see cref="Loaded"/>); on the phone, a
-/// remote build, reading the runtime refuses in its words, and the view says
-/// so.
+/// The runtime's Report reader and optional host delivery defaults. Every
+/// opening uses the selected cluster's explicitly associated file; the host's
+/// default node applies only when that same file is selected. The desktop
+/// registers through <see cref="Add"/>, the web through <see cref="Named"/>.
+/// A host registering none still reads the loaded runtime (<see cref="Loaded"/>).
+/// A runtime without Reports refuses explicitly.
 /// </summary>
 /// <param name="reports">The runtime's section 25, or why there is none:
 /// asked each time the view reads, so a refusal is the view's to say, never
 /// the host's to crash on.</param>
-/// <param name="probed">The cluster's file the Reports open on, with the
-/// node configured here; null on a host that names none.</param>
+/// <param name="probed">The optional host delivery default; never a fallback
+/// for a selected cluster without an associated file.</param>
 public sealed class ReportHosting(ReportsReader reports, SliceDelivery? probed)
 {
-    /// <summary>The runtime this process loaded, and no cluster's file: how
+    /// <summary>The runtime this process loaded, and no host delivery default: how
     /// a host that registers nothing hosts the view.</summary>
     public static ReportHosting Loaded { get; } = new(Loads, null);
 
@@ -37,8 +33,8 @@ public sealed class ReportHosting(ReportsReader reports, SliceDelivery? probed)
         return reports(out read, out refusal);
     }
 
-    /// <summary>The cluster's file the Reports open on; null where this host
-    /// names none.</summary>
+    /// <summary>The host's default delivery. A selected cluster's associated
+    /// source file takes precedence; its default node is used only for this file.</summary>
     public SliceDelivery? Probed { get; } = probed;
 
     /// <summary>Host the Reports view on <paramref name="services"/> as the
