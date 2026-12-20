@@ -8,6 +8,8 @@ namespace Xmip.Gui.Test;
 
 public sealed partial class TopNavTest
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Fact]
     public async Task LogoOffersFileActionsForTheSelectedClusterAndSharesMenuClosing()
     {
@@ -39,7 +41,7 @@ public sealed partial class TopNavTest
     {
         NavigationManager navigation = Services.GetRequiredService<NavigationManager>();
         IRenderedComponent<TopNav> bar = Render<TopNav>();
-        foreach (string address in new[] { "/monitor", "/topology?cluster=CRE" })
+        foreach (string address in new[] { "/monitor", $"/topology?cluster={s_fixture.Name}" })
         {
             await bar.InvokeAsync(() => navigation.NavigateTo(address));
             Assert.Single(bar.FindAll(".visualize-button"));

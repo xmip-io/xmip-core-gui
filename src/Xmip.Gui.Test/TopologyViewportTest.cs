@@ -13,6 +13,8 @@ namespace Xmip.Gui.Test;
 /// fit change the drawing, while details are opened separately.</summary>
 public sealed class TopologyViewportTest : BunitContext
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     public TopologyViewportTest()
     {
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
@@ -68,10 +70,10 @@ public sealed class TopologyViewportTest : BunitContext
     {
         int rows = (count + columns - 1) / columns;
         TopologyNode cluster = new("cluster", null, "arbitrary", TopologyNodeKind.Cluster,
-            "xmip:///arbitrary", HealthState.Fine, TopologyOrigin.Configured, 0D, 0D, "");
+            s_fixture.Scope, HealthState.Fine, TopologyOrigin.Configured, 0D, 0D, "");
         TopologyNode[] peers = [.. Enumerable.Range(0, count).Select(number => new TopologyNode(
             $"peer{number}", "cluster", $"EXTRX{number + 1}", TopologyNodeKind.Party,
-            $"xmip:///arbitrary/peer{number}", HealthState.Fine,
+            $"{s_fixture.Scope}/peer{number}", HealthState.Fine,
             TopologyOrigin.Configured, 0D, 0D, ""))];
         TopologySnapshot snapshot = new([cluster, .. peers], [], DateTimeOffset.UnixEpoch,
             "configured preview", Places: new Dictionary<string, IReadOnlyList<TopologyPlace>>
@@ -102,7 +104,7 @@ public sealed class TopologyViewportTest : BunitContext
     public void TheFrameAndViewFollowVisibleContentWithoutMovingNativePlaces()
     {
         static TopologyNode Node(string id, TopologyNodeKind kind, string? parent) => new(
-            id, parent, id, kind, $"xmip:///test/{id}", HealthState.Fine,
+            id, parent, id, kind, $"{s_fixture.Scope}/{id}", HealthState.Fine,
             TopologyOrigin.Both, 0D, 0D, "");
         TopologySnapshot snapshot = new(
             [Node("cluster", TopologyNodeKind.Cluster, null),

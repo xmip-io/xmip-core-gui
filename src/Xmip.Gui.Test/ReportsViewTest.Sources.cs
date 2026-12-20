@@ -8,6 +8,8 @@ namespace Xmip.Gui.Test;
 
 public sealed partial class ReportsViewTest
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Fact]
     public void ReportsUseTheSelectedFileAndDoNotInheritAnotherClustersDefaultNode()
     {
@@ -41,7 +43,7 @@ public sealed partial class ReportsViewTest
         Hosting(desktop: true, node: s_configured.WithRole("storage"));
         ClusterSurfaces surfaces = Services.GetRequiredService<ClusterSurfaces>();
         surfaces.LoadConfiguration("[service]\nshort_name='Uploaded'\n"
-            + "[nodes.RX1]\nroles='receiving'", "Uploaded.xmip");
+            + $"[nodes.{s_fixture.Nodes[0]}]\nroles='receiving'", "Uploaded.xmip");
         IRenderedComponent<Reports> uploaded = At(
             ScopeLink.Reports(new("Uploaded"), "Parties"));
         Assert.Empty(uploaded.FindAll(".report-tally"));

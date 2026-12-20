@@ -11,6 +11,8 @@ namespace Xmip.Gui.Test;
 /// <summary>Read-only files, external editor handoff and automatic reload.</summary>
 public sealed class ClusterFilesTest : BunitContext
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Theory]
     [InlineData("load")]
     [InlineData("open")]
@@ -19,8 +21,8 @@ public sealed class ClusterFilesTest : BunitContext
     {
         using TestFolder folder = new("file-menu-action");
         string path = folder.Inside("Source.xmip");
-        await File.WriteAllTextAsync(path, "[service]\nshort_name='Source'\n[nodes.RX1]\n"
-            + "roles='receiving'", Xunit.TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(path, s_fixture.ReceivingFile("Source"),
+            Xunit.TestContext.Current.CancellationToken);
         IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?>
             {
@@ -63,8 +65,8 @@ public sealed class ClusterFilesTest : BunitContext
     {
         using TestFolder folder = new("cluster-files");
         string path = folder.Inside("Cluster #1.xmip");
-        const string Text = "[service]\nshort_name = 'T'\n[nodes.RX1]\nroles = 'receiving'\n";
-        await File.WriteAllTextAsync(path, Text, Xunit.TestContext.Current.CancellationToken);
+        string text = s_fixture.ReceivingFile("T");
+        await File.WriteAllTextAsync(path, text, Xunit.TestContext.Current.CancellationToken);
         string? handed = null;
         string? chosen = null;
         Services.AddSingleton(_ => ClusterSurfaces.Over(new ScriptedSurface()));
@@ -81,7 +83,7 @@ public sealed class ClusterFilesTest : BunitContext
         await page.Find("button.open-cluster").ClickAsync(new());
         Assert.Contains("OK: opened Cluster #1.xmip; 1 nodes.", page.Find(".status").TextContent,
             StringComparison.Ordinal);
-        Assert.Contains("RX1", page.Markup, StringComparison.Ordinal);
+        Assert.Contains(s_fixture.Nodes[0], page.Markup, StringComparison.Ordinal);
         Assert.Empty(page.FindAll("input, textarea, select"));
         Assert.DoesNotContain(page.FindAll("button"),
             button => button.TextContent.Trim() == "Save");
@@ -89,22 +91,23 @@ public sealed class ClusterFilesTest : BunitContext
         Assert.Equal(path, handed);
         await page.Find("button.open-with").ClickAsync(new());
         Assert.Equal(path, chosen);
-        Assert.Equal(Text, await File.ReadAllTextAsync(path,
+        Assert.Equal(text, await File.ReadAllTextAsync(path,
             Xunit.TestContext.Current.CancellationToken));
 
-        await File.AppendAllTextAsync(path, "\n[nodes.TX1]\nroles='sending'\n",
+        await File.AppendAllTextAsync(path, $"\n[nodes.{s_fixture.Nodes[2]}]\nroles='sending'\n",
             Xunit.TestContext.Current.CancellationToken);
-        page.WaitForAssertion(() => Assert.Contains("TX1", page.Markup, StringComparison.Ordinal),
+        page.WaitForAssertion(() =>
+            Assert.Contains(s_fixture.Nodes[2], page.Markup, StringComparison.Ordinal),
             TimeSpan.FromSeconds(5));
         string replacement = folder.Inside("atomic-save.tmp");
         await File.WriteAllTextAsync(replacement,
-            Text.Replace("RX1", "RX2", StringComparison.Ordinal),
+            text.Replace(s_fixture.Nodes[0], s_fixture.Nodes[1], StringComparison.Ordinal),
             Xunit.TestContext.Current.CancellationToken);
         File.Move(replacement, path, overwrite: true);
         page.WaitForAssertion(() =>
         {
-            Assert.Contains("RX2", page.Markup, StringComparison.Ordinal);
-            Assert.DoesNotContain("TX1", page.Markup, StringComparison.Ordinal);
+            Assert.Contains(s_fixture.Nodes[1], page.Markup, StringComparison.Ordinal);
+            Assert.DoesNotContain(s_fixture.Nodes[2], page.Markup, StringComparison.Ordinal);
         }, TimeSpan.FromSeconds(5));
         await DisposeComponentsAsync();
     }
@@ -132,7 +135,7 @@ public sealed class ClusterFilesTest : BunitContext
     {
         using TestFolder folder = new("source-download-rights");
         string path = folder.Inside("Source.xmip");
-        File.WriteAllText(path, "[service]\nshort_name='Source'\n[nodes.RX1]\nroles='receiving'");
+        File.WriteAllText(path, s_fixture.ReceivingFile("Source"));
         IConfigurationRoot configuration = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?>
             {
@@ -145,7 +148,7 @@ public sealed class ClusterFilesTest : BunitContext
         Services.AddSingleton(_ => new RoleContext(role, RoleAssignment.ProcessCaller()));
         IRenderedComponent<ClusterFiles> page = Render<ClusterFiles>();
         Assert.Equal(allowed, page.FindAll("a[download]").Count == 1);
-        Assert.Contains("RX1", page.Markup, StringComparison.Ordinal);
+        Assert.Contains(s_fixture.Nodes[0], page.Markup, StringComparison.Ordinal);
         page.Dispose();
     }
 
@@ -155,7 +158,7 @@ public sealed class ClusterFilesTest : BunitContext
         using TestFolder folder = new("editor-failure");
         string path = folder.Inside("Cluster.xmip");
         await File.WriteAllTextAsync(
-            path, "[service]\nshort_name='E'\n[nodes.RX1]\nroles='receiving'",
+            path, s_fixture.ReceivingFile("E"),
             Xunit.TestContext.Current.CancellationToken);
         Services.AddSingleton(_ => ClusterSurfaces.Over(new ScriptedSurface()));
         Services.AddSingleton(new ClusterFileTools(() => Task.FromResult<string?>(path),
@@ -166,7 +169,7 @@ public sealed class ClusterFilesTest : BunitContext
         await page.Find("button.open-with").ClickAsync(new());
         Assert.Contains("FAILED: Editor could not open this path", page.Find(".status").TextContent,
             StringComparison.Ordinal);
-        Assert.Contains("RX1", page.Markup, StringComparison.Ordinal);
+        Assert.Contains(s_fixture.Nodes[0], page.Markup, StringComparison.Ordinal);
         Assert.NotEmpty(page.FindAll("button.open-cluster"));
         await DisposeComponentsAsync();
     }

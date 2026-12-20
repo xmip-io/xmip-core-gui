@@ -10,6 +10,8 @@ namespace Xmip.Gui.Test;
 /// <summary>The native badge follows the selected cluster's actual Monitor evidence.</summary>
 public sealed class MonitorIndicatorTest : BunitContext
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Fact]
     public void ChangesFollowTheSelectedClusterWithoutOpeningMonitor()
     {
@@ -51,7 +53,7 @@ public sealed class MonitorIndicatorTest : BunitContext
             node = "xmip:///{{cluster}}"
 
             [[records]]
-            scope = "xmip:///{{cluster}}/node/receiver/ReceiveLocation/tcp"
+            scope = "xmip:///{{cluster}}/node/{{s_fixture.Nodes[0]}}/ReceiveLocation/tcp"
             state = "{{mood}}"
             severity = 0
             evidence = "indicator test"

@@ -9,6 +9,8 @@ namespace Xmip.Gui.Test;
 /// <summary>Blocked communication overrides protocol color and old traffic.</summary>
 public sealed class BlockedTopologyTest : BunitContext
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Theory]
     [InlineData(CommunicationPattern.SendReceive)]
     [InlineData(CommunicationPattern.RequestResponse)]
@@ -23,9 +25,9 @@ public sealed class BlockedTopologyTest : BunitContext
             TopologyOrigin.Both, "test", HealthState.Done, 20, 10D, 0D, 0D, 2,
             "Permission denied while connecting to the receiver");
         static TopologyNode Node(string id) => new(id, "cluster", id, TopologyNodeKind.Node,
-            $"xmip:///test/node/{id}", HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
+            $"{s_fixture.Scope}/node/{id}", HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
         TopologySnapshot snapshot = new(
-            [new("cluster", null, "test", TopologyNodeKind.Cluster, "xmip:///test",
+            [new("cluster", null, s_fixture.Name, TopologyNodeKind.Cluster, s_fixture.Scope,
                 HealthState.Fine, TopologyOrigin.Both, 0D, 0D, ""), Node("from"), Node("to")],
             [failed], DateTimeOffset.UnixEpoch, "test");
         IRenderedComponent<TopologyGraph> graph = Render<TopologyGraph>(parameters => parameters

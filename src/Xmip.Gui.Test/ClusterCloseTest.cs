@@ -11,6 +11,8 @@ namespace Xmip.Gui.Test;
 /// stopping nodes.</summary>
 public sealed class ClusterCloseTest : BunitContext
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Fact]
     public async Task AllViewsStayUsableWhenTheLastConfigurationCloses()
     {
@@ -20,7 +22,7 @@ public sealed class ClusterCloseTest : BunitContext
             surfaces.Close(cluster);
         }
 
-        surfaces.LoadConfiguration("[service]\nshort_name='Only'\n[nodes.RX1]\nroles='receiving'",
+        surfaces.LoadConfiguration(s_fixture.ReceivingFile("Only"),
             "Only.xmip");
         Services.AddSingleton(surfaces);
         Services.AddSingleton(_ => new RoleContext(Role.Observer, null));
@@ -45,9 +47,9 @@ public sealed class ClusterCloseTest : BunitContext
             surfaces.Close(cluster);
         }
 
-        surfaces.LoadConfiguration("[service]\nshort_name='A'\n[nodes.RX1]\nroles='receiving'",
+        surfaces.LoadConfiguration(s_fixture.ReceivingFile("A"),
             "First.xmip");
-        surfaces.LoadConfiguration("[service]\nshort_name='B'\n[nodes.RX1]\nroles='receiving'",
+        surfaces.LoadConfiguration(s_fixture.ReceivingFile("B"),
             "Second.xmip");
         Services.AddSingleton(surfaces);
         NavigationManager navigation = Services.GetRequiredService<NavigationManager>();

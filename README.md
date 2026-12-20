@@ -31,7 +31,7 @@ health and what it moved — because that is what an operator runs. Nodes are
 infrastructure and sit at the bottom, for when a stage is red and the question
 becomes where. Stated by the owner, 2026-09-05.
 
-Monitor's summary shows the cluster's configured short name, such as CRE, and
+Monitor's summary shows the cluster's configured short name, and
 skips the intermediate node grouping in its breadcrumbs. Monitor and Topology exclude nodes
 whose only roles are operational or monitoring,
 their descendants and control-plane links. Declared roles decide this, never names
@@ -996,7 +996,7 @@ Topology's zoom, scale and Fit controls share the filter bar above the drawing;
 Details opens from that same bar. Filtering and new publications keep the selected scale.
 The topology frame and SVG bounds follow the visible nodes, retaining room for
 the title, node pulses and outside connections. Hidden nodes leave no empty header
-inside CRE. Fit initially shows the whole map and follows the available width and height.
+inside the Reference Environment. Fit initially shows the whole map and follows the available width and height.
 Zoom adjusts this scale in ten percentage point steps. Native layout positions stay unchanged.
 Dense configurations use multiple external columns; the canvas scales native
 spacing in both dimensions and keeps small clusters compact. Rules depend on

@@ -8,22 +8,24 @@ namespace Xmip.Gui.Test;
 /// <summary>Missing live publications do not erase the selected file's inventory.</summary>
 public sealed class MonitorConfigurationTest : BunitContext
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Fact]
     public void OfflineNodesRemainConfiguredAndOperationOnlyNodesStayHidden()
     {
         using TestFolder folder = new("monitor-configuration");
         string file = folder.Inside("Arbitrary cluster.xmip");
-        File.WriteAllText(file, """
+        File.WriteAllText(file, $$"""
             [service]
-            cluster_name = "inventory"
+            cluster_name = "{{s_fixture.Name}}"
             short_name = "Inv"
-            [nodes.console]
+            [nodes.{{s_fixture.Nodes[0]}}]
             roles = "operational+monitoring"
-            [nodes.ingress]
+            [nodes.{{s_fixture.Nodes[1]}}]
             roles = "receiving"
-            [nodes.processor]
+            [nodes.{{s_fixture.Nodes[2]}}]
             roles = "work-processing"
-            [nodes.egress]
+            [nodes.{{s_fixture.Nodes[3]}}]
             roles = "sending"
             """);
         ScriptedSurface surface = new() { IsAvailable = false };
@@ -35,9 +37,10 @@ public sealed class MonitorConfigurationTest : BunitContext
         IRenderedComponent<Cluster> page = Render<Cluster>();
 
         Assert.Contains("3 node(s)", page.Find("section.cluster .detail").TextContent);
-        Assert.Equal(["egress", "ingress", "processor"], page.FindAll("section.nodes a.scope")
+        Assert.Equal(s_fixture.Nodes.Skip(1).Take(3).Order(StringComparer.Ordinal),
+            page.FindAll("section.nodes a.scope")
             .Select(link => link.TextContent.Trim()).Order(StringComparer.Ordinal));
-        Assert.DoesNotContain("console", page.Find("section.nodes").TextContent);
+        Assert.DoesNotContain(s_fixture.Nodes[0], page.Find("section.nodes").TextContent);
         Assert.All(page.FindAll("section.stages .items"), item =>
             Assert.Equal("none configured", item.TextContent.Trim()));
 

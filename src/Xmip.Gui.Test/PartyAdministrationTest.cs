@@ -8,15 +8,17 @@ namespace Xmip.Gui.Test;
 
 public sealed class PartyAdministrationTest : BunitContext
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     private readonly TestFolder _place = new("gui-central-identities");
 
     private IRenderedComponent<PartyAdministration> At(Role role)
     {
         string path = _place.Inside("cluster.xmip");
-        File.WriteAllText(path, """
+        File.WriteAllText(path, $$"""
             [service]
             short_name = "Example"
-            [nodes.A]
+            [nodes.{{s_fixture.Nodes[0]}}]
             roles = "receiving,work-processing,sending"
             [[parties]]
             name = "Incoming"

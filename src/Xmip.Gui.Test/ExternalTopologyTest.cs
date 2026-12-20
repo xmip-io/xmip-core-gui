@@ -9,13 +9,15 @@ namespace Xmip.Gui.Test;
 
 public sealed class ExternalTopologyTest : BunitContext
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void ExternalCurvesMeetBoxSidesWithoutCurlingAcrossNarrowGaps(bool outgoing)
     {
         static TopologyNode Node(string id, TopologyNodeKind kind) => new(
-            id, null, id, kind, $"xmip:///Example/{id}", HealthState.Fine,
+            id, null, id, kind, $"{s_fixture.Scope}/{id}", HealthState.Fine,
             TopologyOrigin.Both, 0D, 0D, "configured");
         CommunicationLink link = new("crossing", "from", "to", CommunicationPattern.SendReceive,
             TopologyOrigin.Both, "tcp", HealthState.Fine, 1, 1D, 0D, 0D, 0, "configured");
@@ -44,10 +46,10 @@ public sealed class ExternalTopologyTest : BunitContext
     [InlineData("OutsideReceiver", "Partner Three")]
     public void MachineAndAssociatedPartiesComeFromThePublishedLabel(string name, string parties)
     {
-        TopologyNode cluster = new("cluster", null, "Example", TopologyNodeKind.Cluster,
-            "xmip:///Example", HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
+        TopologyNode cluster = new("cluster", null, s_fixture.Name, TopologyNodeKind.Cluster,
+            s_fixture.Scope, HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
         TopologyNode peer = new("external", "cluster", $"{name}\n{parties}",
-            TopologyNodeKind.Party, "xmip:///Example/party/external", HealthState.Fine,
+            TopologyNodeKind.Party, $"{s_fixture.Scope}/party/external", HealthState.Fine,
             TopologyOrigin.Both, 0D, 0D, "configured by the environment");
         TopologySnapshot snapshot = new([cluster, peer], [], DateTimeOffset.UnixEpoch, "test");
         IRenderedComponent<TopologyGraph> graph = Render<TopologyGraph>(parameters => parameters
@@ -67,7 +69,7 @@ public sealed class ExternalTopologyTest : BunitContext
         CommunicationPattern pattern, bool outgoing)
     {
         static TopologyNode Node(string name, TopologyNodeKind kind) => new(
-            name, null, name, kind, $"xmip:///Example/{name}", HealthState.Fine,
+            name, null, name, kind, $"{s_fixture.Scope}/{name}", HealthState.Fine,
             TopologyOrigin.Configured, 0D, 0D, "");
         CommunicationLink link = new("external", outgoing ? "inside" : "outside",
             outgoing ? "outside" : "inside", pattern, TopologyOrigin.Configured,

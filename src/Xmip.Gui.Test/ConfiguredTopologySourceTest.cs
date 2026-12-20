@@ -8,6 +8,8 @@ namespace Xmip.Gui.Test;
 /// <summary>Any selected cluster file supplies its map before a single node connects.</summary>
 public sealed class ConfiguredTopologySourceTest
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Fact]
     public void EveryShippedClusterDesignDrawsItsOwnDeclaredNodesWithoutLivePublications()
     {
@@ -63,17 +65,19 @@ public sealed class ConfiguredTopologySourceTest
     {
         using TestFolder folder = new("storage-projection");
         string file = folder.Inside("Example.xmip");
-        File.WriteAllText(file, "[service]\ncluster_name='Example'\n"
-            + "[nodes.first]\nroles='storage'\n[nodes.second]\nroles='storage'\n"
-            + "[nodes.worker]\nroles='receiving'\n"
-            + "[storage]\nnodes=['first:7443','second:7443']\n");
+        string first = s_fixture.Nodes[0];
+        string second = s_fixture.Nodes[1];
+        File.WriteAllText(file, $"[service]\ncluster_name='{s_fixture.Name}'\n"
+            + $"[nodes.{first}]\nroles='storage'\n[nodes.{second}]\nroles='storage'\n"
+            + $"[nodes.{s_fixture.Nodes[2]}]\nroles='receiving'\n"
+            + $"[storage]\nnodes=['{first}:7443','{second}:7443']\n");
         ConfiguredTopology map = new();
         TopologySnapshot Read(bool switched)
         {
-            string text = "source='live'\nnode='xmip:///Example'\n"
-                + "[[topology.nodes]]\nid='node/first'\nstanding='"
+            string text = $"source='live'\nnode='{s_fixture.Scope}'\n"
+                + $"[[topology.nodes]]\nid='node/{first}'\nstanding='"
                 + (switched ? "standby" : "primary") + "'\n"
-                + "[[topology.nodes]]\nid='node/second'\nstanding='"
+                + $"[[topology.nodes]]\nid='node/{second}'\nstanding='"
                 + (switched ? "primary" : "standby") + "'\n";
             Assert.True(RuntimeLibrary.Rules.Publications.TryRead(text,
                 out Publication? read, out string? refusal), refusal);
@@ -86,10 +90,10 @@ public sealed class ConfiguredTopologySourceTest
         Assert.Empty(map.Refusal);
         Assert.Equal(before.Nodes.Select(node => node.Id), after.Nodes.Select(node => node.Id));
         Assert.All(after.Links.Where(link => link.Relation == TopologyRelation.WritesInto),
-            link => Assert.Equal("node/second", link.To));
+            link => Assert.Equal($"node/{second}", link.To));
         CommunicationLink copied = Assert.Single(after.Links,
             link => link.Relation == TopologyRelation.CopiesTo);
-        Assert.Equal("node/second", copied.From);
-        Assert.Equal("node/first", copied.To);
+        Assert.Equal($"node/{second}", copied.From);
+        Assert.Equal($"node/{first}", copied.To);
     }
 }

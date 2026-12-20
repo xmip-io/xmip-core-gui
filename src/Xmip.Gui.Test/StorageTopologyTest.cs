@@ -7,6 +7,8 @@ namespace Xmip.Gui.Test;
 
 public sealed class StorageTopologyTest : BunitContext
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Theory]
     [InlineData("receiving")]
     [InlineData("sending")]
@@ -14,10 +16,10 @@ public sealed class StorageTopologyTest : BunitContext
     [InlineData("storage")]
     public void PeakPressureUsesTheSameScaleForEveryRole(string role)
     {
-        TopologyNode cluster = new("cluster", null, "Example", TopologyNodeKind.Cluster,
-            "xmip:///Example", HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
+        TopologyNode cluster = new("cluster", null, s_fixture.Name, TopologyNodeKind.Cluster,
+            s_fixture.Scope, HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
         TopologyNode member = new("member", "cluster", "member", TopologyNodeKind.Node,
-            "xmip:///Example/node/member", HealthState.Fine, TopologyOrigin.Both,
+            s_fixture.NodeScope(0), HealthState.Fine, TopologyOrigin.Both,
             0.375D, 0D, "", role);
         TopologySnapshot snapshot = new([cluster, member], [], DateTimeOffset.UnixEpoch, "test");
         IRenderedComponent<TopologyGraph> graph = Render<TopologyGraph>(parameters => parameters
@@ -36,10 +38,10 @@ public sealed class StorageTopologyTest : BunitContext
     public void ReplicationKeepsItsLineAndOnlyMovingWritesShowTwoQuietDots(
         HealthState state, double rate, bool moving)
     {
-        TopologyNode cluster = new("cluster", null, "Example", TopologyNodeKind.Cluster,
-            "xmip:///Example", HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
+        TopologyNode cluster = new("cluster", null, s_fixture.Name, TopologyNodeKind.Cluster,
+            s_fixture.Scope, HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
         static TopologyNode Store(string id, int place) => new(
-            id, "cluster", id, TopologyNodeKind.Node, $"xmip:///Example/node/{id}",
+            id, "cluster", id, TopologyNodeKind.Node, $"{s_fixture.Scope}/node/{id}",
             HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "", "storage", place);
         CommunicationLink copy = new("copy", "first", "second", CommunicationPattern.Streaming,
             TopologyOrigin.Both, "Xmip Storage", state, 10, rate, 0D, 0D, 0, "",
@@ -59,7 +61,8 @@ public sealed class StorageTopologyTest : BunitContext
             Assert.Equal(2, dots.Length);
             Assert.All(dots, dot => Assert.Equal("5s", dot.GetAttribute("dur")));
             Assert.Equal("-2.5s", dots[1].GetAttribute("begin"));
-            Assert.All(graph.FindAll(".copies-to circle"), dot => Assert.Equal("6", dot.GetAttribute("r")));
+            Assert.All(graph.FindAll(".copies-to circle"),
+                dot => Assert.Equal("6", dot.GetAttribute("r")));
         }
         else
         {
@@ -71,14 +74,14 @@ public sealed class StorageTopologyTest : BunitContext
     public void EachActiveStoreHasOneClusterLineAndBadgeEvenWithSeveralClients()
     {
         static TopologyNode Node(string name, string roles, int? place = null) => new(
-            name, "cluster", name, TopologyNodeKind.Node, $"xmip:///Example/node/{name}",
+            name, "cluster", name, TopologyNodeKind.Node, $"{s_fixture.Scope}/node/{name}",
             HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "", roles, place);
         static CommunicationLink Write(string client, string store) => new(
             $"{client}-{store}", client, store, CommunicationPattern.PublishConsume,
             TopologyOrigin.Both, "Xmip Storage", HealthState.Fine, 8, 1D, 0D, 0D, 0, "",
             TopologyRelation.WritesInto);
-        TopologyNode cluster = new("cluster", null, "Example", TopologyNodeKind.Cluster,
-            "xmip:///Example", HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
+        TopologyNode cluster = new("cluster", null, s_fixture.Name, TopologyNodeKind.Cluster,
+            s_fixture.Scope, HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
         TopologySnapshot snapshot = new(
             [cluster, Node("east", "storage", 0), Node("west", "storage", 1),
                 Node("backup", "storage", 2), Node("worker", "work-processing"),
@@ -143,7 +146,7 @@ public sealed class StorageTopologyTest : BunitContext
     {
         static TopologyNode Node(string name, string roles, int? place = null) => new(
             name, null, name, TopologyNodeKind.Node,
-            $"xmip:///Example/node/{name}", HealthState.Fine,
+            $"{s_fixture.Scope}/node/{name}", HealthState.Fine,
             TopologyOrigin.Both, 0D, 0D, "", roles, place);
         CommunicationLink written = new("write", "worker", "primary",
             CommunicationPattern.PublishConsume, TopologyOrigin.Both, "Xmip Storage",
@@ -174,10 +177,10 @@ public sealed class StorageTopologyTest : BunitContext
     [Fact]
     public void ActiveStorageUsesTheSamePulseSizeAsMessageHandovers()
     {
-        TopologyNode cluster = new("cluster", null, "Example", TopologyNodeKind.Cluster,
-            "xmip:///Example", HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
+        TopologyNode cluster = new("cluster", null, s_fixture.Name, TopologyNodeKind.Cluster,
+            s_fixture.Scope, HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
         TopologyNode Node(string name, string roles, int? place = null) => new(
-            name, "cluster", name, TopologyNodeKind.Node, $"xmip:///Example/node/{name}",
+            name, "cluster", name, TopologyNodeKind.Node, $"{s_fixture.Scope}/node/{name}",
             HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "", roles, place);
         CommunicationLink Link(string from, string to, TopologyRelation relation) => new(
             $"{from}-{to}-{relation}", from, to, CommunicationPattern.PublishConsume,
@@ -212,7 +215,7 @@ public sealed class StorageTopologyTest : BunitContext
     public void OneConnectionPreservesBothMeasurementsAndEitherDirectionsFailure(bool reversed)
     {
         static TopologyNode Node(string name, int? place = null) => new(
-            name, null, name, TopologyNodeKind.Node, $"xmip:///Example/node/{name}",
+            name, null, name, TopologyNodeKind.Node, $"{s_fixture.Scope}/node/{name}",
             HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "", "", place);
         CommunicationLink written = new("write", "worker", "primary",
             CommunicationPattern.PublishConsume, TopologyOrigin.Both, "Xmip Storage",

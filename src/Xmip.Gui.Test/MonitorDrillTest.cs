@@ -123,7 +123,8 @@ public sealed class MonitorDrillTest : BunitContext
         Assert.Contains("1230000", page.FindAll(".byte-throughput")[0].GetAttribute("title"));
         Assert.Contains("24 messages",
             page.FindAll(".secondary-throughput")[0].GetAttribute("title"));
-        Assert.Contains("3 streams", page.FindAll("section.stages .value")[2].GetAttribute("title"));
+        Assert.Contains("3 streams",
+            page.FindAll("section.stages .value")[2].GetAttribute("title"));
         Assert.Contains("5 messages",
             page.FindAll(".secondary-throughput")[1].GetAttribute("title"));
         Assert.Equal(["–", "Unavailable active", "–"],

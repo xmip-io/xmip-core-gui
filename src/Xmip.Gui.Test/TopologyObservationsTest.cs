@@ -8,6 +8,8 @@ namespace Xmip.Gui.Test;
 /// <summary>Configuration owns every route; failures change only current observations.</summary>
 public sealed class TopologyObservationsTest
 {
+    private static readonly TestCluster s_fixture = TestCluster.Read();
+
     [Fact]
     public void AFailedLeafMarksTheNodesBorderWithoutChangingItsAggregateMood()
     {
@@ -79,10 +81,12 @@ public sealed class TopologyObservationsTest
 
     private static TopologySnapshot Design()
     {
-        TopologyNode first = new("node/in", null, "in", TopologyNodeKind.Node,
-            "xmip:///test/node/in", HealthState.Paused,
+        string input = s_fixture.Nodes[0];
+        string output = s_fixture.Nodes[1];
+        TopologyNode first = new($"node/{input}", null, input, TopologyNodeKind.Node,
+            s_fixture.NodeScope(0), HealthState.Paused,
             TopologyOrigin.Configured, 0, 0, "configured");
-        TopologyNode second = first with { Id = "node/out", Label = "out" };
+        TopologyNode second = first with { Id = $"node/{output}", Label = output };
         CommunicationLink route = new("route", first.Id, second.Id,
             CommunicationPattern.SendReceive, TopologyOrigin.Configured, "tcp", HealthState.Paused,
             0, 0, 0, 0, 0, "configured");
