@@ -215,7 +215,8 @@ public partial class Cluster
         foreach (Stage stage in s_stages)
         {
             Watch(stage).SeeGroup(stage.Word,
-                publication.StageScopes(stage.Word).Select(scope => Figures.PublishedAt(publication, scope)),
+                publication.StageScopes(stage.Word)
+                    .Select(scope => Figures.PublishedAt(publication, scope)),
                 now, publication.Revision);
         }
 
