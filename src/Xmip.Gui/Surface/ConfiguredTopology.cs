@@ -14,6 +14,9 @@ public sealed class ConfiguredTopology
     /// <summary>Whether live monitoring is currently unavailable.</summary>
     public bool IsStale { get; private set; }
 
+    /// <summary>The selected test publisher explicitly ended its run.</summary>
+    public bool TestEnded { get; private set; }
+
     /// <summary>Why a configuration could not be loaded or reloaded.</summary>
     public string Refusal { get; private set; } = string.Empty;
 
@@ -36,11 +39,13 @@ public sealed class ConfiguredTopology
             Refusal = string.Empty;
         }
 
-        bool available = publisher.IsAvailable;
+        ScopeIndex? index = publisher.IsAvailable ? publisher.Index() : null;
+        TestEnded = index?.Own($"{publisher.Root()}/test/ended") is not null;
+        bool available = index is not null && !TestEnded;
         IsStale = !available;
         if (file.Length == 0)
         {
-            return observed;
+            return TestEnded ? TopologyObservations.Ended(observed) : observed;
         }
 
         DateTime saved = File.GetLastWriteTimeUtc(file);
@@ -53,9 +58,10 @@ public sealed class ConfiguredTopology
             Load(file, available ? publisher.Published() : string.Empty);
         }
 
-        return _configured is { } configured
-            ? TopologyObservations.Over(configured, observed, available,
-                available ? publisher.Index() : null) : observed;
+        return TestEnded
+            ? TopologyObservations.Ended(_configured ?? observed)
+            : _configured is { } configured
+                ? TopologyObservations.Over(configured, observed, available, index) : observed;
     }
 
     private void Load(string file, string observed)

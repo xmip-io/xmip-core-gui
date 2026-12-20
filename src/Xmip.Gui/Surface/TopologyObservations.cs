@@ -8,6 +8,28 @@ namespace Xmip.Gui.Surface;
 /// observations.</summary>
 public static class TopologyObservations
 {
+    /// <summary>Retain the layout without treating historical samples as current.</summary>
+    public static TopologySnapshot Ended(TopologySnapshot map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return map with
+        {
+            Paths = null,
+            Nodes = [.. map.Nodes.Select(node => node with
+            {
+                State = HealthState.Paused, Load = 0, HasLoad = false, Activity = 0,
+                Standing = string.Empty, HasFailure = false, Evidence = "Test ended",
+            })],
+            Links = [.. map.Links.Select(link => link with
+            {
+                State = HealthState.Paused, Volume = 0, Rate = 0, Attempts = 0,
+                LatencyMilliseconds = 0, Progress = 0, HasJourneyRate = false,
+                HasStreamRate = false, PayloadBytes = null, PayloadRate = null,
+                Evidence = "Test ended",
+            })],
+        };
+    }
+
     private static bool Measured(ScopeIndex? index, TopologyNode node)
     {
         if (index is null || node.Kind != TopologyNodeKind.Node)

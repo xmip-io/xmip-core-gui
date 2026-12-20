@@ -11,6 +11,50 @@ public sealed class ConfiguredTopologySourceTest
     private static readonly TestCluster s_fixture = TestCluster.Read();
 
     [Fact]
+    public void EndingATestClearsTheLastFaultAndRatesUntilTheNextRun()
+    {
+        using TestFolder folder = new("ended-run");
+        string file = folder.Inside("cluster.xmip");
+        string path = folder.Inside("snapshot.xmip");
+        string root = s_fixture.Scope;
+        string first = s_fixture.Nodes[0];
+        string second = s_fixture.Nodes[1];
+        File.WriteAllText(file, $"[service]\ncluster_name='{s_fixture.Name}'\n"
+            + $"[nodes.{first}]\nroles='storage'\n[nodes.{second}]\nroles='receiving'\n"
+            + $"[storage]\nnodes=['{first}:7443']\n");
+        ConfiguredTopology map = new();
+        TopologySnapshot Read(bool ended)
+        {
+            string text = $"source='test'\nnode='{root}'\n"
+                + $"[[records]]\nscope='{root}/node/{second}'\nstate='done'\n"
+                + (ended ? $"[[records]]\nscope='{root}/test/ended'\nstate='paused'\n" : "")
+                + $"[[topology.nodes]]\nid='node/{second}'\nstate='done'\n";
+            File.WriteAllText(path, text);
+            using SnapshotOperator surface = new(path);
+            return map.Read(file, surface, surface.Topology());
+        }
+
+        TopologySnapshot live = Read(false);
+        Assert.False(map.TestEnded);
+        Assert.Contains(live.Nodes, node => node.State == HealthState.Done);
+        TopologySnapshot stopped = Read(true);
+        Assert.True(map.TestEnded);
+        Assert.True(map.IsStale);
+        Assert.NotEmpty(stopped.Links);
+        Assert.Equal(live.Links.Select(link => link.Id), stopped.Links.Select(link => link.Id));
+        Assert.All(stopped.Nodes, node => Assert.Equal(HealthState.Paused, node.State));
+        Assert.All(stopped.Links, link =>
+        {
+            Assert.Equal(HealthState.Paused, link.State);
+            Assert.False(link.HasJourneyRate || link.HasStreamRate);
+            Assert.Null(link.PayloadRate);
+            Assert.Equal(0d, link.Rate);
+        });
+        Assert.Contains(Read(false).Nodes, node => node.State == HealthState.Done);
+        Assert.False(map.TestEnded);
+    }
+
+    [Fact]
     public void EveryShippedClusterDesignDrawsItsOwnDeclaredNodesWithoutLivePublications()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

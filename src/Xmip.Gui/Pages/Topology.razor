@@ -89,7 +89,11 @@ else
     {
         <p class="topology-offline" role="status">Configuration: @_memory.Refusal</p>
     }
-    @if (_memory.IsStale)
+    @if (_memory.TestEnded)
+    {
+        <p class="topology-offline" role="status">Test ended</p>
+    }
+    else if (_memory.IsStale)
     {
         <p class="topology-offline" role="status" title="@Surface.Source">
             Monitoring unavailable. Configured routes remain visible.
