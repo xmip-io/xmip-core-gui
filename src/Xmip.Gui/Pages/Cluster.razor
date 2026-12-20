@@ -94,6 +94,10 @@
                         }
                     </span>
                 }
+                @if (stage.Word == "send" && Surface.IsAvailable)
+                {
+                    @Retries(counted, moving)
+                }
                 @* What the count counts, said on the tooltip. *@
                 <span class="items" title="@ItemsSaid(stage, items)">@items</span>
                 @if (stage.Word != "process")
@@ -337,18 +341,40 @@
                         @onclick="() => Control(section, scope, action)">@word</button>;
     }
 
-    // A scope's figures and the pressure beside them, as each row says them.
+    private static RenderFragment Retries(Figures figures, FigureFlow flow, bool showEmpty = false) => __builder =>
+    {
+        @if (figures.Retrying is { } pending && (showEmpty || pending > 0 || flow.RetryAttempts > 0 || flow.RetrySuccesses > 0))
+        {
+            <span class="flow-figure" title="Messages waiting for their next send attempt">
+                @pending waiting for retry
+                @if (pending > 0)
+                {
+                    <text> · oldest @(figures.RetryOldestMs is { } age ? English.RetryAge(age) : "unavailable")</text>
+                }
+            </span>
+            @if (flow.RetryAttempts is { } attempts)
+            {
+                <span class="flow-figure">@English.Rate(Counted.RetryAttempts, attempts)</span>
+            }
+            @if (flow.RetrySuccesses is { } successes)
+            {
+                <span class="flow-figure">@English.Rate(Counted.RetrySuccesses, successes)</span>
+            }
+        }
+    };
+
     private RenderFragment FiguresOf(string scope) => __builder =>
     {
         Figures figures = Watch(scope).Current ?? Surface.Figures(scope);
         FigureFlow flow = Surface.IsAvailable ? Watch(scope).Flow : FigureFlow.Unknown;
         foreach (Counted kind in s_quantities)
         {
-            if (kind == Counted.Retrying && figures.Retrying is { } pending)
+            if (kind == Counted.Retrying)
             {
-                <span class="flow-figure" title="Current retry queue depth">
-                    @pending waiting for retry
-                </span>
+                @if (Surface.IsAvailable)
+                {
+                    @Retries(figures, flow, showEmpty: true)
+                }
             }
             else if (figures.Of(kind) is not null)
             {

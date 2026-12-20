@@ -215,14 +215,15 @@ public partial class Cluster
         foreach (Stage stage in s_stages)
         {
             Watch(stage).SeeGroup(stage.Word,
-                publication.StageScopes(stage.Word).Select(Surface.Figures), now, Index.Revision);
+                publication.StageScopes(stage.Word).Select(scope => Figures.PublishedAt(publication, scope)),
+                now, publication.Revision);
         }
 
         HashSet<string> scopes = [with(StringComparer.Ordinal), .. Nodes, Focus,
             .. Index.Branches(Focus).Select(branch => branch.Scope)];
         foreach (string scope in scopes)
         {
-            Watch(scope).See(Surface.Figures(scope), now, Index.Revision);
+            Watch(scope).SeeScope(publication, scope, now);
         }
 
         foreach (string key in _watches.Keys.Where(key => !scopes.Contains(key)

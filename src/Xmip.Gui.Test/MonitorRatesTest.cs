@@ -29,6 +29,10 @@ public sealed class MonitorRatesTest : BunitContext
                 (receive, "bytes", 300000UL + (step * 60000)),
                 (process, "journeys", 400000UL + (step * 120000)),
                 (send, "retrying", 10UL - step),
+                (ScopeTree.NodeScope(send), "publisher_started_ns", step < 2 ? 10UL : 30UL),
+                (send, "retry_attempts", 20UL + (step * 3)),
+                (send, "retry_successes", 15UL + step),
+                (send, "retry_oldest_ms", 7_000UL + (step * 1_000)),
                 (send, "streams", 500000UL + (step * 2)),
                 (send, "messages", 600000UL + (step * 3)),
                 (send, "bytes", 700000UL + (step * 3000000)),
@@ -49,11 +53,17 @@ public sealed class MonitorRatesTest : BunitContext
             page.FindAll("section.stages .value").Select(value => value.TextContent.Trim()));
 
         Assert.Contains("10 waiting for retry", page.Markup);
+        Assert.Contains("oldest 7 s", page.Find("section.stages").TextContent);
+        Assert.DoesNotContain("retry attempts/", page.Markup);
         clock.Advance(TimeSpan.FromMinutes(1));
         File.WriteAllText(file, Publication(1));
         page.WaitForAssertion(() =>
         {
             Assert.Contains("9 waiting for retry", page.Markup);
+            string cards = page.Find("section.stages").TextContent;
+            Assert.Contains("oldest 8 s", cards);
+            Assert.Contains("3 retry attempts/min", cards);
+            Assert.Contains("1 successful retry/min", cards);
             Assert.Equal(["1 stream/min", "Unavailable active", "2 streams/min"],
                 page.FindAll("section.stages .value").Select(value => value.TextContent.Trim()));
             Assert.Contains("4 messages/min",
@@ -65,6 +75,17 @@ public sealed class MonitorRatesTest : BunitContext
             Assert.Contains(
                 English.ByteRate(50000), page.FindAll(".byte-throughput")[1].TextContent);
             Assert.Contains("1 stream/min", page.Find("section.nodes").TextContent);
+        }, TimeSpan.FromSeconds(5));
+
+        // A replacement sender can already have higher counters. Receive continues.
+        clock.Advance(TimeSpan.FromMinutes(1));
+        File.WriteAllText(file, Publication(2));
+        page.WaitForAssertion(() =>
+        {
+            Assert.Equal(["1 stream/min", "Unavailable active", "–"],
+                page.FindAll("section.stages .value").Select(value => value.TextContent.Trim()));
+            Assert.Contains("8 waiting for retry", page.Markup);
+            Assert.DoesNotContain("retry attempts/", page.Markup);
         }, TimeSpan.FromSeconds(5));
 
         clock.Advance(TimeSpan.FromMinutes(1));
