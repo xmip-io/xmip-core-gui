@@ -29,7 +29,7 @@ public sealed class StatusBarTest : BunitContext
     private static readonly string s_run =
         $"RoundTrip · {s_names.Name} · nodes {s_receiver}=receiving "
         + $"{s_processor}=work-processing+sending {s_sender}=sending · Node capabilities "
-        + $"{s_receiver}=online · realistic";
+        + $"{s_receiver}=online · normal";
 
     // Every view a host routes to.
     private static readonly Type[] s_views =

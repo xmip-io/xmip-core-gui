@@ -86,6 +86,11 @@ The top-right Me menu shows identity, the reported role, current rights and pers
 settings. Request rights names the Xmip Administrator Group and remains unavailable
 until Service Users and Groups, coupled with Party, provide request delivery and
 review. The status bar holds cluster and publication facts.
+
+Desktop and Web show the selected cluster's published test names and stress
+level. For example, `HeavyPayload` identifies the transport integrity check
+and `brutal` identifies the load. Switching clusters changes both fields.
+The header describes the run. It does not report a measured payload size.
 An operator arranges the main-bar entries by dragging or by Arrange's keyboard
 controls in Me. The Web keeps the order in a cookie, the Desktop in
 `preferences.toml` (`BarOrder`, `IPreferenceStore`). An earlier order of

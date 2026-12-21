@@ -113,8 +113,8 @@ public sealed class TwoClustersTest : BunitContext
         IRenderedComponent<StatusBar> bar = Render<StatusBar>();
         Assert.Equal(_second, bar.Find(".status-cluster").TextContent.Trim());
         Assert.Equal(
-            $"RoundTrip · {_second} · nodes {s_receiver}=receiving {s_sender}=sending"
-                + $" · Node capabilities {s_receiver}=online · harsh",
+            $"HeavyPayload · {_second} · nodes {s_receiver}=receiving {s_sender}=sending"
+                + $" · Node capabilities {s_receiver}=online · brutal",
             bar.Find(".status-run").TextContent.Trim());
 
         // The second's tree, and nothing of the first's: two clusters are two

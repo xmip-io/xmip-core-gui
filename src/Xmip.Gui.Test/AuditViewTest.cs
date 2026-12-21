@@ -71,7 +71,7 @@ public sealed class AuditViewTest : BunitContext
             + (location is null ? string.Empty : $"location = \"{location}\"\n")
             + $"action = \"{action}\"\nphase = \"{phase}\"\nseverity = \"{severity}\"\n"
             + (message is null ? string.Empty : $"message = \"{message}\"\n")
-            + "[record.properties]\n\"stress\" = \"calm\"\n\n";
+            + "[record.properties]\n\"stress\" = \"normal\"\n\n";
     }
 
     /// <inheritdoc />
