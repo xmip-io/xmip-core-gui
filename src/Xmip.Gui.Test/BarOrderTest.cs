@@ -38,7 +38,7 @@ public sealed class BarOrderTest : IDisposable
         Assert.Equal(BarOrder.Default.Count, read.Count);
         Assert.Equal(read, BarOrder.Read(BarOrder.Say(read)));
         Assert.Equal("/reports", BarOrder.Start(read));
-        Assert.Equal("/monitor", BarOrder.Start(BarOrder.Default));
+        Assert.Equal("/topology", BarOrder.Start(BarOrder.Default));
 
         // Reports and administration destinations name their containing entry.
         IReadOnlyList<BarTab> older = BarOrder.Read(
@@ -71,7 +71,8 @@ public sealed class BarOrderTest : IDisposable
         // and each choice's default delete their cookies.
         Assert.Equal(
             BarOrder.Say(BarOrder.Read("reports,monitor")), BarOrder.Kept("reports,monitor"));
-        Assert.Null(BarOrder.Kept("monitor,topology,instances"));
+        Assert.Null(BarOrder.Kept("topology,monitor,instances"));
+        Assert.NotNull(BarOrder.Kept("monitor,topology,instances"));
         Assert.NotNull(BarOrder.Kept("monitor,dead-messages,topology"));
         Assert.Null(BarOrder.Kept(BarOrder.Say(BarOrder.Default)));
         Assert.Null(BarOrder.Kept(string.Empty));

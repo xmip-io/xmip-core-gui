@@ -62,7 +62,7 @@ Frequent views are direct main-bar links, followed by Administration
 
 | Menu | Destinations |
 | --- | --- |
-| Direct links | Monitor, Topology, Instances, DMQ, Subscriptions, Event subscriptions, Reports |
+| Direct links | Topology, Monitor, Instances, DMQ, Subscriptions, Event subscriptions, Reports |
 | Reports page | All reports, including Audit; no intermediate catalog menu |
 | Administration | View configuration, Cluster configurations, Parties, Secrets |
 | Secrets submenu | All secrets; Passwords, API keys and tokens; Private keys; Certificate bundles; Held certificates |
@@ -92,7 +92,7 @@ controls in Me. The Web keeps the order in a cookie, the Desktop in
 individual views keeps the direct links in that order; report and administration
 destinations name their containing entry. Each entry counts once, and missing
 entries follow in the default order. The bare address opens the first entry's
-destination: Monitor by default.
+destination: Topology by default.
 Main links carry explanatory tooltips and accessible names. Monitor's stage
 controls expose their selected state and explain the drill; figures and ages
 carry full counts and timestamps. Topology provides a text description of

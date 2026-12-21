@@ -15,11 +15,11 @@ public sealed record NavigationMenu(
     /// <summary>The approved task order, shared by every host.</summary>
     public static IReadOnlyList<NavigationMenu> All { get; } =
     [
-        Direct(new("monitor", "/monitor", "Monitor",
-            Said: "Watch the cluster's health and what Receive, Work Process and Send carry",
-            Visualizes: true)),
         Direct(new("topology", "/topology", "Topology",
             Said: "Explore configured and observed communication between nodes and Parties",
+            Visualizes: true)),
+        Direct(new("monitor", "/monitor", "Monitor",
+            Said: "Watch the cluster's health and what Receive, Work Process and Send carry",
             Visualizes: true)),
         Direct(new("instances", "/instances", "Instances",
             Said: "Inspect the instances held by Work Processes and their Journeys")),
