@@ -62,7 +62,7 @@ Frequent views are direct main-bar links, followed by Administration
 
 | Menu | Destinations |
 | --- | --- |
-| Direct links | Monitor, DMQ, Topology, Instances, Subscriptions, Event subscriptions, Reports |
+| Direct links | Monitor, Topology, Instances, DMQ, Subscriptions, Event subscriptions, Reports |
 | Reports page | All reports, including Audit; no intermediate catalog menu |
 | Administration | View configuration, Cluster configurations, Parties, Secrets |
 | Secrets submenu | All secrets; Passwords, API keys and tokens; Private keys; Certificate bundles; Held certificates |

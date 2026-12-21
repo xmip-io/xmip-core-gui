@@ -46,7 +46,7 @@ public sealed partial class TopNavTest : BunitContext
         // Frequent views take one click, without opening a disclosure first.
         Assert.Equal(
             [
-                "/monitor", "/dead-messages", "/topology", "/instances", "/subscriptions",
+                "/monitor", "/topology", "/instances", "/dead-messages", "/subscriptions",
                 "/event-subscriptions", "/reports",
             ],
             bar.FindAll("a.topnav-link").Select(link => link.GetAttribute("href")));
@@ -54,7 +54,7 @@ public sealed partial class TopNavTest : BunitContext
         // DMQ stays short with its full name in the tooltip.
         Assert.Equal(
             [
-                "Monitor", "DMQ", "Topology", "Instances", "Subscriptions",
+                "Monitor", "Topology", "Instances", "DMQ", "Subscriptions",
                 "Event subscriptions", "Reports",
             ],
             bar.FindAll("a.topnav-link").Select(link => link.TextContent.Trim()));
@@ -122,7 +122,7 @@ public sealed partial class TopNavTest : BunitContext
             Assert.Equal(move.GetAttribute("aria-label"), move.GetAttribute("title")));
 
         bar.Find("[aria-label='Move Monitor right']").Click();
-        Assert.Equal(["/dead-messages", "/monitor"], Hrefs(bar).Take(2));
+        Assert.Equal(["/topology", "/monitor"], Hrefs(bar).Take(2));
 
         bar.Find("button.me-button").Click();
         arrange = bar.Find(".settings-panel button.settings-arrange");

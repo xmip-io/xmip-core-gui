@@ -32,7 +32,7 @@ public sealed class BarOrderTest : IDisposable
         // views it names, then the rest in the default's order.
         Assert.Equal(
             [
-                "reports", "topology", "monitor", "dead-messages", "instances",
+                "reports", "topology", "monitor", "instances", "dead-messages",
                 "subscriptions", "event-subscriptions", "administration",
             ], read.Select(Word));
         Assert.Equal(BarOrder.Default.Count, read.Count);
@@ -71,7 +71,8 @@ public sealed class BarOrderTest : IDisposable
         // and each choice's default delete their cookies.
         Assert.Equal(
             BarOrder.Say(BarOrder.Read("reports,monitor")), BarOrder.Kept("reports,monitor"));
-        Assert.Null(BarOrder.Kept("monitor,dead-messages,topology"));
+        Assert.Null(BarOrder.Kept("monitor,topology,instances"));
+        Assert.NotNull(BarOrder.Kept("monitor,dead-messages,topology"));
         Assert.Null(BarOrder.Kept(BarOrder.Say(BarOrder.Default)));
         Assert.Null(BarOrder.Kept(string.Empty));
         Assert.Equal("dark", Choices.Theme.Kept("dark"));
