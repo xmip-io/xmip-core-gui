@@ -250,6 +250,14 @@ public sealed class AuditViewTest : BunitContext
     }
 
     [Fact]
+    public void TheCategoryFiltersBeforePagingAndKeepsTheSelectedCluster()
+    {
+        IRenderedComponent<Audit> page = At("/reports/audit?category=Message%20Flow");
+        Assert.Equal(["03"], Ids(page));
+        Assert.Contains("Event Subscription", page.Find(".audit-filters").TextContent);
+    }
+
+    [Fact]
     public void ThePatternSeverityAndTimeNarrowAndTheAddressReproducesThem()
     {
         IRenderedComponent<Audit> patterned =

@@ -8,6 +8,19 @@
    it names, and the actions there are where the view stands. A time with no
    zone is read as UTC, and the box says so. *@
 <div class="audit-filters" aria-label="Audit filters">
+    @if (Categories.Count > 0)
+    {
+        <label>
+            category
+            <select value="@(Query.Category ?? string.Empty)" @onchange="Category">
+                <option value="">any</option>
+                @foreach (string category in Categories)
+                {
+                    <option @key="category" value="@category">@category</option>
+                }
+            </select>
+        </label>
+    }
     <label>
         severity
         <select value="@(Query.Severity ?? string.Empty)" @onchange="Severity">

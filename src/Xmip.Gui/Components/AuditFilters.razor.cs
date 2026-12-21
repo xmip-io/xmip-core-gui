@@ -11,6 +11,10 @@ public sealed partial class AuditFilters
     [Parameter, EditorRequired]
     public AuditQuery Query { get; set; } = new();
 
+    /// <summary>The subjects supported by this Audit reader.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Categories { get; set; } = [];
+
     /// <summary>The severities the capability names, least first.</summary>
     [Parameter]
     public IReadOnlyList<string> Severities { get; set; } = [];
@@ -36,9 +40,13 @@ public sealed partial class AuditFilters
             : Actions;
 
     private bool Filtering =>
-        !string.IsNullOrEmpty(Query.Severity) || !string.IsNullOrEmpty(Query.Action)
+        !string.IsNullOrEmpty(Query.Category)
+        || !string.IsNullOrEmpty(Query.Severity) || !string.IsNullOrEmpty(Query.Action)
         || !string.IsNullOrEmpty(Query.From) || !string.IsNullOrEmpty(Query.To)
         || !string.IsNullOrEmpty(Query.Pattern);
+
+    private Task Category(ChangeEventArgs changed) =>
+        Changed.InvokeAsync(Query with { Category = Text(changed), Action = null, Offset = 0 });
 
     private Task Severity(ChangeEventArgs changed) =>
         Changed.InvokeAsync(Query with { Severity = Text(changed), Offset = 0 });

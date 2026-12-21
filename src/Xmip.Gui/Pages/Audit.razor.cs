@@ -16,6 +16,7 @@ public sealed partial class Audit
     [SupplyParameterFromQuery(Name = "host")] public string? AskedHost { get; set; }
     [SupplyParameterFromQuery(Name = "program")] public string? AskedProgram { get; set; }
     [SupplyParameterFromQuery(Name = "record")] public string? AskedRecord { get; set; }
+    [SupplyParameterFromQuery(Name = "category")] public string? AskedCategory { get; set; }
     [SupplyParameterFromQuery(Name = "severity")] public string? AskedSeverity { get; set; }
     [SupplyParameterFromQuery(Name = "action")] public string? AskedAction { get; set; }
     [SupplyParameterFromQuery(Name = "from")] public string? AskedFrom { get; set; }
@@ -42,7 +43,15 @@ public sealed partial class Audit
             : null;
 
     private AuditQuery Unfiltered =>
-        Asking with { Pattern = null, Severity = null, Action = null, From = null, To = null };
+        Asking with
+        {
+            Pattern = null,
+            Category = null,
+            Severity = null,
+            Action = null,
+            From = null,
+            To = null,
+        };
 
     private string PatternSaid =>
         Found is { } found && !string.IsNullOrEmpty(Asking.Pattern)
@@ -62,6 +71,7 @@ public sealed partial class Audit
             Host = AskedHost,
             Program = AskedProgram,
             Record = AskedRecord,
+            Category = AskedCategory,
             Severity = AskedSeverity,
             Action = AskedAction,
             From = AskedFrom,

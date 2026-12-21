@@ -19,6 +19,7 @@ public sealed partial class AuditDetail
         ("location", Entry.Location),
         ("cluster", Entry.Cluster),
         ("node", Entry.Node),
+        ("category", string.Join(", ", Entry.Categories)),
         ("action", Entry.Action),
         ("phase", Entry.Phase),
         ("severity", Entry.Severity),

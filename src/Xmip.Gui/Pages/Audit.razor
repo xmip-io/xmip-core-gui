@@ -10,7 +10,8 @@
 <ScopeFilterBox Id="filter-audit" Pattern="@(Asking.Pattern ?? string.Empty)"
                 PatternChanged="Patterned" Said="@PatternSaid" />
 
-<AuditFilters Query="Asking" Severities="@(Found?.Severities ?? [])"
+<AuditFilters Categories="@(Found?.Categories ?? [])"
+              Query="Asking" Severities="@(Found?.Severities ?? [])"
               Actions="@(Found?.Actions ?? [])" Changed="Go" Cleared="@Link(Unfiltered)" />
 
 @* What the audit capability recorded, who made it and what became of it
