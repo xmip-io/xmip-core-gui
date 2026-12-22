@@ -10,6 +10,32 @@ public sealed class StorageTopologyTest : BunitContext
     private static readonly TestCluster s_fixture = TestCluster.Read();
 
     [Theory]
+    [InlineData(HealthState.Fine, 0D, 0)]
+    [InlineData(HealthState.Fine, 2D, 2)]
+    [InlineData(HealthState.Done, 2D, 0)]
+    public void ArbitrationHasItsOwnRateAndOnlyMovesForLiveExchanges(
+        HealthState state, double rate, int dots)
+    {
+        TopologyNode cluster = new("cluster", null, s_fixture.Name, TopologyNodeKind.Cluster,
+            s_fixture.Scope, HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "");
+        static TopologyNode Node(string id, string role) => new(
+            id, "cluster", id, TopologyNodeKind.Node, $"{s_fixture.Scope}/node/{id}",
+            HealthState.Fine, TopologyOrigin.Both, 0D, 0D, "", role);
+        CommunicationLink exchange = new("grant", "ledger", "arbiter",
+            CommunicationPattern.RequestResponse, TopologyOrigin.Both,
+            "Xmip Witness", state, 11, rate, 0D, 0D, 0, "");
+        TopologySnapshot snapshot = new(
+            [cluster, Node("ledger", "storage"), Node("arbiter", "witness")],
+            [exchange], DateTimeOffset.UnixEpoch, "arbitration");
+        IRenderedComponent<TopologyGraph> graph = Render<TopologyGraph>(parameters => parameters
+            .Add(canvas => canvas.Snapshot, snapshot).Add(canvas => canvas.FocusId, "cluster"));
+        Assert.Single(graph.FindAll(".link-line"));
+        Assert.Equal(dots, graph.FindAll("animateMotion").Count);
+        Assert.Contains("witness requests", graph.Markup);
+        Assert.DoesNotContain("Journeys:", graph.Markup);
+    }
+
+    [Theory]
     [InlineData("receiving")]
     [InlineData("sending")]
     [InlineData("work-processing")]
