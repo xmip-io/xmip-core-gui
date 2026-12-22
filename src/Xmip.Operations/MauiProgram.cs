@@ -31,6 +31,11 @@ internal static partial class MauiProgram
 
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddSingleton<MonitorTray>();
+        if (OperatingSystem.IsWindows())
+        {
+            builder.Services.AddSingleton<Xmip.Gui.Components.IReportWindow>(
+                _ => (App)Application.Current!);
+        }
 
         // The one clock the views read, the system's; a test hands its own.
         builder.Services.AddSingleton(TimeProvider.System);

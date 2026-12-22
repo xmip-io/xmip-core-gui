@@ -12,6 +12,9 @@ public sealed partial class Reports
     [SupplyParameterFromQuery(Name = "report")] public string? AskedReport { get; set; }
     [SupplyParameterFromQuery(Name = "parameter")] public string? AskedParameter { get; set; }
     [SupplyParameterFromQuery(Name = "node")] public string? AskedNode { get; set; }
+    [SupplyParameterFromQuery(Name = "branch")] public string? Branch { get; set; }
+    [SupplyParameterFromQuery(Name = "category")] public string? Category { get; set; }
+    [SupplyParameterFromQuery(Name = "item")] public string? Item { get; set; }
     [SupplyParameterFromQuery(Name = "row")] public string? AskedRow { get; set; }
 
     private ReportListing? Listing { get; set; }

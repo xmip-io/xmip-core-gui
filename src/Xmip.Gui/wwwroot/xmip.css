@@ -2864,6 +2864,26 @@ input.pick {
 .report-entries .subs-row {
     grid-template-columns: 8.5rem minmax(10rem, 16rem) minmax(12rem, 1fr) 11rem;
 }
+.dependency-tree { overflow-x: auto; }
+.dependency-usage {
+    display: inline-block;
+    font-size: .78em;
+    line-height: 1.3;
+    margin-inline-start: .45rem;
+    padding: .05rem .45rem;
+    border-radius: 1rem;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.dependency-usage.unused { background: transparent; outline: 1px dashed currentColor; }
+.dependency-tree details { margin-inline-start: 1rem; }
+.dependency-tree summary { cursor: pointer; padding: .3rem; }
+.dependency-tree a { margin-inline: .5rem; }
+.dependency-tree table { border-collapse: collapse; margin: .4rem 1rem; }
+.dependency-tree :is(td, th) { padding: .3rem .6rem; text-align: start; white-space: nowrap; }
+.dependency-tree th { border-bottom: 1px solid currentColor; }
+.report-says { white-space: pre-line; }
+
 .report-rows .subs-row {
     grid-template-columns: 8rem minmax(12rem, 1fr) minmax(8rem, 16rem);
 }

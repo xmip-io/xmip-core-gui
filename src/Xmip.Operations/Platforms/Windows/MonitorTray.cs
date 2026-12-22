@@ -64,7 +64,17 @@ public sealed partial class MonitorTray
     private void Exit()
     {
         _exiting = true;
-        _native?.Close();
+        if (Microsoft.Maui.Controls.Application.Current is { } app)
+        {
+            foreach (Microsoft.Maui.Controls.Window window in app.Windows.ToArray())
+            {
+                app.CloseWindow(window);
+            }
+        }
+        else
+        {
+            _native?.Close();
+        }
     }
 
     partial void PaintTray(MonitorIndicator reading)

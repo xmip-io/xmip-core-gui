@@ -58,6 +58,8 @@
         @if (Probed is { } probed)
         {
             <ReportLevels Entry="entry" Probed="probed"
+                          Address="@(new TreeAddress(ScopeLink.Reports(
+                              Carried, entry.Name, AskedParameter, AskedNode), Branch, Category, Item))"
                           Link="@(row => ScopeLink.Reports(
                               Carried, entry.Name, AskedParameter, AskedNode, row))" />
         }

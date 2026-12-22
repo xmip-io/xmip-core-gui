@@ -1,0 +1,8 @@
+@if (Window is null)
+{
+    <a href="@Href">@ChildContent</a>
+}
+else
+{
+    <a href="@Href" @onclick="Follow" @onclick:preventDefault>@ChildContent</a>
+}

@@ -19,6 +19,9 @@ public sealed partial class ReportLevels
     [Parameter, EditorRequired]
     public Func<string, string> Link { get; set; } = _ => string.Empty;
 
+    [Parameter]
+    public TreeAddress? Address { get; set; }
+
     private string Milliseconds =>
         Probed.TookMilliseconds.ToString(CultureInfo.InvariantCulture);
 

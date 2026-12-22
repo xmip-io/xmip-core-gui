@@ -1,0 +1,43 @@
+@* Containment is a tree. References always open a report row instead of recursing. *@
+<CascadingValue Value="Address">
+<section class="dependency-tree subs-detail" aria-label="Cluster dependency comparison">
+    <details open>
+        <summary><TreeLink Href="@Address.Root">Cluster @Model.Cluster</TreeLink></summary>
+        <details open="@(Address.Branch is null or "integrations" or "requires" or "consumers")">
+            <summary>
+                <TreeLink Href="@(Address.At("integrations"))">All Integrations</TreeLink> (@Model.Integrations.Count)
+            </summary>
+            @foreach (IntegrationBranch integration in Model.Integrations.Where(item => item.Parent is null))
+            {
+                <IntegrationItem Model="Model" Item="integration" Link="Link" Expanded="_expanded" />
+            }
+        </details>
+        <details open="@(Address.Branch == "dependencies")">
+            <summary>
+                <TreeLink Href="@(Address.At("dependencies"))">All Dependencies</TreeLink> (@Dependencies.Count())
+            </summary>
+            <DependencyList Items="Dependencies" Branch="dependencies" Link="Link" />
+        </details>
+        <details open="@(Address.Branch == "resources")">
+            <summary>
+                <TreeLink Href="@(Address.At("resources"))">All Resources</TreeLink> (@Model.Resources.Count)
+            </summary>
+            <DependencyList Items="Model.Resources" Branch="resources" Link="Link" />
+        </details>
+        <details open="@(Address.Branch == "nodes")">
+            <summary>
+                <TreeLink Href="@(Address.At("nodes"))">All Nodes</TreeLink> (@Model.Nodes.Count)
+            </summary>
+            @foreach (string node in Model.Nodes)
+            {
+                <details open="@(Address.Branch == "nodes" && Address.Item == node)">
+                    <summary>
+                        <TreeLink Href="@(Address.At("nodes", item: node))">@node</TreeLink>
+                    </summary>
+                    <DependencyList Items="OnNode(node)" Link="Link" Node="@node" />
+                </details>
+            }
+        </details>
+    </details>
+</section>
+</CascadingValue>

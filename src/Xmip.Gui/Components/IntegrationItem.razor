@@ -1,0 +1,26 @@
+<details open="@(Expanded.Contains(Item.Name))">
+    <summary>
+        <TreeLink Href="@Link(Item.Name)">@Item.Name</TreeLink> <small>@Item.State</small>
+        <DependencyUsage Consumers="Item.UsedBy" />
+    </summary>
+    <TreeLink Href="@Link(Item.Name)">View connections and gaps</TreeLink>
+    @foreach (IntegrationBranch child in Model.Integrations.Where(item => item.Parent == Item.Name))
+    {
+        <IntegrationItem Model="Model" Item="child" Link="Link" Expanded="Expanded" />
+    }
+    <details open="@(Open("requires"))">
+        <summary>
+            <TreeLink Href="@(Address.At("requires", item: Item.Name))">Dependencies</TreeLink>
+        </summary>
+        <DependencyList Items="Dependencies" Link="Link" />
+    </details>
+    <details open="@(Open("consumers"))">
+        <summary>
+            <TreeLink Href="@(Address.At("consumers", item: Item.Name))">Used by</TreeLink> (@Item.UsedBy.Count)
+        </summary>
+        @foreach (string name in Item.UsedBy)
+        {
+            <TreeLink Href="@Link(name)">@name</TreeLink>
+        }
+    </details>
+</details>

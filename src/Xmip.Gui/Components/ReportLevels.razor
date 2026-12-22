@@ -30,6 +30,12 @@
     </dl>
 </article>
 
+@if (Probed.Comparison is { } comparison && Address is { } address)
+{
+    <DependencyTree @key="(address, Probed.Full?.Name)" Model="comparison" Link="Link"
+                    Address="address" Selected="@(Probed.Full?.Name)" />
+}
+
 @if (Probed.Full is { } one)
 {
     <article class="subs-detail report-full">

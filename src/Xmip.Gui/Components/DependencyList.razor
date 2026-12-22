@@ -1,0 +1,52 @@
+@foreach (var group in Items.GroupBy(item => item.Kind))
+{
+    bool expanded = Branch == Address.Branch && Branch is not null && group.Key == Address.Kind;
+    <details open="@expanded">
+        <summary>
+            <TreeLink Href="@(Address.At(Branch ?? "resources", group.Key))">All @group.Key</TreeLink>
+            (@group.Count())
+        </summary>
+        @foreach (DependencyResource item in group)
+        {
+            <details open="@(expanded && Address.Item == item.Name)">
+                <summary>
+                    <TreeLink Href="@(Address.At(Branch ?? "resources", item.Kind, item.Name))">
+                        @item.Name
+                    </TreeLink>
+                    <DependencyUsage Consumers="item.UsedBy" />
+                </summary>
+                <div>
+                    Used by (@item.UsedBy.Count)
+                    @foreach (string name in item.UsedBy)
+                    {
+                        <TreeLink Href="@Link(name)">@name</TreeLink>
+                    }
+                </div>
+                @if (item.Placements.Count > 0)
+                {
+                    <table>
+                        <thead>
+                            <tr><th>Node</th><th>Required</th><th>Installed</th>
+                                <th>Status</th><th>Observed</th><th>Node refusals / attempts</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var place in item.Placements.Where(p => Node is null || p.Node == Node))
+                            {
+                                <tr>
+                                    <td>
+                                        <TreeLink Href="@(Address.At("nodes", item: place.Node))">
+                                            @place.Node
+                                        </TreeLink>
+                                    </td><td>@place.Required</td>
+                                    <td>@place.Installed</td><td>@place.Status</td>
+                                    <td>@Observed(place)</td>
+                                    <td>@Attempts(place)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </details>
+        }
+    </details>
+}
