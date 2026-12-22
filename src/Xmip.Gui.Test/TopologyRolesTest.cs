@@ -240,6 +240,17 @@ public sealed class TopologyRolesTest : BunitContext
         }
     }
 
+    [Fact]
+    public void TheWitnessHasItsOwnRibbonAndHoldsNoCopy()
+    {
+        string witness = s_names.WithRole("witness");
+        IRenderedComponent<TopologyGraph> canvas =
+            Drawn(Mapped(busy: false, witness: true));
+        AssertRibbon(canvas, witness, "W", "Witness");
+        Assert.Equal(Down(canvas, s_primary), Down(canvas, witness));
+        Assert.NotEqual(Across(canvas, s_primary), Across(canvas, witness));
+    }
+
     private static void AssertRibbon(
         IRenderedComponent<TopologyGraph> canvas, string name, string letter, string role)
     {
@@ -259,7 +270,7 @@ public sealed class TopologyRolesTest : BunitContext
     // the Storage node reporting itself the primary and the one reporting
     // itself its standby.
     private static TopologySnapshot Mapped(
-        bool busy, (string Primary, string Standby)? standing = null)
+        bool busy, (string Primary, string Standby)? standing = null, bool witness = false)
     {
         string origin = busy ? "both" : "configured";
         string? Stands(string name) =>
@@ -272,6 +283,7 @@ public sealed class TopologyRolesTest : BunitContext
             + Thing(s_receiver, null) + Thing(s_primary, 0, Stands(s_primary))
             + Thing(s_standby, 1, Stands(s_standby))
             + Thing(s_sender, null) + Thing(s_operator, null)
+            + (witness ? Thing(s_names.WithRole("witness"), null) : string.Empty)
             + Link("hands", s_receiver, s_sender, TopologyRelation.HandsWorkTo, origin, busy)
             + Link("copies", s_primary, s_standby, TopologyRelation.CopiesTo, origin, busy)
             + Link(

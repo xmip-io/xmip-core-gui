@@ -22,6 +22,11 @@ public partial class TopologyGraph
 
     private readonly HashSet<string> _activeStores = [with(StringComparer.Ordinal)];
 
+    private static bool IsWitness(TopologyNode node) =>
+        node.Roles.Split(',').Contains("witness", StringComparer.Ordinal);
+
+    private static bool InStorageRow(TopologyNode node) => IsStore(node) || node.Roles == "witness";
+
     private static bool IsStore(TopologyNode node) =>
         node.Place is not null || node.Standing.Length > 0
         || node.Roles.Split(',').Contains("storage", StringComparer.Ordinal);
@@ -37,7 +42,7 @@ public partial class TopologyGraph
         for (int index = 0; index < PlacedNodes.Count; index++)
         {
             PlacedNode placed = PlacedNodes[index];
-            if (IsStore(placed.Node))
+            if (InStorageRow(placed.Node))
             {
                 double y = Math.Clamp(placed.Y, Frame.Bottom + 64D, Frame.Bottom + 96D);
                 PlacedNodes[index] = new(placed.Node, placed.X, y);
@@ -54,6 +59,10 @@ public partial class TopologyGraph
 
     private string? StorageBadge(TopologyNode node)
     {
+        if (Focus?.Kind == TopologyNodeKind.Cluster && IsWitness(node))
+        {
+            return "Witness";
+        }
         if (Focus?.Kind != TopologyNodeKind.Cluster || !IsStore(node))
         {
             return null;
@@ -78,7 +87,7 @@ public partial class TopologyGraph
             {
                 continue;
             }
-            if (Focus?.Kind != TopologyNodeKind.Cluster || !IsStore(placed.Node))
+            if (Focus?.Kind != TopologyNodeKind.Cluster || !InStorageRow(placed.Node))
             {
                 top = Math.Min(top, placed.Y);
                 bottom = Math.Max(bottom, placed.Y);
@@ -86,7 +95,7 @@ public partial class TopologyGraph
             left = Math.Min(left, placed.X);
             right = Math.Max(right, placed.X);
         }
-        bool storageRow = Focus?.Kind == TopologyNodeKind.Cluster && VisibleNodes.Any(IsStore);
+        bool storageRow = Focus?.Kind == TopologyNodeKind.Cluster && VisibleNodes.Any(InStorageRow);
         return double.IsFinite(top)
             ? new Extent((int)Math.Floor(left - 84D), (int)Math.Ceiling(right - left + 168D),
                 top - 72D, bottom + (storageRow ? 46D : 64D))
