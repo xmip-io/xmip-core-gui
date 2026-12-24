@@ -64,6 +64,41 @@ public sealed class PartyAdministrationTest : BunitContext
     }
 
     [Fact]
+    public void IncomingCanBecomeBothInPlaceWithoutReenteringTheSecret()
+    {
+        IRenderedComponent<PartyAdministration> page = At(Role.Developer);
+        page.Find(".party-entry button").Click();
+        page.Find(".identity-direction").Change("both");
+        Assert.Equal("Incoming", page.Find(".identity-party").GetAttribute("value"));
+        Assert.Equal("mutual-tls", page.Find(".identity-mechanism").GetAttribute("value"));
+        Assert.Equal("CN=in", page.Find(".identity-value").GetAttribute("value"));
+        Assert.Equal("in", page.Find(".identity-secret").GetAttribute("value"));
+        Assert.Contains("same Secret, in", page.Find(".identity-guidance").TextContent,
+            StringComparison.Ordinal);
+
+        page.Find(".identity-save").Click();
+        ClusterConfiguration saved = ClusterConfiguration.Open(_place.Inside("cluster.xmip"));
+        ArtifactEntry party = saved.Views.Of("party")!.Entries[0];
+        PartyIdentityRecord identity = Assert.Single(party.Identities);
+        Assert.Equal(new PartyIdentityRecord("mutual-tls", "both", "CN=in", "in"), identity);
+    }
+
+    [Fact]
+    public void BothNeedsASecretButSwitchingBackKeepsAnIncomingMatcher()
+    {
+        IRenderedComponent<PartyAdministration> page = At(Role.Developer);
+        page.Find(".party-entry button").Click();
+        page.Find(".identity-secret").Change("");
+        page.Find(".identity-direction").Change("both");
+        Assert.True(page.Find(".identity-save").HasAttribute("disabled"));
+        Assert.Contains("Choose a Secret", page.Find(".identity-guidance").TextContent,
+            StringComparison.Ordinal);
+        page.Find(".identity-direction").Change("receive");
+        Assert.False(page.Find(".identity-save").HasAttribute("disabled"));
+        Assert.Equal("CN=in", page.Find(".identity-value").GetAttribute("value"));
+    }
+
+    [Fact]
     public void ObserverCannotConfigureCentralIdentities()
     {
         IRenderedComponent<PartyAdministration> page = At(Role.Observer);

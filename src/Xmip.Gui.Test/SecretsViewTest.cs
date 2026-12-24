@@ -67,6 +67,51 @@ public sealed class SecretsViewTest : BunitContext
     }
 
     [Fact]
+    public void DirectionFollowsTheSelectedPartyEvenWhenTwoPartiesUseTheSameSecret()
+    {
+        string path = _place.Inside("cluster.xmip");
+        File.WriteAllText(path, $$"""
+            [service]
+            short_name = "Example"
+            [nodes.{{TestCluster.Read().Nodes[0]}}]
+            roles = "receiving,work-processing,sending"
+            [[parties]]
+            name = "Supplier"
+            id = "0199f3a2-5c4e-7b1d-9a3f-2e8c6d4b1a07"
+            identities = [
+                { mechanism = "api-key", purpose = "receive", value = "in", secret = "key" },
+                { mechanism = "api-key", purpose = "both", value = "shared", secret = "both" }
+            ]
+            [[parties]]
+            name = "Buyer"
+            id = "0199f3a2-5c4e-7b1d-9a3f-2e8c6d4b1a08"
+            identities = [
+                { mechanism = "api-key", purpose = "send", value = "out", secret = "key" }
+            ]
+            """);
+        ReportHosting.Add(Services, new SliceDelivery(path, _place.Inside("slices"), null,
+            _place.Inside("authority")));
+        _surface.Kept =
+        [
+            new SecretRecord("key", "password", s_then, "operator"),
+            new SecretRecord("both", "password", s_then, "operator"),
+            new SecretRecord("unused", "password", s_then, "operator"),
+        ];
+        IRenderedComponent<Secrets> page = At("/secrets", Role.Developer);
+        page.Find(".secret-party-filter").Change("Supplier");
+        Assert.Equal(["Incoming identity", "Both"], Column(page, "use"));
+        page.Find(".secret-direction-filter").Change("send");
+        Assert.Equal(["both"], Column(page, "name"));
+        page.Find(".secret-party-filter").Change("Buyer");
+        Assert.Equal(["Outgoing identity"], Column(page, "use"));
+        page.Find(".secret-direction-filter").Change("both");
+        Assert.Empty(Column(page, "name"));
+        page.Find(".secret-party-filter").Change("");
+        page.Find(".secret-direction-filter").Change("");
+        Assert.Equal(["key", "both", "unused"], Column(page, "name"));
+    }
+
+    [Fact]
     public void EachSecretIsListedByNameKindWhenAndWhoAndNeverByValue()
     {
         IRenderedComponent<Secrets> page = At("/secrets", Role.Operator);

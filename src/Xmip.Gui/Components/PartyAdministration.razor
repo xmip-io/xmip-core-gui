@@ -76,11 +76,30 @@
                        class="identity-value" @bind="_value" autocomplete="off"
                        title="A subject, principal or identifier; never a password or key" />
             </label>
-            <label><span>Secret reference</span>
+            <label><span>@(_direction switch
+                {
+                    IdentityDirection.Incoming => "Incoming Secret (optional)",
+                    IdentityDirection.Outgoing => "Outgoing Secret",
+                    _ => "Shared Secret (both directions)",
+                })</span>
                 <input @onkeydown:stopPropagation
                        class="identity-secret" @bind="_secret" list="identity-secrets"
                        autocomplete="off" title="The name of a centrally stored secret" />
             </label>
+            @if (_direction == IdentityDirection.Both)
+            {
+                <p class="identity-guidance" role="status">
+                    @if (string.IsNullOrWhiteSpace(_secret))
+                    {
+                        <text>Choose a Secret for both directions. Your identity is kept.</text>
+                    }
+                    else
+                    {
+                        <text>Both directions will use the same Secret, @_secret.
+                            For different credentials, add a separate outgoing identity.</text>
+                    }
+                </p>
+            }
             <datalist id="identity-secrets">
                 @foreach (string secret in SecretNames)
                 {

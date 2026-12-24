@@ -35,14 +35,23 @@ public sealed partial class Secrets
         : Refusal;
 
     private IReadOnlyList<SecretRecord> _kept = [];
-    private IReadOnlyList<PartyIdentityRecord> _identities = [];
+    private IReadOnlyList<ArtifactEntry> _parties = [];
+    private string _party = string.Empty;
     private string _direction = string.Empty;
     private IReadOnlyList<string> SecretNames => [.. _kept.Select(secret => secret.Name)];
-    private IReadOnlyDictionary<string, string> Directions => _kept.ToDictionary(
-        secret => secret.Name,
-        secret => IdentityDirection.Of(
-            _identities.Where(identity => identity.Secret == secret.Name)),
-        StringComparer.Ordinal);
+    private Dictionary<string, string> Directions { get; set; } = [];
+
+    private void SelectParty()
+    {
+        Directions = _parties
+            .Where(party => _party.Length == 0 || party.Name == _party)
+            .SelectMany(party => party.Identities)
+            .Where(identity => !string.IsNullOrEmpty(identity.Secret))
+            .GroupBy(identity => identity.Secret!, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, IdentityDirection.Of,
+                StringComparer.Ordinal);
+        SelectKind();
+    }
 
     private void DirectionChanged(ChangeEventArgs change)
     {
@@ -52,8 +61,12 @@ public sealed partial class Secrets
 
     private void IdentitiesChanged(IReadOnlyList<ArtifactEntry> parties)
     {
-        _identities = [.. parties.SelectMany(party => party.Identities)];
-        SelectKind();
+        _parties = parties;
+        if (!_parties.Any(party => party.Name == _party))
+        {
+            _party = string.Empty;
+        }
+        SelectParty();
     }
 
     private IReadOnlyList<SecretRecord> Listed { get; set; } = [];
@@ -68,7 +81,7 @@ public sealed partial class Secrets
 
     // The cluster and node last listed: a tick of the publication asks the
     // node nothing again; a move, or an act, does.
-    private string? _listedAt;
+    private (string Cluster, string Node)? _listedAt;
 
     // The node the view stands at: the one the address names, or empty, the
     // one node the surface reaches.
@@ -87,7 +100,7 @@ public sealed partial class Secrets
             return;
         }
 
-        string at = $"{Cluster}\n{Node}";
+        (string Cluster, string Node) at = (Cluster, Node);
 
         if (at == _listedAt)
         {
@@ -95,6 +108,12 @@ public sealed partial class Secrets
             return;
         }
 
+        if (_listedAt?.Cluster != Cluster)
+        {
+            _parties = [];
+            _party = string.Empty;
+            Directions.Clear();
+        }
         _listedAt = at;
         List();
     }
@@ -129,9 +148,10 @@ public sealed partial class Secrets
         Listed = Selected?.Kind is { } kind
             ? [.. _kept.Where(secret => string.Equals(secret.Kind, kind, StringComparison.Ordinal))]
             : _kept;
-        IReadOnlyDictionary<string, string> directions = Directions;
-        Listed = [.. Listed.Where(secret => IdentityDirection.Matches(
-            _direction, directions.GetValueOrDefault(secret.Name, string.Empty)))];
+        Listed = [.. Listed.Where(secret =>
+            (_party.Length == 0 || Directions.ContainsKey(secret.Name))
+            && IdentityDirection.Matches(
+                _direction, Directions.GetValueOrDefault(secret.Name, string.Empty)))];
     }
 
     // The node's words as they came, where they say what they are; else a
