@@ -25,7 +25,8 @@
         <p>The key is kept by @keeper.Name and never leaves it.</p>
         <label>
             Your name, as your directory knows it
-            <input @bind="_person" placeholder="alice@example.org" />
+            <input @onkeydown:stopPropagation
+                   @bind="_person" placeholder="alice@example.org" />
         </label>
         <button class="primary" disabled="@_busy" @onclick="() => Request(keeper)">
             Make the request
@@ -39,7 +40,8 @@
         <h2>Signed</h2>
         <label>
             The chain the cluster's authority signed, PEM
-            <textarea rows="8" @bind="_chain"></textarea>
+            <textarea @onkeydown:stopPropagation
+                   rows="8" @bind="_chain"></textarea>
         </label>
         <button class="primary" disabled="@_busy" @onclick="() => KeepChain(keeper)">
             Keep the chain
@@ -47,7 +49,8 @@
 
         <label>
             The cluster's authority, PEM
-            <textarea rows="6" @bind="_anchors"></textarea>
+            <textarea @onkeydown:stopPropagation
+                   rows="6" @bind="_anchors"></textarea>
         </label>
         <button class="primary" disabled="@_busy" @onclick="KeepAuthority">
             Keep the authority

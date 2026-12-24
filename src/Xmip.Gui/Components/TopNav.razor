@@ -30,7 +30,7 @@
    a header, link*), so nothing overlaps and the Me menu's panel is never
    clipped (xmip.css, .topnav-views). *@
 <nav class="topnav">
-    <ClusterMenu Open="@(_openMenu == "xmip")" OpenChanged="SetOpen" />
+    <ClusterMenu @ref="Files" Open="@(_openMenu == "xmip")" OpenChanged="SetOpen" />
     <div class="topnav-views">
         @foreach ((BarTab tab, int at) in Order.Select((tab, at) => (tab, at)))
         {
@@ -53,7 +53,7 @@
                 {
                     @if (menu.IsDirect)
                     {
-                        <NavLink class="topnav-link" href="@tab.Href" title="@tab.Title"
+                        <NavLink class="topnav-link" href="@tab.Href" title="@($"{tab.Title} (Alt+Shift+{at + 1})")"
                                  aria-label="@tab.Name"
                                  @onclick="() => SetOpen(null)">@tab.Shown</NavLink>
                     }

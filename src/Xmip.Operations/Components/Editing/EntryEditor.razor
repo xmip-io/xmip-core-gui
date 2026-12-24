@@ -50,7 +50,8 @@
                         }
                         else
                         {
-                            <input value="@held.Value" aria-label="@($"{key} value")"
+                            <input @onkeydown:stopPropagation
+                                   value="@held.Value" aria-label="@($"{key} value")"
                                    @onchange="change => Set(held.Key, change.Value)" />
                         }
                     </td>
@@ -65,7 +66,8 @@
             }
             <tr>
                 <td>
-                    <input placeholder="key, a.b for a sub-table's" aria-label="New key"
+                    <input @onkeydown:stopPropagation
+                           placeholder="key, a.b for a sub-table's" aria-label="New key"
                            title="@Tip(MeaningOf(_key))"
                            list="@KeysId" @bind="_key" @bind:event="oninput" />
                     <datalist id="@KeysId">
@@ -79,7 +81,8 @@
                     </datalist>
                 </td>
                 <td>
-                    <input placeholder="value as TOML: &quot;text&quot;, 4, true"
+                    <input @onkeydown:stopPropagation
+                           placeholder="value as TOML: &quot;text&quot;, 4, true"
                            aria-label="New value, as TOML" list="@ValuesId" @bind="_value" />
                     <datalist id="@ValuesId">
                         @foreach (string choice in ChoicesOf(_key))
@@ -108,7 +111,8 @@
             {
                 string label = $"{array.Key} {inner.Key}, as TOML";
                 string key = inner.Key;
-                <input placeholder="@(inner.Required ? key + " (required)" : key)" @key="key"
+                <input @onkeydown:stopPropagation
+                       placeholder="@(inner.Required ? key + " (required)" : key)" @key="key"
                        aria-label="@label" title="@Tip(inner.Meaning)"
                        value="@_element.GetValueOrDefault(key, "")"
                        @onchange="@(change => Hold(key, change.Value))" />

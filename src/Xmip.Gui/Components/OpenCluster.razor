@@ -34,10 +34,11 @@ else
     private string Label => Recent is null
         ? "Open…" : System.IO.Path.GetFileNameWithoutExtension(Recent);
     private string Style => Recent is null ? "nav-menu-link" : "cluster-pick";
-    private string Hint => Recent is null ? "Open cluster configuration" : $"Recent: {Recent}";
+    private string Hint => Recent is not null ? $"Recent: {Recent}"
+        : Tools is null ? "Open cluster configuration" : "Open cluster configuration (Ctrl+O)";
     private string? _error;
 
-    private Task Pick() => TryOpen(async () =>
+    internal Task Pick() => TryOpen(async () =>
     {
         string? path = Recent ?? await Tools!.Pick();
         if (path is not null)

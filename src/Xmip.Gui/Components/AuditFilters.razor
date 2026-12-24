@@ -43,11 +43,13 @@
     </label>
     <label>
         from
-        <input type="datetime-local" step="1" value="@Query.From" @onchange="From" />
+        <input @onkeydown:stopPropagation
+               type="datetime-local" step="1" value="@Query.From" @onchange="From" />
     </label>
     <label>
         to
-        <input type="datetime-local" step="1" value="@Query.To" @onchange="To" />
+        <input @onkeydown:stopPropagation
+               type="datetime-local" step="1" value="@Query.To" @onchange="To" />
     </label>
     <span class="audit-utc">UTC</span>
     @if (Filtering)

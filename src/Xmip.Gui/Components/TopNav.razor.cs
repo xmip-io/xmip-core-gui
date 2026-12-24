@@ -10,6 +10,30 @@ public sealed partial class TopNav : IDisposable
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
 
+    internal ClusterMenu? Files { get; private set; }
+
+    internal void ShowFiles()
+    {
+        SetOpen("xmip");
+        StateHasChanged();
+    }
+
+    internal void Shortcut(string code)
+    {
+        if (code == "KeyP" && CanVisualize)
+        {
+            ToggleVisualization();
+        }
+        else if (code is ['D', 'i', 'g', 'i', 't', >= '1' and <= '9'])
+        {
+            int index = code[^1] - '1';
+            if (index < Order.Count)
+            {
+                Navigation.NavigateTo(Order[index].Href);
+            }
+        }
+    }
+
     private bool CanVisualize
     {
         get

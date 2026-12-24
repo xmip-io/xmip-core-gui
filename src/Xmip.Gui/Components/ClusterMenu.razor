@@ -4,14 +4,10 @@
 @inject ClusterSurfaces Session
 
 <NavigationDropdown Menu="Menu" Logo="true" Open="Open" OpenChanged="OpenChanged">
-    <OpenCluster Chosen="Dismiss" />
+    <OpenCluster @ref="_open" Chosen="Dismiss" />
     <button class="nav-menu-link" disabled="@(Selected.Length == 0)"
-            @onclick="Close">Close</button>
-    <SaveClusterAs Session="@Session" Closed="Dismiss" />
-    <button class="nav-menu-link" disabled="@(!Session.CanUndo)"
-            @onclick="() => Restore(false)">Undo</button>
-    <button class="nav-menu-link" disabled="@(!Session.CanRedo)"
-            @onclick="() => Restore(true)">Redo</button>
+            title="Close the current cluster (Alt+Shift+X)" @onclick="Close">Close</button>
+    <SaveClusterAs @ref="_save" Session="@Session" Closed="Dismiss" />
 </NavigationDropdown>
 
 @code {
@@ -24,7 +20,14 @@
     public EventCallback<string?> OpenChanged { get; set; }
 
     private static NavigationMenu Menu { get; } =
-        new(new("xmip", "/cluster-files", "Xmip", Said: "Cluster files"), [], IsDirect: false);
+        new(new("xmip", "/cluster-files", "Xmip", Said: "Cluster files (Alt+Shift+F) · Undo (Ctrl+Z) · Redo (Ctrl+Y)"), [], IsDirect: false);
+
+    private OpenCluster? _open;
+    private SaveClusterAs? _save;
+
+    internal Task RunAsync(string action) => action == "open"
+        ? _open?.Pick() ?? Task.CompletedTask
+        : _save?.Save() ?? Task.CompletedTask;
 
     private string Selected => Session.Showing(
         HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query)["cluster"]);
@@ -36,9 +39,6 @@
         Session.Close(Selected);
         return Show(Session.Showing(null));
     }
-
-    private Task Restore(bool redo) =>
-        Show(redo ? Session.Redo(Selected) : Session.Undo(Selected));
 
     private Task Show(string name)
     {

@@ -20,7 +20,7 @@ public sealed partial class TopNavTest
         await bar.Find("[data-menu='xmip'] > button").ClickAsync();
         Assert.False(bar.Find("#navigation-xmip").HasAttribute("hidden"));
         Assert.Empty(bar.FindAll(".nav-submenu[data-menu='open-with']"));
-        Assert.Equal(["Open…", "Close", "Save as…", "Undo", "Redo"],
+        Assert.Equal(["Open…", "Close", "Save as…"],
             bar.FindAll("#navigation-xmip .nav-menu-link")
                 .Select(link => link.TextContent.Trim()));
         await bar.Find("#navigation-xmip button").KeyDownAsync(

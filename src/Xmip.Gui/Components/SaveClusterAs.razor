@@ -6,13 +6,13 @@
 
 @if (_download is not null)
 {
-    <a class="nav-menu-link" href="@_download" download="@_name"
+    <a class="nav-menu-link" href="@_download" download="@_name" title="Download the selected cluster file"
        @onclick="Closed">Save as…</a>
 }
 else
 {
     <button class="nav-menu-link" type="button" disabled="@(_text.Length == 0)"
-            @onclick="Save">Save as…</button>
+            title="Save a copy of the cluster file (Ctrl+Shift+S)" @onclick="Save">Save as…</button>
 }
 @if (_error is not null)
 {
@@ -71,11 +71,11 @@ else
         }
     }
 
-    private async Task Save()
+    internal async Task Save()
     {
         try
         {
-            if (Tools?.SaveAs is { } save)
+            if (_text.Length > 0 && Tools?.SaveAs is { } save)
             {
                 await save(_name, _text);
                 await Closed.InvokeAsync();

@@ -12,7 +12,8 @@
 
 <div class="scope-filter">
     <label for="@Id">filter</label>
-    <input id="@Id" class="scope-filter-input" type="search" value="@Pattern"
+    <input @onkeydown:stopPropagation
+           id="@Id" class="scope-filter-input" type="search" value="@Pattern"
            placeholder="scope pattern — * and ?, empty is everything"
            @onchange="Typed" />
     @if (Said.Length > 0)

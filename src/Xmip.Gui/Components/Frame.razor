@@ -5,7 +5,7 @@
    at the window's foot (StatusBar), so every view of either host has the
    one bar. *@
 @inject NavigationManager Navigation
-<Themed>
+<Themed @ref="_frame" Shortcut="Shortcut">
     @if (Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] == "not-found")
     {
         @ChildContent
@@ -21,7 +21,7 @@
                                   Saved="path => Surfaces.RefreshConfiguration(name, path)" />
             }
         }
-        <TopNav Links="@Links" />
+        <TopNav @ref="_bar" Links="@Links" />
         @ChildContent
         <StatusBar />
     }
@@ -29,7 +29,7 @@
     {
         <PageTitle>Xmip Operations</PageTitle>
         <nav class="topnav">
-            <ClusterMenu Open="_menu" OpenChanged="menu => _menu = menu is not null" />
+            <ClusterMenu @ref="_files" Open="_menu" OpenChanged="menu => _menu = menu is not null" />
             @if (_menu)
             {
                 <div class="nav-menu-backdrop" aria-hidden="true"

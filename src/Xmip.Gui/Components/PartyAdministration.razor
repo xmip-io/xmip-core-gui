@@ -48,7 +48,8 @@
         <div class="group party-identity-editor">
             <h3>@(_index is null ? "Add central identity" : "Edit central identity")</h3>
             <label><span>Party</span>
-                <input class="identity-party" @bind="_party" list="identity-parties"
+                <input @onkeydown:stopPropagation
+                       class="identity-party" @bind="_party" list="identity-parties"
                        @bind:after="NewParty" autocomplete="off" />
             </label>
             <datalist id="identity-parties">
@@ -66,15 +67,18 @@
                 </select>
             </label>
             <label><span>Mechanism</span>
-                <input class="identity-mechanism" @bind="_mechanism" autocomplete="off"
+                <input @onkeydown:stopPropagation
+                       class="identity-mechanism" @bind="_mechanism" autocomplete="off"
                        title="The authentication mechanism declared by a module" />
             </label>
             <label><span>Identity value</span>
-                <input class="identity-value" @bind="_value" autocomplete="off"
+                <input @onkeydown:stopPropagation
+                       class="identity-value" @bind="_value" autocomplete="off"
                        title="A subject, principal or identifier; never a password or key" />
             </label>
             <label><span>Secret reference</span>
-                <input class="identity-secret" @bind="_secret" list="identity-secrets"
+                <input @onkeydown:stopPropagation
+                       class="identity-secret" @bind="_secret" list="identity-secrets"
                        autocomplete="off" title="The name of a centrally stored secret" />
             </label>
             <datalist id="identity-secrets">

@@ -24,18 +24,21 @@
     {
         <label>
             The folder the authority is kept in
-            <input @bind="_folder" placeholder="D:\Xmip\authority" />
+            <input @onkeydown:stopPropagation
+                   @bind="_folder" placeholder="D:\Xmip\authority" />
         </label>
         <button class="primary" disabled="@_busy" @onclick="Inspect">Inspect</button>
 
         <h2>Set up</h2>
         <label>
             Cluster
-            <input @bind="_cluster" placeholder="its name, as its cluster.xmip says" />
+            <input @onkeydown:stopPropagation
+                   @bind="_cluster" placeholder="its name, as its cluster.xmip says" />
         </label>
         <label>
             Published at, plain HTTP
-            <input @bind="_publish" placeholder="http://ca.xmip.test:8080" />
+            <input @onkeydown:stopPropagation
+                   @bind="_publish" placeholder="http://ca.xmip.test:8080" />
         </label>
         <button disabled="@_busy" @onclick="SetUp">Set up</button>
 

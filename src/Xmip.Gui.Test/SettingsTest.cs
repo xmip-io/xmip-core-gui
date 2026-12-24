@@ -1,6 +1,7 @@
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Components.Web;
 using Xmip.Gui.Components;
 using Xmip.Gui.Hosting;
 using Xmip.Gui.Pages;
@@ -137,6 +138,7 @@ public sealed class SettingsTest : BunitContext
     [Fact]
     public async Task RecentTabsWaitForAClickAndOpenTheCurrentFile()
     {
+        JSInterop.Mode = JSRuntimeMode.Loose;
         string path = _folder.Inside("Previous.xmip");
         Services.AddSingleton(new RecentFiles(() => Task.FromResult<string?>(path),
             _ => Task.CompletedTask));
@@ -156,6 +158,12 @@ public sealed class SettingsTest : BunitContext
         await frame.Find(".cluster-close").ClickAsync();
         Assert.Empty(surfaces.Clusters);
         Assert.Single(frame.FindAll("[aria-label='Recent clusters'] button"));
+        await frame.Find(".themed").KeyDownAsync(
+            new KeyboardEventArgs { CtrlKey = true, Key = "z" });
+        Assert.Equal(["Current"], surfaces.Clusters);
+        await frame.Find(".themed").KeyDownAsync(
+            new KeyboardEventArgs { CtrlKey = true, Key = "y" });
+        Assert.Empty(surfaces.Clusters);
     }
 
     [Fact]

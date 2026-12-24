@@ -9,7 +9,7 @@
    and stays the brand's green. Visualize Integration controls movement across
    the whole frame and is handed down to views that animate SVG traffic.
    It fills the window, so no edge shows the other theme's ground. *@
-<div class="themed" @attributes="Painted">
+<div class="themed" @attributes="Painted" tabindex="-1" @ref="_root" @onkeydown="Shortcut">
     <CascadingValue Value="Preferences.Chosen(Choices.VisualizeIntegration)">
         @ChildContent
     </CascadingValue>
