@@ -1,0 +1,90 @@
+@using Microsoft.Extensions.DependencyInjection
+@using Xmip.Gui.Hosting
+@using System.Web
+@inject IServiceProvider Services
+@inject NavigationManager Navigation
+
+@if (_download is not null)
+{
+    <a class="nav-menu-link" href="@_download" download="@_name"
+       @onclick="Closed">Save as…</a>
+}
+else
+{
+    <button class="nav-menu-link" type="button" disabled="@(_text.Length == 0)"
+            @onclick="Save">Save as…</button>
+}
+@if (_error is not null)
+{
+    <span role="alert">@_error</span>
+}
+
+@code {
+    /// <summary>The current window's selected configuration.</summary>
+    [Parameter, EditorRequired]
+    public required ClusterSurfaces Session { get; set; }
+
+    /// <summary>Close the menu after choosing a destination.</summary>
+    [Parameter]
+    public EventCallback Closed { get; set; }
+
+    private string _name = string.Empty;
+    private string _text = string.Empty;
+    private string? _download;
+    private string? _error;
+    private ClusterFileTools? Tools => Services.GetService<ClusterFileTools>();
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        string? asked = HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query)["cluster"];
+        string file = Session.ConfigurationFile(asked);
+        _name = System.IO.Path.GetFileName(file);
+        _download = null;
+        _text = string.Empty;
+        _error = null;
+        if (System.IO.Path.IsPathFullyQualified(file))
+        {
+            if (Tools is null && Services.GetService<RoleContext>()?.MayConfigure() != true)
+            {
+                return;
+            }
+
+            try
+            {
+                _text = System.IO.File.ReadAllText(file);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                _error = "The selected configuration could not be read.";
+            }
+        }
+        else
+        {
+            _text = Session.ConfigurationText(asked);
+        }
+
+        if (Tools is null && _text.Length > 0)
+        {
+            _download = "data:application/octet-stream;base64,"
+                + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(_text));
+        }
+    }
+
+    private async Task Save()
+    {
+        try
+        {
+            if (Tools?.SaveAs is { } save)
+            {
+                await save(_name, _text);
+                await Closed.InvokeAsync();
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or System.Runtime.InteropServices.COMException)
+        {
+            _error = "Could not save the selected configuration.";
+        }
+    }
+}

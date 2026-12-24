@@ -1050,6 +1050,30 @@ h2 small {
 [data-menu="xmip"] .nav-menu-link {
     padding: 0.3rem 0.6rem;
 }
+[data-menu="xmip"] button.nav-menu-link {
+    text-align: left;
+    width: 100%;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+[data-menu="xmip"] button.nav-menu-link:hover {
+    background: var(--accent-tint);
+}
+.file-choice {
+    position: relative;
+    overflow: hidden;
+}
+.file-choice:focus-within {
+    outline: 2px solid currentColor;
+}
+.file-choice input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
 .nav-menu-toggle {
     display: inline-flex;
     align-items: center;

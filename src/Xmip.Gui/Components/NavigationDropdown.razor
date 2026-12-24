@@ -27,6 +27,10 @@
                                    title="@entry.Title" aria-label="@entry.Name"
                                    @onclick="Chosen">@entry.Shown</NavigationDestination>
         }
+        @if (Open)
+        {
+            @ChildContent
+        }
         @foreach (NavigationMenu group in Menu.Groups)
         {
             <NavigationDropdown @key="group.Tab.Word" Menu="group" Nested="true"

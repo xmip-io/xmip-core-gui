@@ -125,7 +125,8 @@ public sealed partial class Topology
     {
         ClusterDisplay display = new(Surface);
         Whole = display.Topology(_memory.Read(
-            Surfaces.ConfigurationFile(Asked), Surface, Surface.Topology()));
+            Surfaces.ConfigurationFile(Asked), Surface, Surface.Topology(),
+            Surfaces.ConfigurationText(Asked)));
         Index = display.HealthIndex(Surface.Index());
         Refilter(Index);
         Snapshot = Filter.Only(Whole);

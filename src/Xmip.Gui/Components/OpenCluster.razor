@@ -1,0 +1,80 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.Extensions.DependencyInjection
+@using Xmip.Gui.Hosting
+@using Xmip.Gui.Surface
+@inject IServiceProvider Services
+@inject ClusterSurfaces Session
+@inject NavigationManager Navigation
+
+@if (Tools is not null)
+{
+    <button type="button" class="@Style" title="@Hint" @onclick="Pick">@Label</button>
+}
+else
+{
+    <label class="@Style file-choice" title="@Hint">@Label
+        <InputFile OnChange="Upload" accept=".xmip" aria-label="@Label" />
+    </label>
+}
+@if (_error is not null)
+{
+    <span role="alert">@_error</span>
+}
+
+@code {
+    /// <summary>A recent file remembered by this operator.</summary>
+    [Parameter]
+    public string? Recent { get; set; }
+
+    /// <summary>Close the menu on success.</summary>
+    [Parameter]
+    public EventCallback Chosen { get; set; }
+
+    private ClusterFileTools? Tools => Services.GetService<ClusterFileTools>();
+    private string Label => Recent is null
+        ? "Open…" : System.IO.Path.GetFileNameWithoutExtension(Recent);
+    private string Style => Recent is null ? "nav-menu-link" : "cluster-pick";
+    private string Hint => Recent is null ? "Open cluster configuration" : $"Recent: {Recent}";
+    private string? _error;
+
+    private Task Pick() => TryOpen(async () =>
+    {
+        string? path = Recent ?? await Tools!.Pick();
+        if (path is not null)
+        {
+            await Load(await System.IO.File.ReadAllTextAsync(path),
+                System.IO.Path.GetFileName(path), path);
+        }
+    });
+
+    private Task Upload(InputFileChangeEventArgs change) => TryOpen(async () =>
+    {
+        await using Stream input = change.File.OpenReadStream();
+        using StreamReader reader = new(input);
+        await Load(await reader.ReadToEndAsync(), change.File.Name, null);
+    });
+
+    private async Task TryOpen(Func<Task> action)
+    {
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or System.Runtime.InteropServices.COMException or ArgumentException)
+        {
+            _error = error.Message;
+        }
+    }
+
+    private async Task Load(string text, string name, string? path)
+    {
+        string? asked = System.Web.HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query)
+            ["cluster"];
+        string cluster = Session.LoadConfiguration(text, name, path, asked);
+        await Chosen.InvokeAsync();
+        Navigation.NavigateTo(ScopeLink.Cluster(Navigation.ToBaseRelativePath(Navigation.Uri),
+            cluster));
+    }
+}

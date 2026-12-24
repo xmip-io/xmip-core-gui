@@ -1,3 +1,4 @@
+using Microsoft.JSInterop;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.Primitives;
 using Xmip.Abi.Operate;
@@ -105,6 +106,11 @@ try
     // and 2026-12-08):
     // read as a page is asked for, handed to the circuit by Routes, and
     // written at the address mapped below.
+    builder.Services.AddScoped(services =>
+    {
+        BrowserHistory browser = new(services.GetRequiredService<IJSRuntime>());
+        return new RecentFiles(browser.ReadAsync, browser.WriteAsync);
+    });
     builder.Services.AddScoped<PreferenceCookie>();
     builder.Services.AddScoped<IPreferenceStore>(
         services => services.GetRequiredService<PreferenceCookie>());

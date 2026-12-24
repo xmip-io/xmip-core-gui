@@ -78,7 +78,9 @@ public sealed class WebHeadTest : BunitContext
         int marker = Array.FindIndex(nodes, node => node is IComment comment
             && comment.Data.StartsWith("Blazor:{\"type\":\"server\"", StringComparison.Ordinal));
         Assert.True(marker >= 0 && marker < title, head.InnerHtml);
-        Assert.Equal("Xmip — Monitor", document.Title);
+        Assert.Equal("Xmip Operations", document.Title);
+        Assert.NotNull(document.QuerySelector("[data-menu='xmip'] > button"));
+        Assert.Null(document.QuerySelector(".visualize-button, footer.status-bar"));
         Assert.Empty(heard.Warned(Sections));
     }
 

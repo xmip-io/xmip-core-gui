@@ -14,21 +14,16 @@ public sealed partial class TopNavTest
     public async Task LogoOffersFileActionsForTheSelectedClusterAndSharesMenuClosing()
     {
         NavigationManager navigation = Services.GetRequiredService<NavigationManager>();
+        JSInterop.Mode = JSRuntimeMode.Loose;
         navigation.NavigateTo("/topology?cluster=My%20cluster");
         IRenderedComponent<TopNav> bar = Render<TopNav>();
         await bar.Find("[data-menu='xmip'] > button").ClickAsync();
         Assert.False(bar.Find("#navigation-xmip").HasAttribute("hidden"));
         Assert.Empty(bar.FindAll(".nav-submenu[data-menu='open-with']"));
-        Assert.Equal(["Load…", "Open", "Open with…"],
-            bar.FindAll("#navigation-xmip a").Select(link => link.TextContent.Trim()));
-        Assert.Equal(["load", "open", "open-with"],
-            bar.FindAll("#navigation-xmip a").Select(link =>
-                System.Web.HttpUtility.ParseQueryString(
-                    navigation.ToAbsoluteUri(link.GetAttribute("href")).Query)["action"]));
-        Assert.All(bar.FindAll("#navigation-xmip a"), link =>
-            Assert.EndsWith("&cluster=My%20cluster", link.GetAttribute("href"),
-                StringComparison.Ordinal));
-        await bar.Find("#navigation-xmip a").KeyDownAsync(
+        Assert.Equal(["Open…", "Close", "Save as…", "Undo", "Redo"],
+            bar.FindAll("#navigation-xmip .nav-menu-link")
+                .Select(link => link.TextContent.Trim()));
+        await bar.Find("#navigation-xmip button").KeyDownAsync(
             new KeyboardEventArgs { Key = "Escape" });
         Assert.True(bar.Find("#navigation-xmip").HasAttribute("hidden"));
         await bar.Find("[data-menu='xmip'] > button").ClickAsync();

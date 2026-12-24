@@ -38,7 +38,7 @@ public sealed partial class MonitorTray
         _tray = new NotifyIcon
         {
             Icon = _icons["yellow"],
-            Text = "Xmip Operations: no health recorded",
+            Text = "Xmip Operations",
             ContextMenuStrip = _menu,
             Visible = true,
         };
@@ -85,7 +85,7 @@ public sealed partial class MonitorTray
         }
 
         tray.Icon = _icons[StatusLight.Of(reading.Color).Name];
-        string title = $"Xmip Operations — {reading.Cluster}: {reading.Mood}";
+        string title = Caption(reading);
         tray.Text = title.Length > 127 ? title[..127] : title;
     }
 

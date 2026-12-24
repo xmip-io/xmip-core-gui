@@ -8,6 +8,7 @@ public sealed class ConfiguredTopology
 {
     private string _file = string.Empty;
     private DateTime _saved;
+    private string _text = string.Empty;
     private TopologySnapshot? _configured;
     private string _standing = string.Empty;
 
@@ -24,11 +25,13 @@ public sealed class ConfiguredTopology
     public ConfigurationViews? Views { get; private set; }
 
     /// <summary>Read configured routes, then apply observations without removing routes.</summary>
-    public TopologySnapshot Read(string file, IOperatorSurface publisher, TopologySnapshot observed)
+    public TopologySnapshot Read(string file, IOperatorSurface publisher,
+        TopologySnapshot observed, string text = "")
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(publisher);
         ArgumentNullException.ThrowIfNull(observed);
+        ArgumentNullException.ThrowIfNull(text);
         if (!string.Equals(file, _file, StringComparison.Ordinal))
         {
             _file = file;
@@ -48,12 +51,14 @@ public sealed class ConfiguredTopology
             return TestEnded ? TopologyObservations.Ended(observed) : observed;
         }
 
-        DateTime saved = File.GetLastWriteTimeUtc(file);
+        DateTime saved = text.Length == 0 ? File.GetLastWriteTimeUtc(file) : default;
         string standing = string.Join('\n', observed.Nodes.Where(node => node.Standing.Length > 0)
             .Select(node => $"{node.Id}={node.Standing}"));
-        if (_configured is null || saved != _saved || (available && standing != _standing))
+        if (_configured is null || saved != _saved || text != _text
+            || (available && standing != _standing))
         {
             _saved = saved;
+            _text = text;
             _standing = standing;
             Load(file, available ? publisher.Published() : string.Empty);
         }
@@ -75,7 +80,7 @@ public sealed class ConfiguredTopology
                 return;
             }
 
-            string text = File.ReadAllText(file);
+            string text = _text.Length == 0 ? File.ReadAllText(file) : _text;
             if (!design.TryTopology(text, file,
                 out string? publication, out string? refusal, observed))
             {

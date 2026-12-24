@@ -36,7 +36,7 @@ public sealed partial class ClusterChooser
     private void Close(string held)
     {
         string selected = Surfaces.Showing(Cluster);
-        Surfaces.Close(held);
+        Surfaces.Close(held, selected);
         if (held == selected)
         {
             Nav.NavigateTo(ScopeLink.Cluster(Path, Surfaces.Showing(selected)));

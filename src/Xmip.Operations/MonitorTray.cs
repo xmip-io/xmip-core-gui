@@ -40,10 +40,13 @@ public sealed partial class MonitorTray : IDisposable
             return;
         }
 
-        string cluster = _reading.Cluster.Length == 0 ? "Monitor" : _reading.Cluster;
-        window.Title = $"Xmip Operations — {cluster}: {_reading.Mood}";
+        window.Title = Caption(_reading);
         PaintTray(_reading);
     }
+
+    private static string Caption(MonitorIndicator reading) => reading.Cluster.Length == 0
+        ? "Xmip Operations"
+        : $"Xmip Operations — {reading.Cluster}: {reading.Mood}";
 
     /// <summary>Remove the tray entry and release its native resources on exit.</summary>
     public void Dispose()

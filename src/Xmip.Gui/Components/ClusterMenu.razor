@@ -1,0 +1,49 @@
+@using System.Web
+@using Xmip.Gui.Surface
+@inject NavigationManager Navigation
+@inject ClusterSurfaces Session
+
+<NavigationDropdown Menu="Menu" Logo="true" Open="Open" OpenChanged="OpenChanged">
+    <OpenCluster Chosen="Dismiss" />
+    <button class="nav-menu-link" disabled="@(Selected.Length == 0)"
+            @onclick="Close">Close</button>
+    <SaveClusterAs Session="@Session" Closed="Dismiss" />
+    <button class="nav-menu-link" disabled="@(!Session.CanUndo)"
+            @onclick="() => Restore(false)">Undo</button>
+    <button class="nav-menu-link" disabled="@(!Session.CanRedo)"
+            @onclick="() => Restore(true)">Redo</button>
+</NavigationDropdown>
+
+@code {
+    /// <summary>Whether the logo menu is open.</summary>
+    [Parameter]
+    public bool Open { get; set; }
+
+    /// <summary>Keep only one menu open.</summary>
+    [Parameter]
+    public EventCallback<string?> OpenChanged { get; set; }
+
+    private static NavigationMenu Menu { get; } =
+        new(new("xmip", "/cluster-files", "Xmip", Said: "Cluster files"), [], IsDirect: false);
+
+    private string Selected => Session.Showing(
+        HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query)["cluster"]);
+
+    private Task Dismiss() => OpenChanged.InvokeAsync(null);
+
+    private Task Close()
+    {
+        Session.Close(Selected);
+        return Show(Session.Showing(null));
+    }
+
+    private Task Restore(bool redo) =>
+        Show(redo ? Session.Redo(Selected) : Session.Undo(Selected));
+
+    private Task Show(string name)
+    {
+        string path = Navigation.ToBaseRelativePath(Navigation.Uri);
+        Navigation.NavigateTo(ScopeLink.Cluster(path, name));
+        return Dismiss();
+    }
+}

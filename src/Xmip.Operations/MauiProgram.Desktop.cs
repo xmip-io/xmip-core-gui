@@ -1,3 +1,4 @@
+using Xmip.Gui.Hosting;
 using System.Reflection;
 
 namespace Xmip.Operations;
@@ -72,6 +73,13 @@ internal static partial class MauiProgram
         IOperatorKeeper keeper = new CngKeeper();
         builder.Services.AddSingleton(keeper);
         builder.Services.AddSingleton(DesktopClusterFiles.Tools);
+        builder.Services.AddSingleton(new RecentFiles(
+            () => Task.FromResult<string?>(Preferences.Default.Get(RecentFiles.Key, string.Empty)),
+            value =>
+            {
+                Preferences.Default.Set(RecentFiles.Key, value);
+                return Task.CompletedTask;
+            }));
         builder.Services.AddSingleton(_ =>
             SecureSurface.From(builder.Configuration, basePath, keeper));
         builder.Services.AddSingleton(_ =>

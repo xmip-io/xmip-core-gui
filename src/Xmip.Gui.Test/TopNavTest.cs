@@ -33,6 +33,7 @@ public sealed partial class TopNavTest : BunitContext
 
     public TopNavTest()
     {
+        Services.AddSingleton(_ => ClusterSurfaces.Over(new ScriptedSurface()));
         _store = new PreferenceFile(Kept);
         Services.AddSingleton<IPreferenceStore>(_store);
         Services.AddSingleton(_ => new RoleContext(Role.Observer, null));

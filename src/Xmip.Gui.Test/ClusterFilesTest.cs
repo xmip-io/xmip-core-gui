@@ -13,6 +13,29 @@ public sealed class ClusterFilesTest : BunitContext
 {
     private static readonly TestCluster s_fixture = TestCluster.Read();
 
+    [Fact]
+    public async Task SaveAsHandsOnlyTheSelectedConfigurationToTheNativePicker()
+    {
+        using ClusterSurfaces session = ClusterSurfaces.Over(new ScriptedSurface());
+        session.LoadConfiguration(s_fixture.ReceivingFile("A"), "First.xmip");
+        string text = s_fixture.ReceivingFile("B");
+        session.LoadConfiguration(text, "Second.xmip");
+        List<(string, string)> saved = [];
+        Services.AddSingleton(new ClusterFileTools(() => Task.FromResult<string?>(null),
+            _ => Task.FromResult(false), SaveAs: (name, source) =>
+            {
+                saved.Add((name, source));
+                return Task.CompletedTask;
+            }));
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/monitor?cluster=B");
+        IRenderedComponent<Xmip.Gui.Components.SaveClusterAs> action =
+            Render<Xmip.Gui.Components.SaveClusterAs>(parameters =>
+            parameters.Add(component => component.Session, session));
+        await action.Find("button").ClickAsync();
+        Assert.Equal(("Second.xmip", text), Assert.Single(saved));
+        Assert.Equal("Second.xmip", session.ConfigurationFile("B"));
+    }
+
     [Theory]
     [InlineData("load")]
     [InlineData("open")]

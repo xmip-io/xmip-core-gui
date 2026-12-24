@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
-using System.Web;
 using Xmip.Gui.Surface;
 
 namespace Xmip.Gui.Components;
@@ -10,29 +9,6 @@ public sealed partial class TopNav : IDisposable
 {
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
-
-    private NavigationMenu FileMenu
-    {
-        get
-        {
-            string? cluster =
-                HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query)["cluster"];
-            string carry = cluster is null
-                ? string.Empty : "&cluster=" + Uri.EscapeDataString(cluster);
-            return new(new("xmip", "/cluster-files", "Xmip",
-                Said: "Open a cluster configuration or edit its source in your preferred editor"),
-            [
-                new("load", "/cluster-files?action=load" + carry, "Load…",
-                    Said: "Load cluster configuration: choose a .xmip file for this session"),
-                new("open", "/cluster-files?action=open" + carry, "Open",
-                    Said: "Open the selected cluster's source in the application associated "
-                        + "with .xmip; Web offers a download"),
-                new("open-with", "/cluster-files?action=open-with" + carry, "Open with…",
-                    Said: "Choose an application for the selected cluster's source; "
-                        + "Web offers a download for your local editor"),
-            ], IsDirect: false);
-        }
-    }
 
     private bool CanVisualize
     {

@@ -30,8 +30,7 @@
    a header, link*), so nothing overlaps and the Me menu's panel is never
    clipped (xmip.css, .topnav-views). *@
 <nav class="topnav">
-    <NavigationDropdown Menu="FileMenu" Logo="true" Open="@(_openMenu == "xmip")"
-                        OpenChanged="SetOpen" />
+    <ClusterMenu Open="@(_openMenu == "xmip")" OpenChanged="SetOpen" />
     <div class="topnav-views">
         @foreach ((BarTab tab, int at) in Order.Select((tab, at) => (tab, at)))
         {

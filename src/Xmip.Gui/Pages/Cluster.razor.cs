@@ -127,7 +127,8 @@ public partial class Cluster
     {
         ClusterDisplay display = new(Surface);
         TopologySnapshot topology = display.Topology(_configuration.Read(
-            Surfaces.ConfigurationFile(Asked), Surface, Surface.Topology()));
+            Surfaces.ConfigurationFile(Asked), Surface, Surface.Topology(),
+            Surfaces.ConfigurationText(Asked)));
         Index = display.HealthIndex(Surface.Index());
         Top = Surface.Root();
         Refilter(Index);

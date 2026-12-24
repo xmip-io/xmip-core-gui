@@ -1,0 +1,65 @@
+@using Microsoft.Extensions.DependencyInjection
+@using Xmip.Gui.Hosting
+@inject IServiceProvider Services
+@inject ClusterSurfaces Session
+@implements IDisposable
+
+@if (_recent.Length > 0 && !Session.Clusters.Any(name => name.Length > 0))
+{
+    <nav class="cluster-chooser" aria-label="Recent clusters">
+        @foreach (string file in _recent)
+        {
+            <span class="cluster-tab" @key="file"><OpenCluster Recent="@file" /></span>
+        }
+    </nav>
+}
+
+@code {
+    private string[] _recent = [];
+    private const int Limit = 10;
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Session.Changed += Changed;
+
+    private void Changed(object? sender, EventArgs change) => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Session.Changed -= Changed;
+        GC.SuppressFinalize(this);
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Services.GetService<RecentFiles>() is not { } history)
+        {
+            return;
+        }
+
+        if (firstRender)
+        {
+            string saved = await history.Read() ?? string.Empty;
+            _recent = saved.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Distinct(StringComparer.Ordinal).Take(Limit).ToArray();
+        }
+
+        bool desktop = Services.GetService<ClusterFileTools>() is not null;
+        string[] next = Session.Clusters.Where(Session.ConfigurationOnly)
+            .Select(Session.ConfigurationFile)
+            .Where(file => file.Length > 0 && !file.Contains('\n') && !file.Contains('\r'))
+            .Select(file => desktop ? file : System.IO.Path.GetFileName(file))
+            .Reverse().Concat(_recent).Distinct(StringComparer.Ordinal).Take(Limit).ToArray();
+        if (!_recent.SequenceEqual(next))
+        {
+            _recent = next;
+            await history.Write(string.Join('\n', next));
+        }
+
+        if (firstRender && _recent.Length > 0)
+        {
+            StateHasChanged();
+        }
+    }
+}

@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Xmip.Gui.Components;
+using Xmip.Gui.Hosting;
 using Xmip.Gui.Pages;
 using Xmip.Gui.Surface;
 using Xmip.Surface;
@@ -97,6 +98,100 @@ public sealed class SettingsTest : BunitContext
         string? said = monochrome.GetAttribute("title");
         Assert.StartsWith("Black on white in the light theme", said, StringComparison.Ordinal);
         Assert.Contains("white on black in the dark", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReplacingALoadedFileRefreshesTheSessionWhileTheMonitorIsOpen()
+    {
+        ClusterSurfaces surfaces = Services.GetRequiredService<ClusterSurfaces>();
+        foreach (string name in surfaces.Clusters)
+        {
+            surfaces.Close(name);
+        }
+
+        TestCluster fixture = TestCluster.Read();
+        string text = fixture.ReceivingFile("Sample");
+        string path = _folder.Inside("Sample.xmip");
+        CancellationToken token = Xunit.TestContext.Current.CancellationToken;
+        await File.WriteAllTextAsync(path, text, token);
+        surfaces.LoadConfiguration(text, "Sample.xmip", path);
+        IRenderedComponent<Frame> frame = Render<Frame>(parameters =>
+            parameters.AddChildContent<Cluster>());
+        string replacement = _folder.Inside("saved.tmp");
+        string updated = fixture.ReceivingFile("Updated");
+        await File.WriteAllTextAsync(replacement, updated, token);
+        File.Move(replacement, path, overwrite: true);
+        frame.WaitForAssertion(() =>
+        {
+            Assert.Equal(["Updated"], surfaces.Clusters);
+            Assert.Equal(updated, surfaces.ConfigurationText("Updated"));
+            Assert.Single(frame.FindAll("[aria-label='Close Updated']"));
+        }, TimeSpan.FromSeconds(5));
+
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        await frame.Find(".cluster-close").ClickAsync();
+        surfaces.RefreshConfiguration("Updated", path);
+        Assert.Empty(surfaces.Clusters);
+    }
+
+    [Fact]
+    public async Task RecentTabsWaitForAClickAndOpenTheCurrentFile()
+    {
+        string path = _folder.Inside("Previous.xmip");
+        Services.AddSingleton(new RecentFiles(() => Task.FromResult<string?>(path),
+            _ => Task.CompletedTask));
+        Services.AddSingleton(new ClusterFileTools(() => Task.FromResult<string?>(null),
+            _ => Task.FromResult(false)));
+        ClusterSurfaces surfaces = Services.GetRequiredService<ClusterSurfaces>();
+        surfaces.Close(surfaces.Showing(null));
+        IRenderedComponent<Frame> frame = Render<Frame>(parameters =>
+            parameters.AddChildContent<Topology>());
+        Assert.Empty(surfaces.Clusters);
+        Assert.Empty(frame.FindAll(".visualize-button, footer"));
+        await File.WriteAllTextAsync(path, TestCluster.Read().ReceivingFile("Current"),
+            Xunit.TestContext.Current.CancellationToken);
+        await frame.Find("[aria-label='Recent clusters'] button").ClickAsync();
+        Assert.Equal(["Current"], surfaces.Clusters);
+        Assert.Empty(frame.FindAll("[aria-label='Recent clusters']"));
+        await frame.Find(".cluster-close").ClickAsync();
+        Assert.Empty(surfaces.Clusters);
+        Assert.Single(frame.FindAll("[aria-label='Recent clusters'] button"));
+    }
+
+    [Fact]
+    public async Task EmptySessionOffersOnlyLoadAndReturnsToItAfterTheLastClose()
+    {
+        ClusterSurfaces surfaces = Services.GetRequiredService<ClusterSurfaces>();
+        foreach (string name in surfaces.Clusters)
+        {
+            surfaces.Close(name);
+        }
+
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        IRenderedComponent<Frame> frame = Render<Frame>(parameters =>
+            parameters.AddChildContent<Topology>());
+        await AssertEmpty();
+        string text = TestCluster.Read().ReceivingFile("Sample");
+        frame.FindComponent<Microsoft.AspNetCore.Components.Forms.InputFile>()
+            .UploadFiles(InputFileContent.CreateFromText(text, "Example.xmip"));
+        Assert.Single(frame.FindAll(".cluster-close"));
+        Assert.Single(frame.FindAll(".visualize-button"));
+        await frame.Find("[data-menu='xmip'] > button").ClickAsync();
+        IElement save = frame.Find("#navigation-xmip a[download]");
+        Assert.Equal("Example.xmip", save.GetAttribute("download"));
+        Assert.Equal("data:application/octet-stream;base64,"
+            + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(text)),
+            save.GetAttribute("href"));
+        await frame.Find(".cluster-close").ClickAsync();
+        await AssertEmpty();
+
+        async Task AssertEmpty()
+        {
+            Assert.Empty(frame.FindAll(".topnav-views, .topology-canvas, footer, input"));
+            await frame.Find("[data-menu='xmip'] > button").ClickAsync();
+            Assert.Single(frame.FindAll("#navigation-xmip input[type=file]"));
+            Assert.Empty(frame.FindAll("a[download], .visualize-button"));
+        }
     }
 
     [Fact]

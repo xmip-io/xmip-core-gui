@@ -4,8 +4,38 @@
    amendment 2026-12-14), the view, and the status bar fixed
    at the window's foot (StatusBar), so every view of either host has the
    one bar. *@
+@inject NavigationManager Navigation
 <Themed>
-    <TopNav Links="@Links" />
-    @ChildContent
-    <StatusBar />
+    @if (Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] == "not-found")
+    {
+        @ChildContent
+    }
+    else if (Surfaces.Clusters.Any(name => name.Length > 0))
+    {
+        @foreach (string name in Surfaces.Clusters)
+        {
+            string file = Surfaces.ConfigurationFile(name);
+            if (System.IO.Path.IsPathFullyQualified(file))
+            {
+                <ClusterFileWatch @key="name" FileName="@file"
+                                  Saved="path => Surfaces.RefreshConfiguration(name, path)" />
+            }
+        }
+        <TopNav Links="@Links" />
+        @ChildContent
+        <StatusBar />
+    }
+    else
+    {
+        <PageTitle>Xmip Operations</PageTitle>
+        <nav class="topnav">
+            <ClusterMenu Open="_menu" OpenChanged="menu => _menu = menu is not null" />
+            @if (_menu)
+            {
+                <div class="nav-menu-backdrop" aria-hidden="true"
+                     @onclick="() => _menu = false"></div>
+            }
+        </nav>
+    }
+    <RecentClusters />
 </Themed>

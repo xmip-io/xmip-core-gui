@@ -4,6 +4,7 @@
 @inherits ClusterView
 
 <PageTitle>Xmip — Cluster configurations</PageTitle>
+<ClusterFileWatch FileName="@_watchedPath" Saved="Open" />
 <ClusterChooser Cluster="@Cluster" />
 <section class="group cluster-files">
     <h1>Cluster configurations</h1>
@@ -12,12 +13,12 @@
         {
             <button type="button" class="open-cluster" @onclick="Pick"
                     title="Choose a cluster .xmip file to inspect without changing it">
-                Load cluster configuration…
+                Open…
             </button>
         }
         else
         {
-            <label>Load cluster configuration…
+            <label>Open…
                 <InputFile OnChange="Upload" accept=".xmip"
                            title="Open a local .xmip file for read-only inspection" />
             </label>

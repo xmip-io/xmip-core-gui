@@ -54,7 +54,7 @@ public sealed partial class ClusterFiles
             _filePath = null;
             _download = null;
             _name = string.Empty;
-            _status = "No cluster configuration loaded. Use Xmip → Load cluster configuration…";
+            _status = "No cluster configuration loaded. Use Xmip → Open…";
             return;
         }
 
@@ -140,7 +140,7 @@ public sealed partial class ClusterFiles
 
     private void LoadText(string text, string name, string? path)
     {
-        string cluster = Surfaces.LoadConfiguration(text, name, path);
+        string cluster = Surfaces.LoadConfiguration(text, name, path, Cluster);
         ReadText(text, name, path);
         _selected = cluster;
         Navigation.NavigateTo(ScopeLink.Cluster("/cluster-files", cluster));

@@ -16,6 +16,10 @@ public sealed partial class NavigationDropdown
     [Parameter]
     public bool Logo { get; set; }
 
+    /// <summary>File actions that need a native control or a browser gesture.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
     /// <summary>The task menu and its shared destinations.</summary>
     [Parameter, EditorRequired]
     public required NavigationMenu Menu { get; set; }
