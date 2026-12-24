@@ -78,13 +78,12 @@ public sealed partial class ReportsViewTest
                 .Select(state => state.TextContent.Trim()));
     }
 
-    // The first Quest built that takes no parameter, as the Permission, Firewall & Proxy
-    // Report.
+    // Several reports take no parameter. Select the one with a row per crossing.
     private ReportEntry Parameterless()
     {
         return ReportCatalog.List(Audit).Entries.First(entry => entry is
         {
-            Kind: ReportKind.Quest, Available: true, Parameter: null,
+            Kind: ReportKind.Quest, Available: true, Parameter: null, Row: "crossing",
         });
     }
 }
