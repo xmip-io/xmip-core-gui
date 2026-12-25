@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xmip.Gui.Components;
 using Xmip.Gui.Surface;
@@ -17,6 +18,7 @@ public sealed class PartyAdministrationTest : BunitContext
         string path = _place.Inside("cluster.xmip");
         File.WriteAllText(path, $$"""
             [service]
+            cluster_name = "Example cluster"
             short_name = "Example"
             [nodes.{{s_fixture.Nodes[0]}}]
             roles = "receiving,work-processing,sending"
@@ -39,7 +41,14 @@ public sealed class PartyAdministrationTest : BunitContext
                 { mechanism = "mutual-tls", purpose = "both", value = "CN=s", secret = "shared" }
             ]
             """);
-        Services.AddSingleton(_ => new RoleContext(role, RoleAssignment.ProcessCaller()));
+        IConfiguration settings = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                [RoleAssignment.ModeKey] = "Test",
+                [RoleAssignment.DirectoryKey] = TesterDirectory.Kind,
+                [RoleAssignment.ConfigurationKey] = role.ToString(),
+            }).Build();
+        Services.AddSingleton(_ => RoleAssignment.From(settings).For(RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", _place.Path));
         ReportHosting.Add(Services, new SliceDelivery(path, _place.Inside("slices"), null,
             _place.Inside("authority")));

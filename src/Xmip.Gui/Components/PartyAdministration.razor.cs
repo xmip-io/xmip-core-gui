@@ -135,8 +135,8 @@ public sealed partial class PartyAdministration
                 _status = refusal;
                 return;
             }
-            saved = _cluster.TryWrite(out refusal, () =>
-                _delivered = _delivery?.Deliver(_cluster) ?? []);
+            saved = _cluster.TryWrite(Role, out refusal, () =>
+                _delivered = _delivery?.Deliver(_cluster, Role) ?? []);
             NeedsReload = !saved;
             _status = saved ? $"Saved the central identity for {_party}." : refusal;
             if (saved)
