@@ -16,9 +16,9 @@ public sealed partial class Secrets
         + "the node keeps "
         + "it sealed in its Administration Database and never shows its value.";
 
-    /// <summary>What an Observer is told instead of the listing.</summary>
+    /// <summary>What a caller without access is told instead of the listing.</summary>
     public const string ForOperators =
-        "The secrets are listed and set by an Operator and up.";
+        "A current grant is required to list Secrets.";
 
     [SupplyParameterFromQuery(Name = "location")] public string? AskedLocation { get; set; }
 
@@ -124,7 +124,7 @@ public sealed partial class Secrets
         _kept = [];
         Listed = [];
 
-        if (!Role.MayOperate())
+        if (!Role.MayObserve())
         {
             return;
         }

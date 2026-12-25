@@ -31,11 +31,12 @@
                 <h2 class="settings-title" id="me-rights-title">My rights</h2>
                 @if (Role.Caller is null)
                 {
-                    <p>No identity has been proven. You can observe; changes are refused.</p>
+                    <p>No identity has been proven. Access is refused.</p>
                 }
                 <ul>
-                    <li>Observe cluster</li>
+                    <li>Observe cluster — @(Role.MayObserve() ? "allowed" : "not granted")</li>
                     <li>Operate cluster — @(Role.MayOperate() ? "allowed" : "not granted")</li>
+                    <li>Administer — @(Role.MayAdminister() ? "allowed" : "not granted")</li>
                     <li>Configure cluster — @(Role.MayConfigure() ? "allowed" : "not granted")</li>
                 </ul>
                 <button type="button" class="settings-choice" disabled

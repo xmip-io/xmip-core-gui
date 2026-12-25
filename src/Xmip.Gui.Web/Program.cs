@@ -96,8 +96,7 @@ try
     // amendments of 2026-09-14): an Observer watches, an Operator also acts.
     // The role is each browser's own (ADR-0009, amendment 2026-10-06): the
     // caller its connection proved, granted a role by the one rule both hosts
-    // take it by — the run's statement, else the directory this configuration
-    // names, else Observer. A browser nothing proved watches.
+    // take it by. Installed sessions require an applicable membership snapshot.
     builder.Services.AddSingleton(RoleAssignment.From(builder.Configuration));
     builder.Services.AddXmipProvenCaller();
 
@@ -139,7 +138,8 @@ try
         return new ClusterSources(held);
     });
     builder.Services.AddScoped(services =>
-        services.GetRequiredService<ClusterSources>().Session());
+        services.GetRequiredService<ClusterSources>().Session()
+            .ForViewer(services.GetRequiredService<RoleContext>()));
 
     // Xmip's own traffic is TLS (ADR-0063 clause 1). Every address this host
     // binds beyond this machine is HTTPS in Xmip's own TLS, the runtime's

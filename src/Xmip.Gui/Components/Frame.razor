@@ -10,6 +10,11 @@
     {
         @ChildContent
     }
+    else if (Surfaces.Clusters.Any(name => name.Length > 0) && !CanView())
+    {
+        <p role="alert">No current directory grant for this cluster.</p>
+        <ClusterChooser Cluster="@Surfaces.Showing(Asked())" />
+    }
     else if (Surfaces.Clusters.Any(name => name.Length > 0))
     {
         @foreach (string name in Surfaces.Clusters)

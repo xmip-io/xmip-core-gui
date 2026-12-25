@@ -153,7 +153,9 @@ public sealed class ClusterFilesTest : BunitContext
 
     [Theory]
     [InlineData(Role.Observer, false)]
-    [InlineData(Role.Operator, true)]
+    [InlineData(Role.Operator, false)]
+    [InlineData(Role.Developer, true)]
+    [InlineData(Role.Administrator, true)]
     public void DownloadingAHostSourceKeepsItsConfigurationPermissionGate(Role role, bool allowed)
     {
         using TestFolder folder = new("source-download-rights");

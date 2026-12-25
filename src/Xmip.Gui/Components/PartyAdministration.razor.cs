@@ -47,6 +47,12 @@ public sealed partial class PartyAdministration
         try
         {
             _cluster = ClusterConfiguration.Open(_delivery.ClusterPath);
+            if (!Role.At(_cluster.Views.Cluster).MayConfigure())
+            {
+                _cluster = null;
+                _status = "No configuration grant for this cluster.";
+                return;
+            }
             if (!_cluster.Editable)
             {
                 _status = _cluster.Refusal;
@@ -95,6 +101,12 @@ public sealed partial class PartyAdministration
         try
         {
             _cluster = ClusterConfiguration.Open(_delivery.ClusterPath);
+            if (!Role.At(_cluster.Views.Cluster).MayConfigure())
+            {
+                _cluster = null;
+                _status = "No configuration grant for this cluster.";
+                return;
+            }
             NeedsReload = false;
             Clear();
             _status = "Reloaded the cluster configuration; unsaved form values were discarded.";
@@ -108,7 +120,8 @@ public sealed partial class PartyAdministration
 
     private async Task Save()
     {
-        if (!Role.MayConfigure() || !Ready || _cluster is null)
+        if (!Role.MayConfigure() || !Ready || _cluster is null
+            || !Role.At(_cluster.Views.Cluster).MayConfigure())
         {
             return;
         }

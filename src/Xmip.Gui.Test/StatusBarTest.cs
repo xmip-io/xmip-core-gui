@@ -136,6 +136,7 @@ public sealed class StatusBarTest : BunitContext
     [InlineData(Role.Observer)]
     [InlineData(Role.Operator)]
     [InlineData(Role.Developer)]
+    [InlineData(Role.Administrator)]
     public void MeShowsTheAssignedRoleAndACallerNothingProvedIsSaidSo(Role assigned)
     {
         using BunitContext unproven = new();
@@ -149,7 +150,7 @@ public sealed class StatusBarTest : BunitContext
         Assert.Equal("nobody proven", bar.QuerySelector(".me-who")!.TextContent.Trim());
         Assert.Equal(assigned.ToString(), bar.QuerySelector(".me-role")!.TextContent.Trim());
         Assert.Equal("Me", bar.QuerySelector("#settings-title")!.TextContent.Trim());
-        Assert.Equal(3, bar.QuerySelectorAll(".me-rights li").Length);
+        Assert.Equal(4, bar.QuerySelectorAll(".me-rights li").Length);
         Assert.DoesNotContain("allowed", bar.QuerySelector(".me-rights")!.TextContent,
             StringComparison.Ordinal);
         Assert.True(bar.QuerySelector(".me-rights button")!.HasAttribute("disabled"));

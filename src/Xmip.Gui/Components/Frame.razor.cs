@@ -23,6 +23,17 @@ public sealed partial class Frame : IDisposable
     private ClusterMenu? _files;
     private string? _pending;
 
+    private bool CanView()
+    {
+        RoleContext? context = Services.GetService<RoleContext>();
+        if (context is null)
+        {
+            return false;
+        }
+        context.Cluster = Surfaces.Showing(Asked());
+        return context.MayObserve();
+    }
+
     private void Shortcut(KeyboardEventArgs key)
     {
         if (key.Repeat)

@@ -143,9 +143,9 @@ public sealed class SecretsViewTest : BunitContext
     }
 
     [Fact]
-    public void AnOperatorSetsOneFromThePasswordFieldAndNothingKeepsTheValue()
+    public void AnAdministratorSetsOneFromThePasswordFieldAndNothingKeepsTheValue()
     {
-        IRenderedComponent<Secrets> page = At("/secrets", Role.Operator);
+        IRenderedComponent<Secrets> page = At("/secrets", Role.Administrator);
 
         Assert.True(page.Find(".secret-set button").HasAttribute("disabled"));
         page.Find("input.secret-set-name").Input("partner-x-https");
@@ -177,7 +177,7 @@ public sealed class SecretsViewTest : BunitContext
     {
         const string Pem = "-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n"
             + "-----END OPENSSH PRIVATE KEY-----\n";
-        IRenderedComponent<Secrets> page = At("/secrets", Role.Operator);
+        IRenderedComponent<Secrets> page = At("/secrets", Role.Administrator);
 
         page.Find("input.secret-set-name").Input("partner-x-sftp");
         page.Find("select.secret-set-from").Change("file");
@@ -192,16 +192,15 @@ public sealed class SecretsViewTest : BunitContext
         Assert.True(page.Find(".secret-set button").HasAttribute("disabled"));
     }
 
-    [Fact]
-    public void AnObserverIsShownNoSecretAndNoAct()
+    [Theory]
+    [InlineData(Role.Observer)]
+    [InlineData(Role.Operator)]
+    [InlineData(Role.Developer)]
+    public void NonAdministratorsSeeMetadataOnly(Role role)
     {
-        IRenderedComponent<Secrets> page = At("/secrets", Role.Observer);
-
-        Assert.Equal(Secrets.ForOperators, page.Find(".secret-unlisted").TextContent);
-        Assert.Empty(page.FindAll(".secret-records"));
-        Assert.Empty(page.FindAll("button"));
+        IRenderedComponent<Secrets> page = At("/secrets", role);
+        Assert.NotEmpty(_surface.Listings);
         Assert.Empty(page.FindAll(".secret-set"));
-        Assert.Empty(_surface.Listings);
     }
 
     [Fact]
@@ -209,7 +208,7 @@ public sealed class SecretsViewTest : BunitContext
     {
         _surface.Kept = null;
 
-        IRenderedComponent<Secrets> page = At("/secrets", Role.Operator);
+        IRenderedComponent<Secrets> page = At("/secrets", Role.Administrator);
 
         Assert.Equal(
             "REFUSED: scripted reaches no node, so lists no secrets",
@@ -224,7 +223,7 @@ public sealed class SecretsViewTest : BunitContext
         TestCluster names = TestCluster.Read();
         string node = $"{names.Scope}/node/{names.WithRole("sending")}";
         IRenderedComponent<Secrets> page =
-            At($"/secrets?location={Uri.EscapeDataString(node)}", Role.Operator);
+            At($"/secrets?location={Uri.EscapeDataString(node)}", Role.Administrator);
 
         page.Render();
 
@@ -245,7 +244,7 @@ public sealed class SecretsViewTest : BunitContext
             new("ssh", "key", s_then, "CN=operator"),
             new("tls", "certificate", s_then, "CN=operator"),
         ];
-        IRenderedComponent<Secrets> page = At($"/secrets?kind={kind}", Role.Operator);
+        IRenderedComponent<Secrets> page = At($"/secrets?kind={kind}", Role.Administrator);
 
         Assert.Equal([name], Column(page, "name"));
         Assert.Equal([kind], Column(page, "kind"));
@@ -258,7 +257,7 @@ public sealed class SecretsViewTest : BunitContext
     [Fact]
     public void ChangingCategoryReusesMetadataAndClearsTheUnsubmittedValue()
     {
-        IRenderedComponent<Secrets> page = At("/secrets?kind=password", Role.Operator);
+        IRenderedComponent<Secrets> page = At("/secrets?kind=password", Role.Administrator);
         page.Find("input.secret-set-value").Input(Value);
 
         Services.GetRequiredService<NavigationManager>().NavigateTo("/secrets?kind=key");
@@ -273,7 +272,7 @@ public sealed class SecretsViewTest : BunitContext
     [Fact]
     public void AnUnknownSecretKindIsRefusedBeforeTheNodeIsAsked()
     {
-        IRenderedComponent<Secrets> page = At("/secrets?kind=unknown", Role.Operator);
+        IRenderedComponent<Secrets> page = At("/secrets?kind=unknown", Role.Administrator);
 
         Assert.Contains("no secret kind", page.Find(".subs-said.refused").TextContent,
             StringComparison.Ordinal);

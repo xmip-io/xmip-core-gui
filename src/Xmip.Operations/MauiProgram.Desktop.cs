@@ -82,8 +82,9 @@ internal static partial class MauiProgram
             }));
         builder.Services.AddSingleton(_ =>
             SecureSurface.From(builder.Configuration, basePath, keeper));
-        builder.Services.AddSingleton(_ =>
-            SurfaceChoice.OpenAll(builder.Configuration, basePath, keeper));
+        builder.Services.AddSingleton(services =>
+            SurfaceChoice.OpenAll(builder.Configuration, basePath, keeper)
+                .ForViewer(services.GetRequiredService<RoleContext>()));
 
         // Commands without an explicitly selected cluster use the first surface.
         builder.Services.AddSingleton(services =>

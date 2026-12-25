@@ -87,10 +87,10 @@ public sealed class AuditViewTest : BunitContext
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void UnauthorisedBrowserCannotReadClusterAuditAsTheHost(bool observer)
+    public void UnauthorisedBrowserCannotReadClusterAuditAsTheHost(bool proven)
     {
-        Services.AddSingleton(_ => observer
-            ? new RoleContext(Role.Observer, RoleAssignment.ProcessCaller())
+        Services.AddSingleton(_ => proven
+            ? new RoleContext(Role.None, RoleAssignment.ProcessCaller())
             : new RoleContext(Role.Operator, null));
         IRenderedComponent<Audit> page = At("/reports/audit");
         Assert.Empty(page.FindAll("a.audit-row"));
