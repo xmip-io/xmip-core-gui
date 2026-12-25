@@ -74,10 +74,12 @@ internal sealed class ScriptedSurface : IOperatorSurface
         return Publication;
     }
 
+    public IReadOnlyList<HealthRecord> Conditions { get; set; } = [];
+
     /// <inheritdoc />
     public IReadOnlyList<HealthRecord> Health(string scope)
     {
-        return [];
+        return Conditions;
     }
 
     /// <inheritdoc />

@@ -3,6 +3,7 @@ using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Xmip.Abi.Operate;
 using Xmip.Gui.Components;
 using Xmip.Gui.Pages;
 using Xmip.Gui.Surface;
@@ -53,6 +54,30 @@ public sealed class StatusBarTest : BunitContext
         Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
         Services.AddSingleton<IPreferenceStore>(
             new PreferenceFile(_folder.Inside(PreferenceFile.Name)));
+    }
+
+    [Fact]
+    public void OverdueMessagesAlertOperatorsUntilTheNextClearPublication()
+    {
+        ScriptedSurface surface = new()
+        {
+            Conditions =
+            [
+                new("xmip:///example/node/r/OperatorFault/DMQ", HealthState.Done, 90,
+                    "Unmatched Message", DateTimeOffset.UnixEpoch),
+                new("xmip:///example/node/w/OperatorFault/WorkProcess", HealthState.Done, 90,
+                    "Suspended Message", DateTimeOffset.UnixEpoch),
+            ],
+        };
+        Services.AddSingleton(_ => ClusterSurfaces.Over(surface));
+        IRenderedComponent<StatusBar> bar = Render<StatusBar>();
+        Assert.Equal(2, bar.FindAll("[role=alert] a").Count);
+        Assert.Contains("Unmatched Message", bar.Markup, StringComparison.Ordinal);
+        Assert.Contains("Suspended Message", bar.Markup, StringComparison.Ordinal);
+        surface.Conditions = [];
+        bar.Render();
+        Assert.Empty(bar.FindAll("[role=alert]"));
+        Assert.Empty(surface.Acts);
     }
 
     [Fact]

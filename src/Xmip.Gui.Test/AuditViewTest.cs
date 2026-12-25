@@ -33,11 +33,13 @@ public sealed class AuditViewTest : BunitContext
     /// <summary>The machine the records were written on.</summary>
     private static readonly string s_host = Environment.MachineName.ToLowerInvariant();
 
+    private readonly ProgramAudit _records;
     private readonly TestFolder _directory = new("gui-audit");
 
     public AuditViewTest()
     {
         string sender = s_names.WithRole("sending");
+        _records = new ProgramAudit("Xmip.Gui.Test", _directory.Path);
         File.WriteAllText(
             _directory.Inside("audit.toml"),
             Record("01", "2026-09-29T10:00:01.000000000Z", s_rollProgram,
@@ -55,10 +57,11 @@ public sealed class AuditViewTest : BunitContext
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
         Services.AddSingleton(_ => ClusterSurfaces.Over(new AskingSnapshot(fixture)
         {
-            AuditSource = Services.GetRequiredService<ProgramAudit>(),
+            AuditSource = _records,
         }));
-        Services.AddSingleton(_ => new RoleContext(Role.Observer, RoleAssignment.ProcessCaller()));
-        Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", _directory.Path));
+        Services.AddSingleton(_ => new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
+        string host = Directory.CreateDirectory(_directory.Inside("host")).FullName;
+        Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", host));
     }
 
     internal static string Record(
@@ -79,6 +82,20 @@ public sealed class AuditViewTest : BunitContext
     {
         await base.DisposeAsyncCore();
         _directory.Dispose();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnauthorisedBrowserCannotReadClusterAuditAsTheHost(bool observer)
+    {
+        Services.AddSingleton(_ => observer
+            ? new RoleContext(Role.Observer, RoleAssignment.ProcessCaller())
+            : new RoleContext(Role.Operator, null));
+        IRenderedComponent<Audit> page = At("/reports/audit");
+        Assert.Empty(page.FindAll("a.audit-row"));
+        Assert.Empty(page.FindAll(".audit-file"));
+        Assert.NotEmpty(page.FindAll(".audit-said"));
     }
 
     private IRenderedComponent<Audit> At(string address)
@@ -131,8 +148,7 @@ public sealed class AuditViewTest : BunitContext
         Assert.StartsWith("UNFINISHED: ",
             open.Find(".audit-fragment.unfinished").TextContent.Trim(), StringComparison.Ordinal);
 
-        Services.GetRequiredService<ProgramAudit>()
-            .Record("start", AuditPhase.Begin, AuditSeverity.Information);
+        _records.Record("start", AuditPhase.Begin, AuditSeverity.Information);
         IRenderedComponent<Audit> sealedPage = At("/reports/audit?verify=yes");
         Assert.StartsWith("FAILED: ",
             sealedPage.Find(".audit-fragment.sealed").TextContent.Trim(),
@@ -166,7 +182,7 @@ public sealed class AuditViewTest : BunitContext
             new AskingSnapshot(fixture)
             {
                 Elsewhere = Elsewhere,
-                AuditSource = Services.GetRequiredService<ProgramAudit>(),
+                AuditSource = _records,
             }));
 
         IRenderedComponent<Audit> page = At("/reports/audit");

@@ -45,7 +45,7 @@ public sealed partial class Audit : IAsyncDisposable
             return;
         }
         Reading = true;
-        _reading = OpenAsync(source, query, _generation);
+        _reading = OpenAsync(new GatedOperator(source, Role, Audited), query, _generation);
     }
 
     private async Task OpenAsync(IOperatorSurface source, AuditQuery query, long generation)

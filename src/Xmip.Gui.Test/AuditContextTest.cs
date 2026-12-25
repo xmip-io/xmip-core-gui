@@ -39,6 +39,8 @@ public sealed class AuditContextTest : BunitContext
             Xunit.TestContext.Current.CancellationToken);
         using ClusterSurfaces sources = ClusterSurfaces.Over([first, second]);
         Services.AddSingleton(sources);
+        Services.AddSingleton(new ProgramAudit("test-browser", files.Path));
+        Services.AddSingleton(_ => new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
         NavigationManager nav = Services.GetRequiredService<NavigationManager>();
         string firstName = sources.Clusters[0];
         string secondName = sources.Clusters[1];
