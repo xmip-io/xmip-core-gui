@@ -83,7 +83,8 @@ public sealed partial class ReportsViewTest : BunitContext
         Services.GetRequiredService<NavigationManager>().NavigateTo(address);
         IRenderedComponent<Reports> page = Render<Reports>();
         // Wait for the asynchronous report, including native startup on a busy build host.
-        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".report-opening")), TimeSpan.FromSeconds(10));
+        page.WaitForAssertion(
+            () => Assert.Empty(page.FindAll(".report-opening")), TimeSpan.FromSeconds(10));
         return page;
     }
 

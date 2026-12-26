@@ -105,7 +105,13 @@ public static class TopologyObservations
                 available && links.TryGetValue(link.Id, out CommunicationLink? live)
                     ? link.IsWitnessExchange && (State(link.From) == HealthState.Done
                         || State(link.To) == HealthState.Done)
-                        ? live with { From = link.From, To = link.To, State = HealthState.Done, Rate = 0 }
+                        ? live with
+                        {
+                            From = link.From,
+                            To = link.To,
+                            State = HealthState.Done,
+                            Rate = 0,
+                        }
                         : live with { From = link.From, To = link.To }
                     : link with
                     {

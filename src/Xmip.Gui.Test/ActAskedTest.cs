@@ -23,6 +23,20 @@ public sealed class ActAskedTest
     }
 
     [Fact]
+    public void AnActThatMayHaveBeenDoneIsSaidUncertainAndAuditedAsNeitherDoneNorFailed()
+    {
+        Assert.Equal(
+            "UNCERTAIN: the line dropped",
+            ActSaid.Answer(Acted.Uncertain, "the line dropped"));
+        Assert.Equal(
+            "UNCERTAIN: the line dropped",
+            ActSaid.Answer(Acted.Uncertain, "UNCERTAIN: the line dropped"));
+        Assert.Equal(
+            (AuditPhase.Execute, AuditSeverity.Warning),
+            ActSaid.Recorded(Acted.Uncertain));
+    }
+
+    [Fact]
     public void ARefusalIsSaidAsOneAndATakenActAsItWasTaken()
     {
         Assert.Equal("REFUSED: gone", ActSaid.Answer(Acted.Refused, "gone"));

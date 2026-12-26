@@ -254,7 +254,7 @@ public partial class Cluster
 
         ScopeOperation done = new GatedOperator(Surface, Role, Audited)
             .Control(scope, action, Role.Who ?? string.Empty, Role.Caller);
-        Answered = (section, ActSaid.Answer(done.Applied, done.Result));
+        Answered = (section, ActSaid.Answer(done.Outcome, done.Result));
         Read();
     }
 

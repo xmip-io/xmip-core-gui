@@ -89,6 +89,8 @@ public sealed class SecretsViewTest : BunitContext
                 { mechanism = "api-key", purpose = "send", value = "out", secret = "key" }
             ]
             """);
+        Services.AddSingleton(ClusterSurfaces.Over(_surface)
+            .WithConfigurationFiles([path], _place.Path));
         ReportHosting.Add(Services, new SliceDelivery(path, _place.Inside("slices"), null,
             _place.Inside("authority")));
         _surface.Kept =

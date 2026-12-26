@@ -707,7 +707,7 @@ determines each Message’s Journeys. Internal lines show attributed Journeys
 One Stream debatched into three Messages still counts once on the external line,
 even if each Message matches two Subscriptions.
 
- Older publications
+Older publications
 without these bindings retain their role-based relations. The words say the
 Xmip Storage a hand-over goes through, and what a
 Storage node measured riding it. Storage access from all stage nodes shares
@@ -1047,7 +1047,10 @@ configuration and browsing. The shared Party administration edits central
 identities through the runtime, retains secret references rather than secret
 values, refuses save conflicts, and audits each save. Secrets derives its
 direction filters from those associations; an unassociated secret stays visible
-in All directions. Both Desktop and Web use this same component. Artifacts
+in All directions. Both Desktop and Web use this same component. It reads and
+changes the selected cluster's own file, the one the host associates with that
+cluster; where the host names none, it is refused in words. A save delivers
+slices only where that file is the one this host delivers, and says so otherwise. Artifacts
 refer to a Party and inherit the applicable identity (ADR-0019, amendment
 2026-12-15). Forgiving Floating Predictive Design's VS Code guidance is recorded
 in ADR-0064; its floating canvas remains scheduled there.

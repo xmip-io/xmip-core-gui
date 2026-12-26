@@ -59,13 +59,14 @@ public sealed class StatusBarTest : BunitContext
     [Fact]
     public void OverdueMessagesAlertOperatorsUntilTheNextClearPublication()
     {
+        TestCluster cluster = TestCluster.Read();
         ScriptedSurface surface = new()
         {
             Conditions =
             [
-                new("xmip:///example/node/r/OperatorFault/DMQ", HealthState.Done, 90,
+                new($"{cluster.NodeScope(0)}/OperatorFault/DMQ", HealthState.Done, 90,
                     "Unmatched Message", DateTimeOffset.UnixEpoch),
-                new("xmip:///example/node/w/OperatorFault/WorkProcess", HealthState.Done, 90,
+                new($"{cluster.NodeScope(1)}/OperatorFault/WorkProcess", HealthState.Done, 90,
                     "Suspended Message", DateTimeOffset.UnixEpoch),
             ],
         };

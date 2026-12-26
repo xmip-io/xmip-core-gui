@@ -154,7 +154,7 @@ public sealed partial class AccentStylesheetTest
                     || rule.Says("background", "var(--accent-bar)"))
                 && rule.Declares("color")),
         ];
-        Assert.Contains(grounds, rule => rule.Selects(".cfg button.primary"));
+        Assert.Contains(grounds, rule => rule.Selects(".cluster-pick.current"));
         Assert.Contains(grounds, rule => rule.Selects(
             ".topnav-menu:has(.nav-menu-link.active) > .nav-menu-toggle"));
         Assert.All(grounds, rule => Assert.Equal(

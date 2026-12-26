@@ -9,4 +9,9 @@ public sealed partial class ActAnswer
     /// refused.</summary>
     [Parameter]
     public string Said { get; set; } = string.Empty;
+
+    private string Class =>
+        Said.StartsWith("REFUSED", StringComparison.Ordinal) ? "refused"
+        : Said.StartsWith("UNCERTAIN", StringComparison.Ordinal) ? "uncertain"
+        : string.Empty;
 }

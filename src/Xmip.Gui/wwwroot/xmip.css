@@ -466,8 +466,10 @@ body {
     color: var(--muted);
     font-size: 0.85rem;
 }
-.stage .byte-throughput, .stage .secondary-throughput,
-.stage .lifecycle-standing, .stage .lifecycle-completed {
+.stage .byte-throughput,
+.stage .secondary-throughput,
+.stage .lifecycle-standing,
+.stage .lifecycle-completed {
     font-variant-numeric: tabular-nums;
 }
 
@@ -1341,242 +1343,15 @@ h2 small {
     background: var(--accent-tint);
     font-weight: 700;
 }
-.cfg {
-    padding: 1.5rem;
-    display: grid;
-    gap: 1.5rem;
-}
-.cfg .path {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-    flex-wrap: wrap;
-}
-.cfg .path label {
-    color: var(--muted);
-    font-size: 0.85rem;
-}
-.cfg .path input {
-    flex: 1;
-    min-width: 18rem;
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font: inherit;
-}
-.cfg button {
-    padding: 0.4rem 0.9rem;
-    border: 1px solid var(--line);
-    background: var(--paper);
-    border-radius: 6px;
-    cursor: pointer;
-    font: inherit;
-}
-.cfg button.primary {
-    background: var(--accent);
-    color: var(--on-accent);
-    border-color: var(--accent);
-    font-weight: 600;
-}
-.cfg button:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-/* A save that went well is the mood Fine's green, as one that failed is
-   Failed's red: a mood, never the accent (the accent's split, 2026-12-08). */
-.cfg .status.ok {
-    color: var(--green);
-}
-.cfg .status.bad {
-    color: var(--red);
-}
 .group {
     background: var(--paper);
     border: 1px solid var(--line);
     border-radius: 10px;
     padding: 1rem 1.25rem;
 }
-.group-head {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
 .group h2 {
     margin: 0 0 0.75rem;
     font-size: 1rem;
-}
-.group-head h2 {
-    margin: 0;
-}
-.group-head button {
-    margin-left: auto;
-}
-.fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: 0.75rem;
-}
-.fields label {
-    display: grid;
-    gap: 0.25rem;
-    color: var(--muted);
-    font-size: 0.8rem;
-}
-.fields input {
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font: inherit;
-    color: var(--text);
-}
-.locs {
-    width: 100%;
-    border-collapse: collapse;
-}
-.locs th {
-    text-align: left;
-    color: var(--muted);
-    font-weight: 500;
-    font-size: 0.8rem;
-    padding: 0.25rem 0.5rem;
-}
-.locs td {
-    padding: 0.25rem 0.5rem;
-}
-.locs input, .locs select {
-    width: 100%;
-    padding: 0.35rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font: inherit;
-}
-.locs input.addr {
-    min-width: 16rem;
-}
-.locs button.del {
-    border-color: var(--red);
-    color: var(--red);
-    padding: 0.2rem 0.5rem;
-}
-
-/* Configuration editor: cluster.xmip — its overview, its nodes and
-   its artifacts by kind — and the entry open beside them. */
-.cfg-layout {
-    display: grid;
-    grid-template-columns: 15rem 1fr;
-    align-items: start;
-}
-.configs {
-    padding: 1.25rem 1rem;
-    border-right: 1px solid var(--line);
-    display: grid;
-    gap: 0.35rem;
-    align-content: start;
-}
-.configs h2 {
-    margin: 0 0 0.5rem;
-    font-size: 0.8rem;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-.config-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    text-align: left;
-    width: 100%;
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 0.4rem 0.6rem;
-    cursor: pointer;
-    font: inherit;
-}
-.config-item:hover {
-    background: var(--accent-tint);
-}
-.config-item.selected {
-    background: var(--accent-tint);
-    border-color: var(--accent);
-    font-weight: 600;
-}
-.config-item .config-name {
-    flex: 1;
-}
-.config-item .badge {
-    font-size: 0.7rem;
-    color: var(--on-accent);
-    background: var(--accent);
-    padding: 0.05rem 0.4rem;
-    border-radius: 999px;
-}
-.configs .dir {
-    margin-top: 0.75rem;
-    color: var(--muted);
-    font-size: 0.72rem;
-    word-break: break-all;
-    font-family: ui-monospace, monospace;
-}
-.configs h2 + .config-item {
-    margin-top: 0;
-}
-.config-item .count {
-    font-size: 0.75rem;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-}
-.config-item.undefined .config-name {
-    color: var(--muted);
-}
-.cfg .changed {
-    color: var(--muted);
-    font-size: 0.85rem;
-}
-/* Leaving with edits not saved: the page asks before it lets go. */
-.cfg .leaving {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-}
-.cfg .leaving p {
-    margin: 0 auto 0 0;
-    font-weight: 600;
-}
-.locs td.kind {
-    color: var(--muted);
-    font-size: 0.8rem;
-}
-/* What the key being added means, in the runtime's words, beneath it. */
-.cfg .meaning {
-    color: var(--muted);
-    font-size: 0.85rem;
-    margin: 0.5rem 0 0;
-    max-width: 60rem;
-}
-.deliveries tr.refused td {
-    color: var(--red);
-}
-.deliveries tr.notshipped td:nth-child(2) {
-    color: var(--muted);
-}
-.add-entry {
-    margin-left: auto;
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-}
-.add-entry input, .add-entry select, .add-entry textarea {
-    padding: 0.35rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font: inherit;
-}
-.add-entry textarea {
-    font-family: ui-monospace, monospace;
-    font-size: 0.8rem;
-    min-width: 16rem;
 }
 
 /* Communication topology: structure stays visible; movement adds operational
@@ -2442,6 +2217,10 @@ h2 small {
     color: var(--red);
     font-weight: 600;
 }
+.subs-said.uncertain {
+    color: var(--burnt);
+    font-weight: 600;
+}
 .subs-count {
     margin: 0 0 0.75rem;
     color: var(--muted);
@@ -2667,12 +2446,12 @@ h2 small {
     margin-right: 0.4rem;
     white-space: nowrap;
 }
-.act.greyed {
+.act.grayed {
     color: var(--muted);
     background: var(--paper);
     cursor: help;
 }
-.act.greyed:hover {
+.act.grayed:hover {
     border-color: var(--line);
     background: var(--paper);
 }
@@ -2710,7 +2489,7 @@ h2 small {
 .action-node, .action-why, .action-said {
     color: var(--muted);
 }
-.action-objects li.greyed .action-target {
+.action-objects li.grayed .action-target {
     color: var(--muted);
 }
 .action-outcome {
@@ -2719,6 +2498,9 @@ h2 small {
 }
 .action-result.refused .action-outcome, .action-result.refused .action-said {
     color: var(--red);
+}
+.action-result.uncertain .action-outcome, .action-result.uncertain .action-said {
+    color: var(--burnt);
 }
 .action-confirm {
     border-color: var(--accent);
@@ -2900,25 +2682,48 @@ input.pick {
 .report-entries .subs-row {
     grid-template-columns: 8.5rem minmax(10rem, 16rem) minmax(12rem, 1fr) 11rem;
 }
-.dependency-tree { overflow-x: auto; }
+.dependency-tree {
+    overflow-x: auto;
+}
 .dependency-usage {
     display: inline-block;
-    font-size: .78em;
+    font-size: 0.78em;
     line-height: 1.3;
-    margin-inline-start: .45rem;
-    padding: .05rem .45rem;
+    margin-inline-start: 0.45rem;
+    padding: 0.05rem 0.45rem;
     border-radius: 1rem;
     background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
-.dependency-usage.unused { background: transparent; outline: 1px dashed currentColor; }
-.dependency-tree details { margin-inline-start: 1rem; }
-.dependency-tree summary { cursor: pointer; padding: .3rem; }
-.dependency-tree a { margin-inline: .5rem; }
-.dependency-tree table { border-collapse: collapse; margin: .4rem 1rem; }
-.dependency-tree :is(td, th) { padding: .3rem .6rem; text-align: start; white-space: nowrap; }
-.dependency-tree th { border-bottom: 1px solid currentColor; }
-.report-says { white-space: pre-line; }
+.dependency-usage.unused {
+    background: transparent;
+    outline: 1px dashed currentColor;
+}
+.dependency-tree details {
+    margin-inline-start: 1rem;
+}
+.dependency-tree summary {
+    cursor: pointer;
+    padding: 0.3rem;
+}
+.dependency-tree a {
+    margin-inline: 0.5rem;
+}
+.dependency-tree table {
+    border-collapse: collapse;
+    margin: 0.4rem 1rem;
+}
+.dependency-tree :is(td, th) {
+    padding: 0.3rem 0.6rem;
+    text-align: start;
+    white-space: nowrap;
+}
+.dependency-tree th {
+    border-bottom: 1px solid currentColor;
+}
+.report-says {
+    white-space: pre-line;
+}
 
 .report-rows .subs-row {
     grid-template-columns: 8rem minmax(12rem, 1fr) minmax(8rem, 16rem);

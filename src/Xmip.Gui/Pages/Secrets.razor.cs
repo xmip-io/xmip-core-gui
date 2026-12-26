@@ -187,19 +187,21 @@ public sealed partial class Secrets
             CryptographicOperations.ZeroMemory(utf8);
         }
 
+        (AuditPhase phase, AuditSeverity severity) = ActSaid.Recorded(done.Outcome);
         Audited.Record(
             $"secret.{SecretOperation.Act}",
-            done.Applied ? AuditPhase.Execute : AuditPhase.Failure,
-            done.Applied ? AuditSeverity.Information : AuditSeverity.Warning,
+            phase,
+            severity,
             done.Result,
             new Dictionary<string, string>
             {
                 ["node"] = Node,
                 ["secret"] = asked.Name,
                 ["kind"] = asked.Kind,
+                ["outcome"] = done.Outcome.Word(),
                 ["who"] = who,
             });
-        Answer = ActSaid.Answer(done.Applied, done.Result);
+        Answer = ActSaid.Answer(done.Outcome, done.Result);
         List();
     }
 }

@@ -118,9 +118,9 @@
   </ItemGroup>
 
   <!-- What each build leaves out, by the SDK's own default globs. The phone
-       observes and nothing else: no Configure or Authority page or their
-       code, no editing components, no desktop start-up and no desktop
-       document; its own is shipped inside the app (Resources/Raw/gui.toml).
+       observes and nothing else: no Authority page or its code, no
+       desktop start-up and no desktop document; its own is shipped inside the
+       app (Resources/Raw/gui.toml).
        The desktop leaves out the phone's start-up and document. -->
   <PropertyGroup Condition="'$(XmipPhone)' == 'true'">
     <XmipPages>Components\Pages</XmipPages>
@@ -128,7 +128,6 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);DesktopClusterFiles.cs</DefaultItemExcludes>
     <DefaultItemExcludes>$(DefaultItemExcludes);gui.toml</DefaultItemExcludes>
     <DefaultItemExcludes>$(DefaultItemExcludes);$(XmipPages)\Authority.razor*</DefaultItemExcludes>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Components\Editing\**</DefaultItemExcludes>
   </PropertyGroup>
   <PropertyGroup Condition="'$(XmipPhone)' != 'true'">
     <DefaultItemExcludes>$(DefaultItemExcludes);MauiProgram.Phone.cs</DefaultItemExcludes>

@@ -30,7 +30,8 @@ public sealed class DependencyTreeTest : BunitContext
         Assert.Equal($"{Root}&branch=resources&category=Work%20Processes&item=A%20%26%20B",
             links[0].GetAttribute("href"));
         Assert.Equal($"{Root}&row=Child", links[2].GetAttribute("href"));
-        Assert.Equal("Used by Parent, Child", resources.QuerySelector(".used")?.GetAttribute("title"));
+        Assert.Equal(
+            "Used by Parent, Child", resources.QuerySelector(".used")?.GetAttribute("title"));
         Assert.Equal("Unused", resources.QuerySelector(".unused")?.TextContent);
     }
 
@@ -48,9 +49,11 @@ public sealed class DependencyTreeTest : BunitContext
             .Add(p => p.Address, address)
             .Add(p => p.Link, name => $"{Root}&row={Uri.EscapeDataString(name)}"));
         IElement link = tree.Find(
-            "details[open] > details[open] > details[open] > details[open] > details[open] > summary a");
+            "details[open] > details[open] > details[open] > details[open] > " +
+            "details[open] > summary a");
         Assert.Equal(label, link.TextContent.Trim());
-        Assert.Equal($"{Root}&branch={branch}&item=Child%20%26%20sibling", link.GetAttribute("href"));
+        Assert.Equal(
+            $"{Root}&branch={branch}&item=Child%20%26%20sibling", link.GetAttribute("href"));
     }
 
     [Theory]

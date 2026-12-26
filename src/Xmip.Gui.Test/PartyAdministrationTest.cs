@@ -1,8 +1,10 @@
 using Bunit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Xmip.Abi.Operate;
 using Xmip.Gui.Components;
 using Xmip.Gui.Surface;
+using Xmip.Operate;
 using Xmip.Surface;
 
 namespace Xmip.Gui.Test;
@@ -11,6 +13,9 @@ public sealed class PartyAdministrationTest : BunitContext
 {
     private static readonly TestCluster s_fixture = TestCluster.Read();
 
+    // A cluster no file is delivered for.
+    private static readonly TestCluster s_unfiled = TestCluster.ReadOther();
+
     private readonly TestFolder _place = new("gui-central-identities");
 
     private IRenderedComponent<PartyAdministration> At(Role role)
@@ -18,7 +23,7 @@ public sealed class PartyAdministrationTest : BunitContext
         string path = _place.Inside("cluster.xmip");
         File.WriteAllText(path, $$"""
             [service]
-            cluster_name = "Example cluster"
+            cluster_name = "{{s_fixture.Name}}"
             short_name = "Example"
             [nodes.{{s_fixture.Nodes[0]}}]
             roles = "receiving,work-processing,sending"
@@ -41,6 +46,15 @@ public sealed class PartyAdministrationTest : BunitContext
                 { mechanism = "mutual-tls", purpose = "both", value = "CN=s", secret = "shared" }
             ]
             """);
+        SignedIn(role);
+        Host(path, [path]);
+        return Render<PartyAdministration>(set => set.Add(
+            page => page.Cluster, Services.GetRequiredService<ClusterSurfaces>().Clusters[0]));
+    }
+
+    // The person at the keyboard as `role`, who may save where it may.
+    private void SignedIn(Role role)
+    {
         IConfiguration settings = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?>
             {
@@ -48,11 +62,77 @@ public sealed class PartyAdministrationTest : BunitContext
                 [RoleAssignment.DirectoryKey] = TesterDirectory.Kind,
                 [RoleAssignment.ConfigurationKey] = role.ToString(),
             }).Build();
-        Services.AddSingleton(_ => RoleAssignment.From(settings).For(RoleAssignment.ProcessCaller()));
+        Services.AddSingleton(_ =>
+            RoleAssignment.From(settings).For(RoleAssignment.ProcessCaller()));
         Services.AddSingleton(new ProgramAudit("Xmip.Gui.Test", _place.Path));
-        ReportHosting.Add(Services, new SliceDelivery(path, _place.Inside("slices"), null,
+    }
+
+    // The host: a cluster for each of `files`, its own file or none, and the
+    // one delivered here, `delivered`.
+    private void Host(string delivered, string[] files)
+    {
+        // The container owns the set, and the set its operators.
+#pragma warning disable CA2000 // ClusterSurfaces disposes the operators it is given.
+        Services.AddSingleton(_ => ClusterSurfaces
+            .Over(files.Select((file, at) => new ScriptedSurface
+            {
+                Conditions = file.Length > 0 ? [] :
+                [
+                    new HealthRecord($"{s_unfiled.Scope}/node/{at}", HealthState.Fine, 0,
+                        string.Empty, DateTimeOffset.UnixEpoch),
+                ],
+            }))
+            .WithConfigurationFiles(files, _place.Path));
+#pragma warning restore CA2000
+        ReportHosting.Add(Services, new SliceDelivery(delivered, _place.Inside("slices"), null,
             _place.Inside("authority")));
-        return Render<PartyAdministration>();
+    }
+
+    private string Written(string name)
+    {
+        string path = _place.Inside($"{name}.xmip");
+        File.WriteAllText(path, $$"""
+            [service]
+            cluster_name = "{{name}}"
+            short_name = "{{name}}"
+            [nodes.{{s_fixture.Nodes[0]}}]
+            roles = "receiving,work-processing,sending"
+            [[parties]]
+            name = "Party of {{name}}"
+            id = "0199f3a2-5c4e-7b1d-9a3f-2e8c6d4b1a07"
+            identities = [
+                { mechanism = "mutual-tls", purpose = "receive", value = "CN=in", secret = "in" }
+            ]
+            """);
+        return path;
+    }
+
+    [Fact]
+    public void EachClusterIsReadAndChangedInItsOwnFileAndNeverInTheHostsDefault()
+    {
+        string first = Written("First");
+        string second = Written("Second");
+        string untouched = File.ReadAllText(first);
+        Host(first, [first, second, string.Empty]);
+        SignedIn(Role.Developer);
+        IRenderedComponent<PartyAdministration> page = Render<PartyAdministration>(
+            set => set.Add(at => at.Cluster, "First"));
+        Assert.Equal("Party of First", page.Find(".party-entry h3").TextContent);
+
+        page.Render(set => set.Add(at => at.Cluster, "Second"));
+        Assert.Equal("Party of Second", page.Find(".party-entry h3").TextContent);
+        page.Find(".party-entry button").Click();
+        page.Find(".identity-value").Change("CN=changed");
+        page.Find(".identity-save").Click();
+        Assert.Contains("delivers no slices of Second",
+            page.Find(".identity-status").TextContent, StringComparison.Ordinal);
+        Assert.Contains("CN=changed", File.ReadAllText(second), StringComparison.Ordinal);
+        Assert.Equal(untouched, File.ReadAllText(first));
+
+        page.Render(set => set.Add(at => at.Cluster, s_unfiled.Name));
+        Assert.Empty(page.FindAll(".party-entry, .identity-save"));
+        Assert.Contains($"REFUSED: this host names no configuration file for {s_unfiled.Name}",
+            page.Markup, StringComparison.Ordinal);
     }
 
     [Fact]

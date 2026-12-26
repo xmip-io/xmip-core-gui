@@ -25,10 +25,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\operate\dotnet\Xmip.Surface\Xmip.Surface.csproj" />
-    <Content Include="..\Xmip.Operations\Components\Editing\*.razor"
-             Link="Components\Editing\%(Filename)%(Extension)" />
-    <Compile Include="..\Xmip.Operations\Components\Editing\*.razor.cs"
-             Link="Components\Editing\%(Filename)%(Extension)" />
     <Content Include="..\Xmip.Operations\Components\Pages\Certificates.razor"
              Link="Components\Pages\Certificates.razor" />
     <!-- The desktop's keeper of an operator's key, Windows CNG: it depends on

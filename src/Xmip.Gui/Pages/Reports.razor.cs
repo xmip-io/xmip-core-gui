@@ -41,7 +41,7 @@ public sealed partial class Reports
     private ReportHosting Hosting =>
         Services.GetService<ReportHosting>() ?? ReportHosting.Loaded;
 
-    private ReportSource? Source { get; set; }
+    private ClusterSource? Source { get; set; }
 
     private string? Unavailable => Surfaces.Count == 0
         ? "No cluster configuration is loaded. Use Xmip → Load… to select one."
@@ -99,7 +99,7 @@ public sealed partial class Reports
         Nodes = [];
 
         Listing = null;
-        Source = ReportSource.Selected(Surfaces, Cluster, Hosting.Probed);
+        Source = ClusterSource.Selected(Surfaces, Cluster, Hosting.Probed);
 
         if (!Hosting.TryReports(out RuntimeReports? reports, out string? unread))
         {

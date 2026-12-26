@@ -30,34 +30,32 @@ public static class ActSaid
             : $"an act is asked at a node's door and taken by {holder}";
     }
 
-    /// <summary>What came of an act, as the view says it: what was applied
-    /// as the surface said it, and anything else as a refusal.</summary>
-    public static string Answer(bool applied, string result)
-    {
-        return Answer(applied ? Acted.Taken : Acted.Refused, result);
-    }
-
     /// <summary>What came of an act at a node's door, as the view says it:
     /// taken, and asked — <c>asked of</c> the node, <c>not taken yet</c> — as the node
-    /// said them (ADR-0014, amendment 2026-11-13), and anything else as a
-    /// refusal.</summary>
+    /// said them (ADR-0014, amendment 2026-11-13), and a refusal, or an act
+    /// that may have been done, its word first
+    /// (<see cref="ActOutcomes.Said"/>).</summary>
     public static string Answer(Acted outcome, string result)
     {
         ArgumentNullException.ThrowIfNull(result);
 
-        return outcome != Acted.Refused
-            || result.StartsWith("REFUSED", StringComparison.Ordinal)
-                ? result
-                : $"REFUSED: {result}";
+        return outcome is Acted.Taken or Acted.Asked
+            ? result
+            : ActOutcomes.Said(outcome, result);
     }
 
     /// <summary>The audit phase and severity a view records an act that came
-    /// to <paramref name="outcome"/> with: asked is no failure.</summary>
+    /// to <paramref name="outcome"/> with: asked is no failure, and uncertain
+    /// neither one nor done.</summary>
     public static (AuditPhase Phase, AuditSeverity Severity) Recorded(Acted outcome)
     {
-        return outcome == Acted.Refused
-            ? (AuditPhase.Failure, AuditSeverity.Warning)
-            : (AuditPhase.Execute, AuditSeverity.Information);
+        return outcome switch
+        {
+            Acted.Refused => (AuditPhase.Failure, AuditSeverity.Warning),
+            Acted.Uncertain => (AuditPhase.Execute, AuditSeverity.Warning),
+            Acted.Taken or Acted.Asked or _ =>
+                (AuditPhase.Execute, AuditSeverity.Information),
+        };
     }
 
     /// <summary>
@@ -100,8 +98,8 @@ public static class ActSaid
     /// What came of an action on one object, recorded in this host's audit
     /// (ADR-0062) as <c>&lt;type&gt;.&lt;action&gt;</c> — the type's word and
     /// the action's, the runtime's — with the node, the object by its type's
-    /// word, who asked and the outcome: one record per object, taken, asked
-    /// or refused.
+    /// word, who asked and the outcome: one record per object, taken, asked,
+    /// refused or uncertain.
     /// </summary>
     public static void Record(
         ProgramAudit audit, (ObjectType Type, ActionDeclared Action) declared,
