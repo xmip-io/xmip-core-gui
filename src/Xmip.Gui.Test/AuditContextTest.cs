@@ -69,4 +69,39 @@ public sealed class AuditContextTest : BunitContext
             page.Dispose();
         }
     }
+
+    /// <summary>The page reads its view again at each publication
+    /// (<see cref="ClusterView"/>), several a second while Messages flow;
+    /// the audit, and a verification of its chains, is asked again only
+    /// where the question changed or the reader asks.</summary>
+    [Fact]
+    public void AVerificationIsAskedOnceHoweverOftenItsClusterPublishes()
+    {
+        using TestFolder files = new("audit-once");
+        int asked = 0;
+        string fixture = Path.Combine(AppContext.BaseDirectory, "Fixture", "cluster.xmip");
+        using AskingSnapshot cluster = new(fixture)
+        {
+            AuditSource = new ProgramAudit("test-once", files.Path),
+            BeforeAudit = _ => Interlocked.Increment(ref asked),
+        };
+        using ClusterSurfaces sources = ClusterSurfaces.Over(cluster);
+        Services.AddSingleton(sources);
+        Services.AddSingleton(new ProgramAudit("test-browser", files.Path));
+        Services.AddSingleton(_ => new RoleContext(Role.Operator, RoleAssignment.ProcessCaller()));
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo(ScopeLink.Audit(new() { Verify = true }));
+
+        IRenderedComponent<Audit> page = Render<Audit>();
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".audit-opening")));
+        for (int publication = 0; publication < 5; publication++)
+        {
+            page.Render();
+        }
+
+        Assert.Equal(1, asked);
+        page.Find("button.audit-refresh").Click();
+        page.WaitForAssertion(() => Assert.Equal(2, asked));
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".audit-opening")));
+    }
 }
