@@ -156,7 +156,7 @@ public sealed class SubscriptionsViewTest : BunitContext
 
         list.Find(".subs-head input.pick").Change(true);
 
-        Assert.Equal(["Pause", "Resume"], Bar.Actions(list, "subscription"));
+        Assert.Equal(["Pause", "Resume", "Debug"], Bar.Actions(list, "subscription"));
         Assert.All(list.FindAll(".action-bar button.action"), button =>
         {
             Assert.Equal("true", button.GetAttribute("aria-disabled"));
@@ -192,7 +192,7 @@ public sealed class SubscriptionsViewTest : BunitContext
         page.FindAll("div.subs-row:not(.subs-head) input.pick")[2].Change(true);
 
         // structured, active: Pause applies, Resume is grayed with why.
-        Assert.Equal(["Pause", "Resume"], Bar.Actions(page, "subscription"));
+        Assert.Equal(["Pause", "Resume", "Debug"], Bar.Actions(page, "subscription"));
         Assert.Equal(
             "false", page.Find("button[data-action=pause]").GetAttribute("aria-disabled"));
         Assert.Equal(

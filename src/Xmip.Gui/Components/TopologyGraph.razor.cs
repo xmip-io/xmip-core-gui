@@ -46,15 +46,10 @@ public partial class TopologyGraph
     {
         public List<CommunicationLink> Members { get; } = [Link];
 
-        public List<Spot> Route { get; set; } = [];
+        public List<Flow> Flows { get; set; } = [];
 
-        public bool SmoothDirect { get; set; }
-
-        public bool SmoothHorizontal { get; set; }
-
-        public List<CurvePart> Curves { get; set; } = [];
-
-        public List<CurveSample> Samples { get; set; } = [];
+        // The middle of the line is its first point, each flow's follow.
+        public DrawnLine Drawn { get; set; } = new(string.Empty, [], []);
 
         public bool StorageAccess { get; init; }
 
@@ -155,9 +150,10 @@ public partial class TopologyGraph
         PlacedNodes = Placed();
         Frame = Framed();
         PlaceStorage();
-        RenderedLinks = Rendered();
-        Bounds = Bounded();
         LinkBands = Banded(Snapshot.Links.Select(link => (link.Id, link.Rate)), LinkBands);
+        RenderedLinks = Rendered();
+        Draw(RenderedLinks);
+        Bounds = Bounded();
         NodeBands = Banded(Snapshot.Nodes.Select(node => (node.Id, node.Activity)), NodeBands);
     }
 
@@ -245,7 +241,6 @@ public partial class TopologyGraph
             {
                 StorageAccess = access,
                 FromBoundary = boundary,
-                SmoothDirect = boundary,
             };
             links.Add(rendered);
             if (access)
@@ -254,14 +249,6 @@ public partial class TopologyGraph
             }
         }
 
-        foreach (RenderedLink line in links)
-        {
-            line.Route = line.FromBoundary
-                ? [line.From, StorageEnd(line.To)]
-                : Routed(line);
-            line.Curves = CurvesFor(line);
-            line.Samples = Sampled(line.Curves);
-        }
         return links;
     }
 

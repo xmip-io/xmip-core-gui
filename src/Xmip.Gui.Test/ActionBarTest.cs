@@ -246,7 +246,7 @@ public sealed class ActionBarTest : BunitContext
             type => Assert.False(string.IsNullOrEmpty(type.GetAttribute("title"))));
         Assert.Equal(["Replay"], Bar.Actions(bar, "message"));
         Assert.Equal(["Resume", "Dismiss"], Bar.Actions(bar, "journey"));
-        Assert.Equal(["Pause", "Resume"], Bar.Actions(bar, "subscription"));
+        Assert.Equal(["Pause", "Resume", "Debug"], Bar.Actions(bar, "subscription"));
     }
 
     [Fact]
@@ -315,7 +315,7 @@ public sealed class ActionBarTest : BunitContext
             new ScopeObject(ObjectTypeNumber.Subscription, s_receiving, "edi", "active"),
             new ScopeObject(ObjectTypeNumber.EventSubscription, s_receiving, "1", "active"));
 
-        Assert.Equal(7, bar.FindAll("button.action").Count);
+        Assert.Equal(8, bar.FindAll("button.action").Count);
         Assert.All(bar.FindAll("button.action"), button =>
         {
             Assert.Equal("true", button.GetAttribute("aria-disabled"));

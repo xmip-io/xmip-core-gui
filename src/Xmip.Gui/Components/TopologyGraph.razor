@@ -80,17 +80,17 @@
                read again (ClusterView reads every round). *@
             @foreach (RenderedLink link in RenderedLinks)
             {
-                List<Flow> flows = Flows(link);
+                List<Flow> flows = link.Flows;
                 string classes = LinkClass(link.Selected)
                     + (link.StorageAccess ? " storage-access" : "")
                     + (ExternalLink(link.Link) ? " external-link" : "");
                 <g @key="link.Link.Id" class="@classes">
                     <title>@Named(link)</title>
-                    <path class="link-hit" d="@Curve(link)" tabindex="0" role="button"
+                    <path class="link-hit" d="@link.Drawn.Path" tabindex="0" role="button"
                           aria-label="@Named(link)"
                           @onclick="() => OnSelectLink.InvokeAsync(link.Selected)"
                           @onkeydown="key => Pressed(key, link.Selected)" />
-                    <path id="@SvgId(link.Link.Id)" class="link-line" d="@Curve(link)" />
+                    <path id="@SvgId(link.Link.Id)" class="link-line" d="@link.Drawn.Path" />
                     @* Actual Stream or Journey rate, with payload throughput available on hover. *@
                     @if (!StorageLink(link.Link))
                     {
@@ -132,12 +132,12 @@
                     @if (flows.Count > 0)
                     {
                         <g class="pulses-still">
-                            @foreach (Flow flow in flows)
+                            @foreach ((int index, Flow flow) in flows.Index())
                             {
-                                Spot at = Point(link, Along(flow));
+                                IReadOnlyList<double> at = link.Drawn.Points[index + 1];
                                 <circle @key="flow.Id" class="flow-particle"
-                                        r="@flow.Radius" cx="@Number(at.X)"
-                                        cy="@Number(at.Y)" />
+                                        r="@flow.Radius" cx="@Number(at[0])"
+                                        cy="@Number(at[1])" />
                             }
                         </g>
                     }
@@ -147,11 +147,10 @@
             @foreach (PlacedNode placed in PlacedNodes)
             {
                 TopologyNode node = placed.Node;
-                @if (IdlePrimary(node))
+                @if (_idleLines.TryGetValue(node.Id, out string? idle))
                 {
                     <g class="topology-link storage storage-access">
-                        <path class="link-line"
-                              d="@Curve([Direct(StorageOrigin, StorageEnd(placed), false)])" />
+                        <path class="link-line" d="@idle" />
                     </g>
                 }
                 @* Every node is a link to its drill (the owner, 2026-09-25: one

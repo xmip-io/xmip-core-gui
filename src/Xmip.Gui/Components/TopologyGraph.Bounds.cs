@@ -129,13 +129,11 @@ public partial class TopologyGraph
         }
         foreach (RenderedLink link in RenderedLinks)
         {
-            foreach (Spot point in link.Route)
-            {
-                left = Math.Min(left, point.X - 24D);
-                right = Math.Max(right, point.X + 24D);
-                top = Math.Min(top, point.Y - 24D);
-                bottom = Math.Max(bottom, point.Y + 24D);
-            }
+            IReadOnlyList<double> reach = link.Drawn.Reach;
+            left = Math.Min(left, reach[0] - 24D);
+            top = Math.Min(top, reach[1] - 24D);
+            right = Math.Max(right, reach[2] + 24D);
+            bottom = Math.Max(bottom, reach[3] + 24D);
             if (!Leaves(link))
             {
                 continue;

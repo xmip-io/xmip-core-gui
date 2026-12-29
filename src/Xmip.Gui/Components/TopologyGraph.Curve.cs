@@ -1,16 +1,22 @@
 using System.Globalization;
-using System.Text;
+using Xmip.Abi.Operate;
 using Xmip.Gui.Surface;
+using Xmip.Operate;
+using Xmip.Surface;
 
 namespace Xmip.Gui.Components;
 
-// A line on the canvas: the curve it is drawn as between its two ends, a
-// point along it — where a still pulse stands and its figure is written —
-// and the element id its pulses ride by.
+// A line on the canvas: the element id its pulses ride by, and the way it
+// takes, which the runtime draws (RuntimeDrawing, section 32), the points
+// its figure is written and its still pulses stand at among the answer.
 public partial class TopologyGraph
 {
     private const string SvgPrefix = "topology-";
-    private const double LineGap = 4D;
+
+    // The line to a primary no client reads or writes yet, by its node.
+    private readonly Dictionary<string, string> _idleLines = [with(StringComparer.Ordinal)];
+
+    private Spot StorageOrigin => new(FocusEdge.X, Frame.Bottom);
 
     // A line's element id, which its pulses ride by: the link's id with
     // every character no id may carry a dash, and the id's hash after it, so
@@ -41,78 +47,70 @@ public partial class TopologyGraph
         return unchecked((uint)hash);
     }
 
-    private static string Curve(RenderedLink link) => Curve(link.Curves);
-
-    private static string Curve(IReadOnlyList<CurvePart> curves)
+    // Every line of the map, asked for at once: the shown nodes stand in the
+    // way, a Party outside the frame; the open node's edges do not.
+    private void Draw(List<RenderedLink> links)
     {
-        StringBuilder path = new();
-        path.Append("M ").Append(Number(curves[0].From.X)).Append(' ')
-            .Append(Number(curves[0].From.Y));
-        foreach (CurvePart part in curves)
-        {
-            if (part.First is Spot first)
-            {
-                path.Append(part.Second is null ? " Q " : " C ");
-                path.Append(Number(first.X)).Append(' ').Append(Number(first.Y)).Append(' ');
-                if (part.Second is Spot second)
-                {
-                    path.Append(Number(second.X)).Append(' ').Append(Number(second.Y)).Append(' ');
-                }
-            }
-            else
-            {
-                path.Append(" L ");
-            }
-            path.Append(Number(part.To.X)).Append(' ').Append(Number(part.To.Y));
-        }
-        return path.ToString();
-    }
+        List<DrawnBox> boxes = [];
+        Dictionary<Spot, int> places = [];
+        List<DrawnAsk> asked = [];
+        List<string> idle = [];
 
-    // Both animated and still pulses follow this same routed path by length.
-    private static Spot Point(RenderedLink link, double along)
-    {
-        double wanted = link.Samples[^1].Distance * Math.Clamp(along, 0D, 1D);
-        for (int index = 1; index < link.Samples.Count; index++)
+        int At(Spot spot)
         {
-            CurveSample from = link.Samples[index - 1];
-            CurveSample to = link.Samples[index];
-            double length = to.Distance - from.Distance;
-            if (length > 0D && wanted <= to.Distance)
+            if (!places.TryGetValue(spot, out int place))
             {
-                double start = ReferenceEquals(from.Part, to.Part) ? from.Along : 0D;
-                double part = (wanted - from.Distance) / length;
-                return to.Part.At(start + ((to.Along - start) * part));
+                place = boxes.Count;
+                places.Add(spot, place);
+                TopologyNodeKind? kind = (spot as PlacedNode)?.Node.Kind;
+                boxes.Add(new(spot.X, spot.Y, spot.HalfWidth, spot.HalfHeight,
+                    Outside: kind == TopologyNodeKind.Party, Crossed: kind is null));
             }
-        }
-        return link.Curves[^1].To;
-    }
 
-    // Keep a small gap outside the box now that the line has no arrow tip.
-    private static Spot Edge(Spot centre, Spot toward)
-    {
-        if (centre.HalfWidth == 0D || centre.HalfHeight == 0D)
-        {
-            return centre;
+            return place;
         }
-        double dx = toward.X - centre.X;
-        double dy = toward.Y - centre.Y;
-        double across = dx == 0D ? double.PositiveInfinity
-            : (centre.HalfWidth + LineGap) / Math.Abs(dx);
-        double down = dy == 0D ? double.PositiveInfinity
-            : (centre.HalfHeight + LineGap) / Math.Abs(dy);
-        double along = Math.Min(1D, Math.Min(across, down));
-        return new(centre.X + (dx * along), centre.Y + (dy * along));
+
+        foreach (PlacedNode placed in PlacedNodes)
+        {
+            _ = At(placed);
+        }
+        foreach (RenderedLink link in links)
+        {
+            link.Flows = Flows(link);
+            DrawnWay way = link.FromBoundary ? DrawnWay.Down
+                : link.StorageAccess || link.Link.Relation == TopologyRelation.CopiesTo
+                ? DrawnWay.Straight : DrawnWay.Around;
+            asked.Add(new(At(link.From), At(link.To), way, [0.5D, .. link.Flows.Select(Along)]));
+        }
+        foreach (PlacedNode placed in PlacedNodes.Where(placed => IdlePrimary(placed.Node)))
+        {
+            asked.Add(new(At(StorageOrigin), At(placed), DrawnWay.Down, []));
+            idle.Add(placed.Node.Id);
+        }
+
+        _idleLines.Clear();
+        if (asked.Count == 0)
+        {
+            return;
+        }
+        IReadOnlyList<DrawnLine> drawn = RuntimeLibrary.Rules.Drawing.Lines(boxes, asked);
+        for (int index = 0; index < links.Count; index++)
+        {
+            links[index].Drawn = drawn[index];
+        }
+        for (int index = 0; index < idle.Count; index++)
+        {
+            _idleLines.Add(idle[index], drawn[links.Count + index].Path);
+        }
     }
 
     private static (string X, string Y) Middle(RenderedLink link)
     {
-        Spot half = Point(link, 0.5D);
+        IReadOnlyList<double> half = link.Drawn.Points[0];
 
-        return (Number(half.X), Number(half.Y - 24D));
+        return (Number(half[0]), Number(half[1] - 24D));
     }
 
     private static string Number(double value) =>
         value.ToString("0.##", CultureInfo.InvariantCulture);
-
-
 }
