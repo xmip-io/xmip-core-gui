@@ -18,7 +18,7 @@ internal sealed class ScriptedSurface : IOperatorSurface
 {
     /// <summary>What a question for the failed Messages at a scope, from a
     /// place, is answered; null where this surface cannot list them.</summary>
-    public Func<string, ulong, FailedMessageList>? Listing { get; set; }
+    public Func<string, ulong, XmipFailedMessageList>? Listing { get; set; }
 
     /// <summary>Every place the failed Messages were asked from, in order.</summary>
     public List<ulong> Asked { get; } = [];
@@ -89,11 +89,11 @@ internal sealed class ScriptedSurface : IOperatorSurface
     }
 
     /// <inheritdoc />
-    public FailedMessageList FailedMessages(string scope, ulong from = 0, uint most = 0)
+    public XmipFailedMessageList FailedMessages(string scope, ulong from = 0, uint most = 0)
     {
         Asked.Add(from);
 
-        return Listing is { } listing ? listing(scope, from) : FailedMessageList.Unlisted;
+        return Listing is { } listing ? listing(scope, from) : XmipFailedMessageList.Unlisted;
     }
 
     /// <inheritdoc />

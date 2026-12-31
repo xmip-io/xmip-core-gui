@@ -9,7 +9,7 @@ public sealed partial class DeadMessageDetail
 {
     /// <summary>The Message opened.</summary>
     [Parameter, EditorRequired]
-    public required DeadMessageRecord Message { get; set; }
+    public required XmipDeadMessageRecord Message { get; set; }
 
     /// <summary>The surface the view reads and acts through.</summary>
     [Parameter, EditorRequired]

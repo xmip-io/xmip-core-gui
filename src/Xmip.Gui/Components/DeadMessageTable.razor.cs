@@ -13,11 +13,11 @@ public sealed partial class DeadMessageTable
 
     /// <summary>The entries, already selected and ordered.</summary>
     [Parameter, EditorRequired]
-    public IReadOnlyList<DeadMessageRecord> Records { get; set; } = [];
+    public IReadOnlyList<XmipDeadMessageRecord> Records { get; set; } = [];
 
     /// <summary>What the view asked for them.</summary>
     [Parameter, EditorRequired]
-    public DeadMessageQuery Query { get; set; } = new();
+    public XmipDeadMessageQuery Query { get; set; } = new();
 
     /// <summary>The cluster a link carries, as every view's links do.</summary>
     [Parameter]
@@ -49,14 +49,14 @@ public sealed partial class DeadMessageTable
     private Dictionary<(string Node, string Name), string> _locations = [];
 
     // The rows drawn, which the head's selection selects.
-    private IEnumerable<DeadMessageRecord> Drawn => Records.Take(Shown);
+    private IEnumerable<XmipDeadMessageRecord> Drawn => Records.Take(Shown);
 
     // The Receive Location an entry was taken at, as the node publishes it:
     // the scope of the kind the first stage configures on the entry's node
     // whose name reads as the entry's — beneath a Receive Port or not, its
     // name encoded in the scope (ADR-0027, amendment 2026-12-09). None where
     // the publication has no such Location.
-    private string? LocationScope(DeadMessageRecord entry)
+    private string? LocationScope(XmipDeadMessageRecord entry)
     {
         if (Index is null)
         {
@@ -74,19 +74,19 @@ public sealed partial class DeadMessageTable
         return _locations.GetValueOrDefault((entry.Node, entry.ReceiveLocation));
     }
 
-    // The columns shown and what each is headed, by DeadMessageQuery's words.
+    // The columns shown and what each is headed, by XmipDeadMessageQuery's words.
     private static readonly (string Column, string Heading)[] s_columns =
     [
         ("received", "received"), ("message", "message"), ("cluster", "cluster"),
         ("node", "node"), ("receive-location", "Receive Location"), ("declines", "declines"),
     ];
 
-    private string Link(DeadMessageQuery query) => ScopeLink.DeadMessages(query, Carried);
+    private string Link(XmipDeadMessageQuery query) => ScopeLink.DeadMessages(query, Carried);
 
     private string Sort(string column, string? order) =>
         Link(Query with { Sort = column, Order = order });
 
-    private Task Pick(DeadMessageRecord entry, bool on)
+    private Task Pick(XmipDeadMessageRecord entry, bool on)
     {
         Picked.Set(entry, on);
         return PickedChanged.InvokeAsync();
@@ -98,8 +98,8 @@ public sealed partial class DeadMessageTable
         return PickedChanged.InvokeAsync();
     }
 
-    private static string ClusterOf(DeadMessageRecord entry) =>
-        ScopeTree.Join([DeadMessageQuery.Cluster(entry)]);
+    private static string ClusterOf(XmipDeadMessageRecord entry) =>
+        ScopeTree.Join([XmipDeadMessageQuery.Cluster(entry)]);
 
     private static string Said(KeyValuePair<string, string> decline) =>
         $"{decline.Key}: {decline.Value}";

@@ -27,7 +27,7 @@
             {
                 string link = fault.Scope.Split('/')[^1] switch
                 {
-                    "DMQ" => ScopeLink.DeadMessages(new DeadMessageQuery(), Carried),
+                    "DMQ" => ScopeLink.DeadMessages(new XmipDeadMessageQuery(), Carried),
                     "WorkProcess" => ScopeLink.Instances(new WorkProcessInstanceQuery(), Carried),
                     _ => ScopeLink.Monitor(fault.Scope, Carried),
                 };

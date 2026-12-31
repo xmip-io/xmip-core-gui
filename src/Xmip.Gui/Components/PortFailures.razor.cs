@@ -31,7 +31,7 @@ public sealed partial class PortFailures
     // Xmip Storage did not answer; empty otherwise.
     private string Unanswered { get; set; } = string.Empty;
 
-    private List<FailedMessageRecord> Shown { get; set; } = [];
+    private List<XmipFailedMessageRecord> Shown { get; set; } = [];
 
     // The Journeys selected for the action bar, held across the Port's
     // record ticking under the view.
@@ -74,7 +74,7 @@ public sealed partial class PortFailures
     // evidence names only where the surface cannot list them.
     private void Read()
     {
-        FailedMessageList failed = Surface.FailedMessages(Record.Scope, From);
+        XmipFailedMessageList failed = Surface.FailedMessages(Record.Scope, From);
 
         Unanswered = failed.Failure;
 
@@ -106,11 +106,11 @@ public sealed partial class PortFailures
         }
 
         // A next place that does not move on is the queue's end, not a page.
-        List<FailedMessageRecord> shown = [];
+        List<XmipFailedMessageRecord> shown = [];
         ulong count = 0;
         bool blocked = false;
 
-        foreach (FailedMessagePort port in failed.Ports)
+        foreach (XmipFailedMessagePort port in failed.Ports)
         {
             shown.AddRange(port.Messages);
             count += port.Count;
@@ -124,9 +124,9 @@ public sealed partial class PortFailures
     }
 
     // Whether any Port of the page holds a Message.
-    private static bool HoldsAny(FailedMessageList failed)
+    private static bool HoldsAny(XmipFailedMessageList failed)
     {
-        foreach (FailedMessagePort port in failed.Ports)
+        foreach (XmipFailedMessagePort port in failed.Ports)
         {
             if (port.Messages.Count > 0)
             {
@@ -149,7 +149,7 @@ public sealed partial class PortFailures
         if (named is not null && waiting)
         {
             (string node, string port) = FailedMessageReader.PortAt(Record.Scope);
-            Shown = [new FailedMessageRecord(node, port, named, 0, string.Empty)];
+            Shown = [new XmipFailedMessageRecord(node, port, named, 0, string.Empty)];
         }
         else
         {
@@ -161,9 +161,9 @@ public sealed partial class PortFailures
         Next = null;
     }
 
-    private static ulong? NextOf(FailedMessageList failed)
+    private static ulong? NextOf(XmipFailedMessageList failed)
     {
-        foreach (FailedMessagePort port in failed.Ports)
+        foreach (XmipFailedMessagePort port in failed.Ports)
         {
             if (port.Next is { } next)
             {

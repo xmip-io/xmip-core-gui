@@ -9,7 +9,7 @@ public sealed partial class FailedJourneys
 {
     /// <summary>The Messages that failed, in the order shown.</summary>
     [Parameter, EditorRequired]
-    public IReadOnlyList<FailedMessageRecord> Messages { get; set; } = [];
+    public IReadOnlyList<XmipFailedMessageRecord> Messages { get; set; } = [];
 
     /// <summary>The Journeys selected for the action bar, which the view
     /// holds.</summary>
@@ -21,7 +21,7 @@ public sealed partial class FailedJourneys
     [Parameter]
     public EventCallback PickedChanged { get; set; }
 
-    private Task Pick(FailedMessageRecord failed, bool on)
+    private Task Pick(XmipFailedMessageRecord failed, bool on)
     {
         Picked.Set(failed, on);
         return PickedChanged.InvokeAsync();

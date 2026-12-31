@@ -106,7 +106,7 @@ public sealed class ActionBarTest : BunitContext
     public void AFailedJourneyOffersResumeAndDismiss()
     {
         IRenderedComponent<ActionBar> bar = On(
-            Role.Operator, new FailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"));
+            Role.Operator, new XmipFailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"));
 
         Assert.Equal(["Resume", "Dismiss"], Bar.Actions(bar, "journey"));
         Assert.All(
@@ -231,7 +231,7 @@ public sealed class ActionBarTest : BunitContext
         IRenderedComponent<ActionBar> bar = On(
             Role.Operator,
             new ScopeObject(ObjectTypeNumber.Message, s_receiving, "m-1", ObjectState.NoJourney),
-            new FailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"),
+            new XmipFailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"),
             new ScopeObject(ObjectTypeNumber.Subscription, s_receiving, "edi", "active"),
             new ScopeObject(ObjectTypeNumber.Message, s_receiving, "m-2", ObjectState.NoJourney));
 
@@ -255,7 +255,7 @@ public sealed class ActionBarTest : BunitContext
         ScopeObject dismissed = new(ObjectTypeNumber.Journey, s_sending, "j-2", "Dismissed");
         IRenderedComponent<ActionBar> bar = On(
             Role.Operator,
-            new FailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"),
+            new XmipFailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"),
             dismissed);
 
         IElement resume = Button(bar, "journey", "resume");
@@ -296,7 +296,7 @@ public sealed class ActionBarTest : BunitContext
     public void ACancelledPreviewAsksNothing()
     {
         IRenderedComponent<ActionBar> bar = On(
-            Role.Operator, new FailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"));
+            Role.Operator, new XmipFailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"));
 
         Button(bar, "journey", "dismiss").Click();
         bar.Find(".action-preview .action-keep").Click();
@@ -311,7 +311,7 @@ public sealed class ActionBarTest : BunitContext
     {
         IRenderedComponent<ActionBar> bar = On(
             Role.Observer,
-            new FailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"),
+            new XmipFailedMessageRecord(s_sending, "invoices", "j-1", 3, "refused"),
             new ScopeObject(ObjectTypeNumber.Subscription, s_receiving, "edi", "active"),
             new ScopeObject(ObjectTypeNumber.EventSubscription, s_receiving, "1", "active"));
 

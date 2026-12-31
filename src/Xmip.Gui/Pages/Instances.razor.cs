@@ -40,7 +40,7 @@ public sealed partial class Instances
 
     // Every failed Journey of the Work Processes shown: what a selection is
     // taken from.
-    private IEnumerable<FailedMessageRecord> Failed =>
+    private IEnumerable<XmipFailedMessageRecord> Failed =>
         Shown.SelectMany(process => process.Failed);
 
     // What the query was refused, read again with the view.

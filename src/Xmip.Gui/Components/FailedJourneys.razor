@@ -8,7 +8,7 @@
    Dismiss, as every action, is previewed and confirmed before anything is
    asked. *@
 <ul class="message-list">
-    @foreach (FailedMessageRecord failed in Messages)
+    @foreach (XmipFailedMessageRecord failed in Messages)
     {
         <li @key="(failed.Node, failed.Journey, failed.Sequence)" class="message-failed"
             data-journey="@failed.Journey">

@@ -14,11 +14,11 @@ public sealed partial class DeadMessages
     [SupplyParameterFromQuery(Name = "sort")] public string? AskedSort { get; set; }
     [SupplyParameterFromQuery(Name = "order")] public string? AskedOrder { get; set; }
 
-    private DeadMessageQuery Asking { get; set; } = new();
+    private XmipDeadMessageQuery Asking { get; set; } = new();
 
-    private DeadMessageList Listed { get; set; } = DeadMessageList.Empty;
+    private XmipDeadMessageList Listed { get; set; } = XmipDeadMessageList.Empty;
 
-    private IReadOnlyList<DeadMessageRecord> Shown { get; set; } = [];
+    private IReadOnlyList<XmipDeadMessageRecord> Shown { get; set; } = [];
 
     // The Messages selected for the action bar, held across the view reading
     // again.
@@ -27,7 +27,7 @@ public sealed partial class DeadMessages
     // What the query was refused, read again with the view.
     private string Refusal { get; set; } = string.Empty;
 
-    private DeadMessageRecord? Detail =>
+    private XmipDeadMessageRecord? Detail =>
         Asking.Message is not null && Shown is [var one] ? one : null;
 
     private string Counted =>
@@ -50,7 +50,7 @@ public sealed partial class DeadMessages
             location = Surface.Root();
         }
 
-        Asking = new DeadMessageQuery
+        Asking = new XmipDeadMessageQuery
         {
             Location = location,
             Message = string.IsNullOrEmpty(AskedMessage) ? null : AskedMessage,
@@ -63,20 +63,20 @@ public sealed partial class DeadMessages
         // Applied, chosen holds what is shown; refused, the refusal is said.
         _ = Asking.TryApply(
             Listed.DeadMessages,
-            out IReadOnlyList<DeadMessageRecord>? chosen,
+            out IReadOnlyList<XmipDeadMessageRecord>? chosen,
             out string? refused);
         Shown = chosen ?? [];
         Refusal = refused ?? string.Empty;
     }
 
-    private string Link(DeadMessageQuery query) => ScopeLink.DeadMessages(query, Carried);
+    private string Link(XmipDeadMessageQuery query) => ScopeLink.DeadMessages(query, Carried);
 
     private void Patterned(string pattern) =>
         Nav.NavigateTo(Link(Asking with { Pattern = pattern.Length == 0 ? null : pattern }));
 
-    private static string Evidence(IEnumerable<DeadMessageRecord> node) =>
+    private static string Evidence(IEnumerable<XmipDeadMessageRecord> node) =>
         $"oldest {English.Age(node.Min(m => m.Received))}";
 
-    private static string Figures(IEnumerable<DeadMessageRecord> node) =>
+    private static string Figures(IEnumerable<XmipDeadMessageRecord> node) =>
         $"{English.Figure((ulong)node.Sum(m => m.Declines.Count))} decline(s)";
 }

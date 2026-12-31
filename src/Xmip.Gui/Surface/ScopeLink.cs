@@ -132,11 +132,11 @@ public static class ScopeLink
     /// <summary>
     /// The Dead Message Queue view asking <paramref name="query"/>, on this
     /// cluster: where the drill stands, the one Message by its identifier,
-    /// the pattern and the order, by the names <see cref="DeadMessageQuery"/>
+    /// the pattern and the order, by the names <see cref="XmipDeadMessageQuery"/>
     /// gives them, so a link reproduces the view (ADR-0052, amendment
     /// 2026-10-01).
     /// </summary>
-    public static string DeadMessages(DeadMessageQuery query, Carry? carry = null)
+    public static string DeadMessages(XmipDeadMessageQuery query, Carry? carry = null)
     {
         ArgumentNullException.ThrowIfNull(query);
 
@@ -228,7 +228,7 @@ public static class ScopeLink
         return entry.ReadBy switch
         {
             OperateAbi.AuditReadEntrypoint => Audit(new AuditQuery(), carry),
-            OperateAbi.DeadMessagesEntrypoint => DeadMessages(new DeadMessageQuery(), carry),
+            OperateAbi.DeadMessagesEntrypoint => DeadMessages(new XmipDeadMessageQuery(), carry),
             OperateAbi.SubscriptionsEntrypoint => Subscriptions(new SubscriptionQuery(), carry),
             OperateAbi.PublicationReadEntrypoint => Configuration(ScopeTree.Root, carry),
             _ => null,

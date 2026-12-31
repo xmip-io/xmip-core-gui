@@ -187,7 +187,7 @@ public sealed partial class PortFailuresViewTest : BunitContext
                 Services.GetRequiredService<ProgramAudit>())
             .Act(
                 resume.Id,
-                [new FailedMessageRecord(s_sending, "invoices", First, 3, string.Empty)],
+                [new XmipFailedMessageRecord(s_sending, "invoices", First, 3, string.Empty)],
                 s_proven,
                 caller: null));
 

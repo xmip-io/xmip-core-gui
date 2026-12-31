@@ -43,7 +43,7 @@ public sealed partial class InstanceDetail
     // every failed one: the object the action bar shows its actions on.
     private IReadOnlyList<IActionable> FailedBy =>
     [
-        new FailedMessageRecord(
+        new XmipFailedMessageRecord(
             Instance.Node,
             string.Empty,
             Instance.FailedBy,

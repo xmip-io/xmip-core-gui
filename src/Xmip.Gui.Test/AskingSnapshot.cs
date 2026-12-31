@@ -119,7 +119,7 @@ internal sealed class AskingSnapshot(string path) : IOperatorSurface, IDisposabl
     }
 
     /// <inheritdoc />
-    public DeadMessageList DeadMessages()
+    public XmipDeadMessageList DeadMessages()
     {
         return _read.DeadMessages();
     }
@@ -131,7 +131,7 @@ internal sealed class AskingSnapshot(string path) : IOperatorSurface, IDisposabl
     }
 
     /// <inheritdoc />
-    public FailedMessageList FailedMessages(string scope, ulong from = 0, uint most = 0)
+    public XmipFailedMessageList FailedMessages(string scope, ulong from = 0, uint most = 0)
     {
         return _read.FailedMessages(scope, from, most);
     }

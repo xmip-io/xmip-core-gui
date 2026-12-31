@@ -3,7 +3,7 @@
 
 @* The Dead Message Queue view's rows (ADR-0052, amendment 2026-10-01): a
    bounded list of plain rows, as the Subscriptions view's are, and the rest
-   counted. The head orders by a column (SortHead), by DeadMessageQuery's
+   counted. The head orders by a column (SortHead), by XmipDeadMessageQuery's
    order, the one every surface uses; the oldest first unless asked. A row's
    Message opens it; its cluster and node are where the drill stands next.
    An entry is not a mood: nothing failed — no Subscription matched it — so
@@ -16,10 +16,10 @@
     }
     else
     {
-        <SortHead Columns="s_columns" By="@(Query.Sort ?? DeadMessageQuery.Columns[0])"
+        <SortHead Columns="s_columns" By="@(Query.Sort ?? XmipDeadMessageQuery.Columns[0])"
                   Descending="Query.Descending" Link="Sort"
                   AllPicked="Picked.HasAll(Drawn)" PickAll="PickAll" />
-        @foreach (DeadMessageRecord entry in Drawn)
+        @foreach (XmipDeadMessageRecord entry in Drawn)
         {
             <div @key="(entry.Node, entry.Message)" class="subs-row" role="row">
                 <span></span>
@@ -33,11 +33,11 @@
                 </a>
                 <a class="subs-cluster"
                    href="@Link(Query with { Location = ClusterOf(entry), Message = null })">
-                    @DeadMessageQuery.Cluster(entry)
+                    @XmipDeadMessageQuery.Cluster(entry)
                 </a>
                 <a class="subs-node"
                    href="@Link(Query with { Location = entry.Node, Message = null })">
-                    @DeadMessageQuery.NodeName(entry)
+                    @XmipDeadMessageQuery.NodeName(entry)
                 </a>
                 <span class="subs-destination dead-location" title="@entry.ReceiveLocation">
                     @entry.ReceiveLocation

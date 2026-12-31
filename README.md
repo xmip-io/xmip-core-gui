@@ -407,7 +407,7 @@ not a dead letter queue: a
 failed Message never goes there, so an entry is no mood and its row is not
 painted. It drills cluster → node → one Message, a column's head orders by
 it and again the other way, and the pattern box narrows over each one's node
-and Message — all `DeadMessageQuery`'s, all in the address
+and Message — all `XmipDeadMessageQuery`'s, all in the address
 (`/dead-messages?location=xmip:///CL1/node/RX1&message=<id>`). The one opened
 shows its gate verdicts in the order they ran, its promoted properties and
 every Subscription asked and why it declined, in the order asked. A Dead

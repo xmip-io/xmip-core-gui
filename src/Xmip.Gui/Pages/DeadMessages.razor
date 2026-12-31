@@ -41,7 +41,7 @@
     }
     else
     {
-        <NodeGroups TRecord="DeadMessageRecord" Records="Shown" Location="@Asking.Location"
+        <NodeGroups TRecord="XmipDeadMessageRecord" Records="Shown" Location="@Asking.Location"
                     NodeOf="m => m.Node" Paused="_ => false" Noun="Message(s)"
                     Mood="_ => MoodClass.None" Evidence="Evidence"
                     At="@(node => Link(Asking with { Location = node, Message = null }))"

@@ -190,7 +190,7 @@ public sealed class MessagePagingTest : BunitContext
     }
 
     // Each place's page: the Messages found there and the next place.
-    private static Func<string, ulong, FailedMessageList> Pages(
+    private static Func<string, ulong, XmipFailedMessageList> Pages(
         params (ulong From, (string Journey, ulong Place)[] Found, ulong? Next)[] pages)
     {
         return (_, from) =>
@@ -198,15 +198,15 @@ public sealed class MessagePagingTest : BunitContext
             (ulong _, (string Journey, ulong Place)[] found, ulong? next) =
                 pages.Single(page => page.From == from);
 
-            return new FailedMessageList(
+            return new XmipFailedMessageList(
                 [
-                    new FailedMessagePort(
+                    new XmipFailedMessagePort(
                         s_node,
                         "invoices",
                         (ulong)pages.Sum(page => page.Found.Length),
                         next,
                         [
-                            .. found.Select(failed => new FailedMessageRecord(
+                            .. found.Select(failed => new XmipFailedMessageRecord(
                                 s_node, "invoices", failed.Journey, failed.Place, "refused")),
                         ]),
                 ]);
