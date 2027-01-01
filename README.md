@@ -135,8 +135,8 @@ accepted Messages no Subscription matched, the one view where something
 waits on a person (ADR-0052, amendment 2026-10-01); **Topology** (ADR-0052,
 amendments 2026-09-14 and 2026-09-18); **Instances**, what each Work Process
 holds, as BizTalk's console shows its Orchestrations' instances (ADR-0066,
-amendment 2026-11-25); **Subscriptions**, what picks a published Message up
-and opens a Journey (ADR-0013, amendment 2026-09-30); **Event
+amendment 2026-11-25); **Subscriptions**, what a published Message is matched
+against, a Xmip Journey created for each match (ADR-0013, amendment 2026-09-30); **Event
 subscriptions**, who hears what Xmip did (ADR-0065, amendment 2026-09-29);
 and **Reports**, every Report in one alphabetical list by name, each with a Report or a Probing
 report icon (ADR-0072, amendments 2026-11-10 and 2026-11-12), the Audit
@@ -414,7 +414,7 @@ every Subscription asked and why it declined, in the order asked. A Dead
 Message is a Message with no Journey, and Replay is the Message's action, in
 the action bar over the rows selected and the one opened — once a
 Subscription is added or fixed, the Message is routed again against the
-node's Subscriptions of now, a Journey opened for each match and the entry
+node's Subscriptions of now, a Journey created for each match and the entry
 taken out; one that still matches nothing stays. It is taken by the node
 whose queue keeps the Message, and greyed with *has Journeys* on a Message
 that has them.
