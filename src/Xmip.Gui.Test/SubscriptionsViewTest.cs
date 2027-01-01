@@ -24,7 +24,7 @@ namespace Xmip.Gui.Test;
 public sealed class SubscriptionsViewTest : BunitContext
 {
     private const string Edi = "[[subscriptions]]\nname = \"edi\"\n"
-        + "filter = \"MessageType = 'edi'\"\nsend_port = \"RoundTripOut\"";
+        + "filter = 'message.MessageType == \"edi\"'\nsend_port = \"RoundTripOut\"";
 
     private static readonly TestCluster s_names = TestCluster.Read();
     private static readonly string s_receiver = s_names.WithRole("receiving");
@@ -59,7 +59,7 @@ public sealed class SubscriptionsViewTest : BunitContext
 
         return $"[[subscriptions]]\nnode = \"{s_names.Scope}/node/{node}\"\nname = \"{name}\"\n"
             + "application = \"RoundTrip\"\n"
-            + $"filter = \"MessageType = '{name}'\"\n"
+            + $"filter = 'message.MessageType == \"{name}\"'\n"
             + "destination = \"the Send Port 'RoundTripOut'\"\n"
             + "file = \"applications/round-trip.xmip\"\n"
             + $"configuration = '''\n{configuration}'''\n"
@@ -100,7 +100,11 @@ public sealed class SubscriptionsViewTest : BunitContext
         Assert.Equal([s_names.Name, s_names.Name, s_names.Name], Column(page, "cluster"));
         Assert.Equal([s_receiver, s_sender, s_receiver], Column(page, "node"));
         Assert.Equal(
-            ["MessageType = 'edi'", "MessageType = 'flat'", "MessageType = 'structured'"],
+            [
+                "message.MessageType == \"edi\"",
+                "message.MessageType == \"flat\"",
+                "message.MessageType == \"structured\"",
+            ],
             Column(page, "filter"));
         Assert.All(
             Column(page, "destination"),
